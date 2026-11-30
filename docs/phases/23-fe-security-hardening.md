@@ -1,11 +1,11 @@
 # Phase 23: CSP와 목 API 운영 분리
 
-- 상태: 승인됨
+- 상태: 리뷰 중
 - 선행 phase: 없음 (21은 문구·타이포그래피·모션 정리가 쓰기로 한 번호라서 23을 쓴다)
 - 관련 이슈: [#51](https://github.com/diegesis-labs/FE/issues/51)
 - 브랜치: `setup/51-security-hardening` (`origin/main` `abf5010`에서 시작)
-- 계획 커밋: (승인 후 이 문서만 커밋·푸시한 해시)
-- 구현 커밋: (구현 완료 후 커밋 해시)
+- 계획 커밋: `f7dc22f`
+- 구현 커밋: `0ce4a31`
 - 리뷰 문서: [23-fe-security-hardening-review.md](../reviews/23-fe-security-hardening-review.md) (리뷰 단계에서 작성)
 
 ## 목표
@@ -102,12 +102,12 @@ frame-ancestors 'none'
 
 ## 작업 단계
 
-- [ ] 1. `cloudbuild.yaml`의 기본값을 `'false'`로 바꾼다.
-- [ ] 2. `Dockerfile`과 nginx에서 `mockServiceWorker.js`를 빼고 404를 설정한다.
-- [ ] 3. `enable-mocking.ts`에 정리 코드를 넣는다.
-- [ ] 4. `csp.conf`와 해시 검사 테스트를 만든다.
-- [ ] 5. 목을 켠 이미지와 끈 이미지를 로컬에서 띄워 헤더와 화면을 확인한다.
-- [ ] 6. architecture.md, README, `.env.example`을 실제 설정에 맞춘다. 음악 phase에서 CSP를 넓혀야 한다는 것도 적는다.
+- [x] 1. `cloudbuild.yaml`의 기본값을 `'false'`로 바꾼다.
+- [x] 2. `Dockerfile`과 nginx에서 `mockServiceWorker.js`를 빼고 404를 설정한다.
+- [x] 3. `enable-mocking.ts`에 정리 코드를 넣는다.
+- [x] 4. `csp.conf`와 해시 검사 테스트를 만든다.
+- [x] 5. 목을 켠 이미지와 끈 이미지를 로컬에서 띄워 헤더와 화면을 확인한다.
+- [x] 6. architecture.md, README, `.env.example`을 실제 설정에 맞춘다. 음악 phase에서 CSP를 넓혀야 한다는 것도 적는다.
 
 ## 완료 기준
 

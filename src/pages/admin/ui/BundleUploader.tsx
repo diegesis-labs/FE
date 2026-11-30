@@ -11,7 +11,7 @@ export function BundleUploader() {
   const id = useId()
   const inputRef = useRef<HTMLInputElement>(null)
   const [fileError, setFileError] = useState<string | null>(null)
-  const { mutation, isUploading, upload } = useUploadBundle()
+  const { latest, isUploading, upload } = useUploadBundle()
 
   const selectFile = (file: File | null) => setFileError(file ? checkBundleFile(file) : null)
 
@@ -33,8 +33,8 @@ export function BundleUploader() {
 
   const status = isUploading
     ? '검증하고 저장하는 중입니다. 끝날 때까지 이 화면을 벗어나지 마세요.'
-    : mutation.isSuccess
-      ? `${mutation.data.book.version_no === 1 ? '새 책으로 추가했습니다.' : '기존 책의 새 버전으로 적재했습니다.'} 독자에게 바로 보입니다.`
+    : latest?.data
+      ? `${latest.data.book.version_no === 1 ? '새 책으로 추가했습니다.' : '기존 책의 새 버전으로 적재했습니다.'} 독자에게 바로 보입니다.`
       : ''
 
   return (
@@ -80,17 +80,15 @@ export function BundleUploader() {
         <p role="status" className="font-medium">
           {status}
         </p>
-        {!isUploading && mutation.variables && (
-          <p className="wrap-anywhere text-muted-foreground">
-            올린 파일: {mutation.variables.name}
-          </p>
+        {!isUploading && latest?.variables && (
+          <p className="wrap-anywhere text-muted-foreground">올린 파일: {latest.variables.name}</p>
         )}
         {/* 새로 올릴 때마다 복사 상태가 처음으로 돌아가도록 key를 준다. */}
-        {!isUploading && mutation.isSuccess && (
-          <UploadSuccess key={mutation.submittedAt} result={mutation.data} />
+        {!isUploading && latest?.data && (
+          <UploadSuccess key={latest.submittedAt} result={latest.data} />
         )}
-        {!isUploading && mutation.isError && (
-          <UploadFailureNotice key={mutation.submittedAt} error={mutation.error} />
+        {!isUploading && latest?.error && (
+          <UploadFailureNotice key={latest.submittedAt} error={latest.error} />
         )}
       </div>
     </section>

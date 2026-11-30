@@ -19,10 +19,15 @@ function isBundleIssue(value: unknown): value is BundleIssue {
   )
 }
 
+/** 계약과 다른 항목도 고칠 오류일 수 있으므로 빼지 않고 받은 그대로 보여 준다. */
 function readIssues(body: unknown): BundleIssue[] {
   if (typeof body !== 'object' || body === null) return []
   const { detail } = body as Record<string, unknown>
-  return Array.isArray(detail) ? detail.filter(isBundleIssue) : []
+  return Array.isArray(detail)
+    ? detail.map((item: unknown) =>
+        isBundleIssue(item) ? item : { file: '', reason: JSON.stringify(item) },
+      )
+    : []
 }
 
 /**
@@ -50,10 +55,14 @@ export function describeUploadFailure(error: unknown): UploadFailure {
     }
   }
   if (error.code === 'BUNDLE_INVALID') {
+    const issues = readIssues(error.body)
     return {
       title: '묶음이 규격에 맞지 않습니다',
-      description: '저장된 내용은 없습니다. 오류를 고쳐 다시 올려 주세요.',
-      issues: readIssues(error.body),
+      description:
+        issues.length > 0
+          ? '저장된 내용은 없습니다. 오류를 고쳐 다시 올려 주세요.'
+          : '저장된 내용은 없습니다. 오류 목록을 받지 못했으니 BE 담당자에게 확인해 주세요.',
+      issues,
     }
   }
   return {

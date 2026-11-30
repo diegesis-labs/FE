@@ -42,6 +42,8 @@ type RequestOptions = Omit<RequestInit, 'body' | 'method'> & {
 
 async function request<T>(method: string, path: string, options: RequestOptions = {}) {
   const { body, query, headers, ...init } = options
+  // FormData는 그대로 보낸다. Content-Type은 브라우저가 boundary와 함께 붙인다.
+  const isFormData = body instanceof FormData
 
   const url = new URL(BASE_URL + path, window.location.origin)
   if (query) {
@@ -56,10 +58,10 @@ async function request<T>(method: string, path: string, options: RequestOptions 
     credentials: 'include',
     headers: {
       Accept: 'application/json',
-      ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+      ...(body !== undefined && !isFormData ? { 'Content-Type': 'application/json' } : {}),
       ...headers,
     },
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    body: isFormData ? body : body !== undefined ? JSON.stringify(body) : undefined,
   })
 
   const isJson = response.headers.get('Content-Type')?.includes('application/json')

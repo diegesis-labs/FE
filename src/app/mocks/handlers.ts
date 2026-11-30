@@ -1,4 +1,4 @@
-// 개발용 목 API. BE docs/API.md 4.2, 4.3, 4.5, 4.6절 형식을 그대로 흉내 낸다.
+// 개발용 목 API. BE docs/API.md 4.2, 4.3, 4.5, 4.6, 4.9절 형식을 그대로 흉내 낸다.
 // 켜는 법과 시나리오 전환: docs/architecture.md 3장 "목 API".
 //
 // 목 데이터(fixtures/books.json)는 저작권 보호 기간이 끝난 작품을 위키문헌에서 가져와
@@ -9,9 +9,10 @@ import { delay, http, HttpResponse } from 'msw'
 
 import type { BookDetail, BookListResponse, BookSummary, Chapter } from '@/entities/book'
 import type { Me } from '@/entities/user'
+import type { BundleIssue, BundleUploadResponse } from '@/pages/admin'
 
 import fixtures from './fixtures/books.json'
-import { isMockLoggedIn, setMockLoggedIn } from './session'
+import { isMockAdmin, isMockLoggedIn, setMockLoggedIn } from './session'
 
 type FixtureBook = {
   id: string
@@ -23,7 +24,18 @@ type FixtureBook = {
 
 /** 목 응답 시나리오. 브라우저 콘솔에서 localStorage.setItem('diegesis-mock', 'empty') 처럼 바꾼다 */
 type Scenario =
-  'normal' | 'empty' | 'unauthorized' | 'not-allowed' | 'error' | 'chapter-error' | 'broken'
+  | 'normal'
+  | 'empty'
+  | 'unauthorized'
+  | 'not-allowed'
+  | 'error'
+  | 'chapter-error'
+  | 'broken'
+  | 'bundle-new'
+  | 'bundle-invalid'
+  | 'bundle-too-large'
+  | 'bundle-error'
+  | 'bundle-offline'
 const SCENARIO_KEY = 'diegesis-mock'
 const SCENARIOS: readonly Scenario[] = [
   'empty',
@@ -32,6 +44,11 @@ const SCENARIOS: readonly Scenario[] = [
   'error',
   'chapter-error',
   'broken',
+  'bundle-new',
+  'bundle-invalid',
+  'bundle-too-large',
+  'bundle-error',
+  'bundle-offline',
 ]
 
 function scenario(): Scenario {
@@ -41,6 +58,7 @@ function scenario(): Scenario {
 
 const API = import.meta.env.VITE_API_BASE_URL || '/api'
 const LATENCY_MS = 400
+const UPLOAD_LATENCY_MS = 1500
 
 // 문장 번호(idx)는 책 전체에서 0부터 이어진다 (BE GLOSSARY "문장 번호").
 const books = (fixtures as FixtureBook[]).map((book) => {
@@ -87,12 +105,66 @@ const MOCK_ME: Me = {
   role: 'user',
 }
 
+// 빈 file, line_no가 없는 오류, 화면에 다 보이지 않는 긴 목록을 함께 넣는다.
+const MOCK_BUNDLE_ISSUES: BundleIssue[] = [
+  { file: '', reason: '묶음 전체에 관한 오류의 예시입니다.' },
+  { file: 'manifest.json', reason: '등록되지 않은 임베딩 모델(MuQ-MuLan)입니다.' },
+  {
+    file: 'scenes.jsonl',
+    line_no: 7,
+    reason: 'end_sentence_idx(455)가 마지막 문장 인덱스(440)보다 큽니다.',
+  },
+  { file: 'scenes.jsonl', line_no: 9, reason: 'gems에 쓸 수 없는 값(fear)이 있습니다.' },
+  ...Array.from({ length: 60 }, (_, i) => ({
+    file: 'sentences.jsonl',
+    line_no: i + 1,
+    reason: `idx가 ${i}이어야 하는데 ${i + 1}입니다.`,
+  })),
+]
+
+/** 업로드 시나리오의 응답. 목은 zip을 검증하거나 책 목록을 바꾸지 않는다. */
+function bundleResponse() {
+  switch (scenario()) {
+    case 'bundle-invalid':
+      return HttpResponse.json(
+        {
+          code: 'BUNDLE_INVALID',
+          message: '묶음이 규격에 맞지 않습니다.',
+          detail: MOCK_BUNDLE_ISSUES,
+        },
+        { status: 422 },
+      )
+    case 'bundle-too-large':
+      // BE에 닿기 전에 nginx나 Cloud Run이 거절한 413. BE 형식이 아니라서 code가 없다.
+      return HttpResponse.html('<h1>413 Request Entity Too Large</h1>', { status: 413 })
+    case 'bundle-error':
+      return errorResponse(500, 'INTERNAL_ERROR', '서버에서 문제가 생겼습니다.')
+    case 'bundle-offline':
+      return HttpResponse.error()
+    case 'bundle-new':
+      return HttpResponse.json<BundleUploadResponse>({
+        bundle_type: 'book',
+        book: { id: 'bombom', version_no: 1 },
+        ignored_fields: [],
+      })
+    default:
+      return HttpResponse.json<BundleUploadResponse>({
+        bundle_type: 'book',
+        book: { id: 'bombom', version_no: 2 },
+        ignored_fields: [{ file: 'scenes.jsonl', field: 'literary_tags' }],
+      })
+  }
+}
+
 const notFound = () => errorResponse(404, 'NOT_FOUND', '요청한 책을 찾을 수 없습니다.')
 
 export const handlers = [
   http.get(`${API}/me`, async () => {
     await delay(LATENCY_MS)
-    return scenarioError() ?? HttpResponse.json(MOCK_ME)
+    return (
+      scenarioError() ??
+      HttpResponse.json<Me>({ ...MOCK_ME, role: isMockAdmin() ? 'admin' : 'user' })
+    )
   }),
 
   // 로그아웃은 관문을 거치지 않고 언제나 204다 (BE docs/API.md 4.2절).
@@ -100,6 +172,19 @@ export const handlers = [
     await delay(LATENCY_MS)
     setMockLoggedIn(false)
     return new HttpResponse(null, { status: 204 })
+  }),
+
+  http.post(`${API}/admin/bundles`, async ({ request }) => {
+    await delay(UPLOAD_LATENCY_MS)
+    const error = scenarioError()
+    if (error) return error
+    if (!isMockAdmin()) return errorResponse(403, 'ADMIN_ONLY', '관리자만 쓸 수 있습니다.')
+
+    const form = await request.formData()
+    if (!(form.get('file') instanceof File)) {
+      return errorResponse(400, 'VALIDATION_ERROR', '요청 형식이 올바르지 않습니다.')
+    }
+    return bundleResponse()
   }),
 
   http.get(`${API}/books`, async () => {

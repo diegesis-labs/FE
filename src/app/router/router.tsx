@@ -1,6 +1,7 @@
 import { createBrowserRouter, replace, type LoaderFunctionArgs } from 'react-router'
 
 import { meQuery, userKeys } from '@/entities/user'
+import { AdminPage } from '@/pages/admin'
 import { BookListPage } from '@/pages/book-list'
 import { BookReaderPage } from '@/pages/book-reader'
 import { LoginPage } from '@/pages/login'
@@ -77,6 +78,8 @@ function createRouter() {
       ErrorBoundary: RouteErrorPage,
       children: [
         { index: true, Component: BookListPage },
+        // 역할은 화면이 확인하고, 최종 권한은 BE가 검사한다 (403 ADMIN_ONLY).
+        { path: 'admin', Component: AdminPage },
         { path: '*', Component: NotFoundPage },
       ],
     },

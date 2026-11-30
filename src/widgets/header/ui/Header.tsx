@@ -1,9 +1,14 @@
+import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 
+import { meQuery } from '@/entities/user'
 import { LogoutButton } from '@/features/logout'
 import { ThemeToggle } from '@/features/theme-toggle'
+import { Button } from '@/shared/ui/button'
 
 export function Header() {
+  const me = useQuery(meQuery())
+
   return (
     <header className="border-b">
       <div className="mx-auto flex h-14 max-w-300 items-center justify-between px-4 md:px-10">
@@ -12,6 +17,11 @@ export function Header() {
           Diegesis
         </Link>
         <div className="flex items-center gap-1">
+          {me.data?.role === 'admin' && (
+            <Button asChild variant="ghost" size="sm">
+              <Link to="/admin">관리자</Link>
+            </Button>
+          )}
           <LogoutButton />
           <ThemeToggle />
         </div>

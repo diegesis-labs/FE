@@ -16,6 +16,8 @@ COPY . .
 ARG VITE_API_MOCK=false
 ENV VITE_API_MOCK=$VITE_API_MOCK
 RUN pnpm build
+# 목을 끈 이미지에는 MSW 서비스 워커 파일을 담지 않는다 (public/에 있어서 빌드 결과에 늘 복사된다).
+RUN if [ "$VITE_API_MOCK" != "true" ]; then rm dist/mockServiceWorker.js; fi
 
 # 2단계: 실행 이미지. 화면 파일과 nginx 설정만 담는다.
 # nginx:stable-alpine (nginx 1.30.8, 2026-11-23 빌드)

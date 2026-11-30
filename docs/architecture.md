@@ -71,7 +71,7 @@ src/
 - 화면에 에러를 보여 줄 때는 `describeError()`(문구)나 `shared/ui/error-state.tsx`(안내 + 다시 시도)를 쓴다. 4xx는 다시 요청해도 같으므로 쿼리가 재시도하지 않는다 (`app/api/query-client.ts`).
 - 기본 주소는 `VITE_API_BASE_URL`, 비어 있으면 같은 출처의 `/api`로 보낸다. 이 값은 언제나 같은 출처의 상대 경로(`/api`)여야 한다. `http://localhost:8080/api` 같은 절대 주소를 넣으면 쿠키가 붙지 않고, BE가 상태를 바꾸는 요청을 출처가 다르다며 `403 ORIGIN_MISMATCH`로 거절한다 ([BE API.md](https://github.com/diegesis-labs/BE/blob/main/docs/API.md) 2.2절, 2.4절).
 - 개발 중엔 Vite 개발 서버가 `/api`를 `API_PROXY_TARGET`(기본 `http://localhost:8080`)으로 넘긴다. 그래서 로컬에서는 CORS 설정 없이 BE에 붙을 수 있다.
-- 쿠키 기반 인증을 쓸 수 있도록 `credentials: 'include'`로 보낸다. FE와 BE는 배포 환경에서도 한 주소를 함께 쓰므로(5장 "BE가 생기면") CORS 설정은 없다.
+- 쿠키 기반 인증을 쓸 수 있도록 `credentials: 'include'`로 보낸다. FE와 BE는 배포 환경에서도 한 주소를 함께 쓰므로(5장 "BE 연결") CORS 설정은 없다.
 - 서버 데이터는 TanStack Query로 가져온다. 기능별로 아래처럼 쿼리 훅을 만든다.
 
 ```ts
@@ -100,7 +100,8 @@ BE가 구현되기 전에는 [MSW](https://mswjs.io)로 BE API 문서 형식 그
 - 시나리오: 브라우저 콘솔에서 `localStorage.setItem('diegesis-mock', 'empty' | 'unauthorized' | 'not-allowed' | 'error' | 'chapter-error' | 'broken')` 후 새로고침. `unauthorized`는 모든 경로가 401, `not-allowed`는 403 `NOT_ALLOWED`, `error`는 500이다. `chapter-error`는 챕터 본문만 500이고, `broken`은 책 목록이 형식이 깨진 200을 받아 라우트 에러 화면이 나온다 (Phase 19). 되돌리기는 `localStorage.removeItem('diegesis-mock')`. 없는 책(`/books/nope`)은 404.
 - 관리자 화면(`/admin`, Phase 22): `localStorage.setItem('diegesis-mock-role', 'admin')` 후 새로고침하면 관리자가 된다. 값이 없으면 `user`라서 공개된 데모에는 관리자 링크와 폼이 보이지 않는다. 업로드는 기본이 새 버전과 무시된 필드이고, 위 `diegesis-mock` 값으로 바꾼다: `bundle-new`(새 책), `bundle-invalid`(422 오류 목록), `bundle-too-large`(`code` 없는 413), `bundle-error`(500), `bundle-offline`(네트워크 에러). 목은 zip을 검증하거나 책 목록을 바꾸지 않는다.
 - 목 로그인 상태: `localStorage`의 `diegesis-mock-session`이 `out`이면 로그아웃한 상태다(값이 없으면 로그인한 상태). 헤더의 로그아웃이 `out`으로 바꾸고, 로그인 화면의 버튼(`/login/mock`)이 지운다. 실제 로그인 버튼은 화면 이동이라 MSW가 가로채지 못하므로, 목이 켜져 있을 때만 `/login/mock` 라우트가 생긴다.
-- `public/mockServiceWorker.js`는 `msw init`이 만드는 파일이라 고치지 않는다. MSW를 올리면 `pnpm exec msw init public`으로 다시 만든다. 배포 결과에는 늘 복사되고, 데모 모드일 때만 등록된다.
+- `public/mockServiceWorker.js`는 `msw init`이 만드는 파일이라 고치지 않는다. MSW를 올리면 `pnpm exec msw init public`으로 다시 만든다. `pnpm build` 결과(`dist/`)에는 늘 복사되지만, 목을 끈 컨테이너 이미지에서는 `Dockerfile`이 지운다 (Phase 23).
+- 목을 끈 배포 빌드는 화면을 열 때 예전 목의 서비스 워커와 `diegesis-mock`, `diegesis-mock-session`, `diegesis-mock-role` 값을 지운다 (`enable-mocking.ts`, Phase 23). 개발 서버에서는 지우지 않는다. 목이 쓰는 키를 새로 만들면 이 목록에도 더한다.
 - BE에 새 엔드포인트가 생기면 화면을 만들기 전에 목 핸들러부터 추가한다.
 
 ### BE와 합의할 것
@@ -210,10 +211,15 @@ GCP Cloud Run에 nginx 컨테이너로 올린다. 도메인은 사지 않고 Clo
 - `deploy/nginx/`: Vercel에서 쓰던 `vercel.json`(phase 15 후속 PR에서 지움)이 하던 일을 그대로 옮겼다.
   - SPA: 실제 파일이 없는 경로는 `index.html`. 없는 경로는 앱의 404 화면이 보여 준다.
   - `/assets/`: 없는 파일은 404. 있는 파일만 1년 `immutable` 캐시.
-  - 그 밖(`index.html`, `mockServiceWorker.js` 등)은 `no-cache`.
-  - 헤더: `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`. CSP는 아직 없다.
+  - 그 밖(`index.html` 등)은 `no-cache`.
+  - `/mockServiceWorker.js`: 데모 모드 이미지에만 있고 `no-cache`다. 없으면 `index.html`이 아니라 404. 워커가 다시 보내는 글꼴 요청이 막히지 않게 CSP를 붙이지 않는다.
+  - 헤더: `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`.
+  - CSP (`snippets/csp.conf`, [phase 23](phases/23-fe-security-hardening.md)): 화면(`location /`) 응답에만 붙인다. `/api/`와 `/assets/`에는 붙이지 않는다.
+    - `index.html`의 인라인 스크립트를 고치면 `csp.conf`의 해시도 바꾼다. 둘이 다르면 `pnpm test:scripts`가 실패한다.
+    - 외부 주소를 새로 쓰면 CSP에도 더한다. 음악 phase에서는 음원(R2) 주소를 `media-src`에 넣고, `fetch`로 받으면 `connect-src`에도 넣는다. Spotify를 쓰면 연동 방식에 필요한 주소를 공식 문서에서 확인해 넣는다.
+    - 개발 서버(`pnpm dev`)에는 CSP가 없다. CSP에 걸리는지는 컨테이너로 확인한다.
   - 접근 로그에 쿼리 문자열을 남기지 않는다 (Google 로그인 결과의 `code`). 다만 Cloud Run 자체 요청 로그에는 남는다 ([phase 15](phases/15-gcp-deploy.md) 위험 7).
-  - `/api/`: 환경 변수 `BE_ORIGIN`이 비어 있으면 404 `text/plain`. 있으면 그 출처로 넘긴다 (아래 "BE가 생기면").
+  - `/api/`: 환경 변수 `BE_ORIGIN`이 비어 있으면 404 `text/plain`. 있으면 그 출처로 넘긴다 (아래 "BE 연결").
 - 로컬에서 돌려 보기:
 
   ```bash
@@ -232,7 +238,7 @@ GCP Cloud Run에 nginx 컨테이너로 올린다. 도메인은 사지 않고 Clo
   - PR 미리보기는 공개 주소다 (Vercel Preview와 달리 로그인 보호가 없다).
   - 트래픽은 "가장 최근 리비전"이 아니라 이름으로 옮긴다. `main` 배포 도중에 PR 빌드가 리비전을 만들어도 production이 PR 코드로 바뀌지 않는다.
   - PR 빌드는 PR 브랜치의 `cloudbuild.yaml`로 돌고 `fe-build` 권한을 쓴다. 그래서 PR 코드가 production 서비스의 설정이나 트래픽을 바꿀 수 있다. 조직 밖 사람의 PR에 `/gcbrun`을 달기 전에 `cloudbuild.yaml`과 `Dockerfile`의 변경을 먼저 읽는다.
-- **빌드 시점 값**: `VITE_API_MOCK`은 트리거의 대체 변수 `_VITE_API_MOCK`(지금 `true`, 데모 모드)이다.
+- **빌드 시점 값**: `VITE_API_MOCK`은 대체 변수 `_VITE_API_MOCK`으로 정한다. 트리거 값은 `fe-main`이 `false`(실제 BE), `fe-pr`이 `true`(데모 모드)다. 값을 주지 않으면 `cloudbuild.yaml`의 기본값 `false`를 쓰므로, 손으로 배포해도 목이 켜지지 않는다 (Phase 23).
 - **실행 시점 값**: `BE_ORIGIN`은 Cloud Run 서비스의 환경 변수다. 배포가 이 값을 지우지 않는다.
 - **CI와의 관계**: GitHub Actions에는 배포 비밀값이 없다. Cloud Build의 결과는 PR에 `fe-pr (diegesis-front)`로 보이지만 필수 검사가 아니다 (필수는 `check` 하나).
 - **손으로 배포**(트리거가 안 될 때): 작업 트리가 깨끗한 상태에서
@@ -300,34 +306,28 @@ gcloud builds repositories create FE --remote-uri=https://github.com/diegesis-la
 REPO=projects/$P/locations/$R/connections/github-diegesis/repositories/FE
 SA=projects/$P/serviceAccounts/$B
 gcloud builds triggers create github --name=fe-main --region=$R --repository=$REPO --branch-pattern='^main$' \
-  --build-config=cloudbuild.yaml --service-account=$SA --substitutions=_VITE_API_MOCK=true
+  --build-config=cloudbuild.yaml --service-account=$SA --substitutions=_VITE_API_MOCK=false
 gcloud builds triggers create github --name=fe-pr --region=$R --repository=$REPO --pull-request-pattern='^main$' \
   --comment-control=COMMENTS_ENABLED_FOR_EXTERNAL_CONTRIBUTORS_ONLY \
   --build-config=cloudbuild.yaml --service-account=$SA --substitutions=_VITE_API_MOCK=true
 ```
 
-### 데모 모드 (BE가 생기기 전)
+### 데모 모드 (PR 미리보기)
 
-BE가 아직 없어서 배포된 화면은 MSW 목(3장 "목 API")으로 동작한다. 데이터는 저작권이 끝난 단편 3편이다. `/api/`는 404다.
+운영은 실제 BE를 쓰고, PR 미리보기(`fe-pr`)만 MSW 목(3장 "목 API")으로 동작한다. 데이터는 저작권이 끝난 단편 3편이다. 화면이 보내는 `/api/` 요청은 MSW가 먼저 받으므로, 실제 로그인은 미리보기에서 확인할 수 없다.
 
-### BE가 생기면
+### BE 연결
 
-BE INFRA.md의 구성 A(FE와 BE가 한 주소를 함께 씀)로 붙인다. nginx가 `/api/`를 BE로 넘기므로 쿠키 로그인이 같은 출처에서 동작하고 CORS 설정이 필요 없다.
+BE INFRA.md의 구성 A(FE와 BE가 한 주소를 함께 씀)로 붙였다. nginx가 `/api/`를 BE로 넘기므로 쿠키 로그인이 같은 출처에서 동작하고 CORS 설정이 필요 없다.
 
-1. BE 주소를 Cloud Run 환경 변수로 넣는다. 이미지를 다시 만들지 않는다.
+1. BE 주소는 Cloud Run 환경 변수 `BE_ORIGIN`에 있다. 주소가 바뀌면 아래 명령으로 바꾼다. 이미지를 다시 만들지 않는다.
 
    ```bash
    gcloud run services update diegesis-fe --region=asia-northeast3 --update-env-vars=BE_ORIGIN=https://<BE 주소>
    ```
 
 2. BE 쪽 설정: `FRONTEND_URL`은 위 운영 주소, Google OAuth의 돌아올 주소는 `<운영 주소>/api/auth/google/callback`.
-3. 데모 모드를 끈다: `fe-main` 트리거의 `_VITE_API_MOCK`을 `false`로 바꾸고 다시 배포한다. PR 미리보기(`fe-pr`)를 데모 모드로 둘지는 그때 정한다.
-
-   ```bash
-   gcloud builds triggers update github fe-main --region=asia-northeast3 --update-substitutions=_VITE_API_MOCK=false
-   ```
-
-4. 이미 방문한 브라우저에 남은 MSW 서비스 워커를 정리한다 (등록 해제 코드 또는 `public/mockServiceWorker.js` 삭제. [phase 10](phases/10-vercel-deploy.md) 위험 4).
+3. 데모 모드: `fe-main` 트리거의 `_VITE_API_MOCK`은 `false`다 (위 "배포 흐름"). 예전 데모를 연 브라우저에 남은 MSW 서비스 워커는 운영 화면을 다시 열 때 해제된다 (3장 "목 API", Phase 23).
 
 ### Vercel (쓰지 않음)
 

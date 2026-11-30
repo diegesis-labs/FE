@@ -1,12 +1,12 @@
 # Phase 23: CSP와 목 API 운영 분리
 
-- 상태: 리뷰 중
+- 상태: 완료
 - 선행 phase: 없음 (21은 문구·타이포그래피·모션 정리가 쓰기로 한 번호라서 23을 쓴다)
 - 관련 이슈: [#51](https://github.com/diegesis-labs/FE/issues/51)
 - 브랜치: `setup/51-security-hardening` (`origin/main` `abf5010`에서 시작)
 - 계획 커밋: `f7dc22f`
 - 구현 커밋: `0ce4a31`
-- 리뷰 문서: [23-fe-security-hardening-review.md](../reviews/23-fe-security-hardening-review.md) (리뷰 단계에서 작성)
+- 리뷰 문서: [23-fe-security-hardening-review.md](../reviews/23-fe-security-hardening-review.md)
 
 ## 목표
 
@@ -111,17 +111,17 @@ frame-ancestors 'none'
 
 ## 완료 기준
 
-- [ ] `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test:scripts`가 통과한다.
-- [ ] `/`, `/login`, `/books/<id>`의 응답에 위 CSP와 기존 보안 헤더 4개가 있다. `/mockServiceWorker.js`와 `/api/`에는 nginx가 CSP를 붙이지 않는다.
-- [ ] 목을 켠 이미지에서 책 목록, 리더, 로그인, 관리자 화면, 시트를 열어도 콘솔에 CSP 위반이 없고 글꼴이 로드된다.
-- [ ] 목을 끈 이미지에서 로그인 화면을 열어도 콘솔에 CSP 위반이 없고 글꼴이 로드된다. 로그인 버튼을 누르면 `/api/auth/google/login`으로 이동한다.
-- [ ] 저장된 다크 테마가 첫 화면부터 적용된다 (인라인 스크립트가 막히지 않는다).
-- [ ] 허용하지 않은 인라인 스크립트를 화면에 넣으면 CSP가 실행을 막는다.
-- [ ] `index.html`의 인라인 스크립트를 한 글자 바꾸면 `pnpm test:scripts`가 실패한다.
-- [ ] 목을 끈 이미지에서 `/mockServiceWorker.js`는 404고, JS에 MSW 코드와 목 데이터가 없다. 목을 켠 이미지에서는 200이고 목이 동작한다.
-- [ ] 같은 주소에서 목을 켠 이미지를 연 뒤 끈 이미지를 열면 목 서비스 워커와 `diegesis-mock*` 값은 없어지고 `diegesis-theme`은 남는다.
-- [ ] `_VITE_API_MOCK`을 주지 않은 Cloud Build는 목을 끄고 빌드한다 (`cloudbuild.yaml`의 기본값으로 확인). PR 미리보기는 계속 데모 모드로 뜬다.
-- [ ] BE 레포, GCP 설정, `.github/`, `package.json`, `pnpm-lock.yaml`이 바뀌지 않았다.
+- [x] `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test:scripts`가 통과한다.
+- [x] `/`, `/login`, `/books/<id>`의 응답에 위 CSP와 기존 보안 헤더 4개가 있다. `/mockServiceWorker.js`와 `/api/`에는 nginx가 CSP를 붙이지 않는다.
+- [x] 목을 켠 이미지에서 책 목록, 리더, 로그인, 관리자 화면, 시트를 열어도 콘솔에 CSP 위반이 없고 글꼴이 로드된다.
+- [x] 목을 끈 이미지에서 로그인 화면을 열어도 콘솔에 CSP 위반이 없고 글꼴이 로드된다. 로그인 버튼을 누르면 `/api/auth/google/login`으로 이동한다.
+- [x] 저장된 다크 테마가 첫 화면부터 적용된다 (인라인 스크립트가 막히지 않는다).
+- [x] 허용하지 않은 인라인 스크립트를 화면에 넣으면 CSP가 실행을 막는다.
+- [x] `index.html`의 인라인 스크립트를 한 글자 바꾸면 `pnpm test:scripts`가 실패한다.
+- [x] 목을 끈 이미지에서 `/mockServiceWorker.js`는 404고, JS에 MSW 코드와 목 데이터가 없다. 목을 켠 이미지에서는 200이고 목이 동작한다.
+- [x] 같은 주소에서 목을 켠 이미지를 연 뒤 끈 이미지를 열면 목 서비스 워커와 `diegesis-mock*` 값은 없어지고 `diegesis-theme`은 남는다.
+- [x] `_VITE_API_MOCK`을 주지 않은 Cloud Build는 목을 끄고 빌드한다 (`cloudbuild.yaml`의 기본값으로 확인). PR 미리보기는 계속 데모 모드로 뜬다.
+- [x] BE 레포, GCP 설정, `.github/`, `package.json`, `pnpm-lock.yaml`이 바뀌지 않았다.
 
 ## 위험과 열린 질문
 
@@ -135,3 +135,4 @@ frame-ancestors 'none'
 ## 변경 기록
 
 - 2026-11-30: 작성, 사용자 승인
+- 2026-11-30: 리뷰 통과. 계획은 바뀌지 않았다. 운영의 실제 로그인은 머지 후 확인한다 (위험 6)

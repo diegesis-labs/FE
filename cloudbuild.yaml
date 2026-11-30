@@ -64,8 +64,8 @@ steps:
         fi
 
 substitutions:
-  # true면 MSW 데모 모드. BE를 붙일 때(E2) 트리거에서 false로 바꾼다.
-  _VITE_API_MOCK: 'true'
+  # true면 MSW 데모 모드. 값을 주지 않으면 목 없이 빌드한다. PR 미리보기(fe-pr)만 트리거에서 true로 준다.
+  _VITE_API_MOCK: 'false'
   _REGION: asia-northeast3
   _SERVICE: diegesis-fe
   _IMAGE: asia-northeast3-docker.pkg.dev/${PROJECT_ID}/diegesis/fe

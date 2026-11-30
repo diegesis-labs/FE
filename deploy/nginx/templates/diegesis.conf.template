@@ -43,10 +43,19 @@ server {
         try_files $uri =404;
     }
 
-    # 그 밖의 경로: 실제 파일(favicon.svg, mockServiceWorker.js)이 있으면 그것, 없으면 SPA의 index.html.
-    # index.html과 서비스 워커는 배포마다 바뀌므로 매번 확인하게 한다.
+    # MSW 서비스 워커. 데모 모드 이미지에만 있고, 없으면 index.html이 아니라 404를 준다 (Phase 23).
+    # 워커가 다시 보내는 요청(외부 글꼴 등)에는 이 응답의 CSP가 적용된다. 그래서 화면의 CSP를 붙이지 않는다.
+    location = /mockServiceWorker.js {
+        include /etc/nginx/snippets/security-headers.conf;
+        add_header Cache-Control "no-cache" always;
+        try_files $uri =404;
+    }
+
+    # 그 밖의 경로: 실제 파일(favicon.svg)이 있으면 그것, 없으면 SPA의 index.html.
+    # index.html은 배포마다 바뀌므로 매번 확인하게 한다.
     location / {
         include /etc/nginx/snippets/security-headers.conf;
+        include /etc/nginx/snippets/csp.conf;
         add_header Cache-Control "no-cache" always;
         try_files $uri /index.html;
     }

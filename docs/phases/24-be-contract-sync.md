@@ -40,6 +40,7 @@ FE의 타입, 화면, 목을 BE `main`(`6684fd6`)의 API.md에 맞춘다. BE가 
 2. 책 응답의 필드 이름 세 개를 BE와 같게 바꾼다 (타입, 리더, 목)
 3. 목의 업로드 응답에 `normalized_embeddings`를 더한다 (있는 경우와 빈 목록)
 4. 묶음 타입의 주석에 적은 계약 버전을 `6684fd6`으로 고친다
+5. `docs/architecture.md` 3장의 목 업로드 설명에 정규화한 벡터를 더한다
 
 ### 하지 않는 것
 
@@ -132,3 +133,4 @@ normalized_embeddings: NormalizedEmbedding[]
 ## 변경 기록
 
 - 2026-12-01: 작성, 사용자 승인
+- 2026-12-01: 계획 변경. `docs/architecture.md`가 목의 기본 업로드 응답을 설명하고 있어서, 범위에 문서 수정(5번)을 더했다.

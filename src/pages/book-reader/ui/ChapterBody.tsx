@@ -11,7 +11,7 @@ export function ChapterBody({ chapter }: { chapter: Chapter }) {
   return (
     <div className="space-y-4 text-base leading-[1.8] break-keep">
       {chapter.paragraphs.map((paragraph) => (
-        <p key={paragraph.paragraph_no}>
+        <p key={paragraph.paragraph_idx}>
           {paragraph.sentences.map((sentence, i) => (
             <Fragment key={sentence.idx}>
               {i > 0 && ' '}

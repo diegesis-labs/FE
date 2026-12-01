@@ -24,26 +24,26 @@ export function resolvePosition(book: BookDetail, params: URLSearchParams): Read
   if (chapterNo === null || !meta) return null
 
   const inChapter = (n: number) =>
-    Number.isInteger(n) && n >= meta.first_sentence && n <= meta.last_sentence
+    Number.isInteger(n) && n >= meta.first_sentence_idx && n <= meta.last_sentence_idx
   const sParam = params.get('s')
   const last = book.last_position
 
-  let anchor = meta.first_sentence
+  let anchor = meta.first_sentence_idx
   if (sParam !== null && sParam !== '' && inChapter(Number(sParam))) {
     anchor = Number(sParam)
   } else if (
     chapterParam === null &&
     last?.chapter_no === chapterNo &&
-    inChapter(last.first_sentence)
+    inChapter(last.first_sentence_idx)
   ) {
-    anchor = last.first_sentence
+    anchor = last.first_sentence_idx
   }
 
   return {
     chapterNo,
     meta,
     anchor,
-    atEnd: anchor === meta.last_sentence && anchor !== meta.first_sentence,
+    atEnd: anchor === meta.last_sentence_idx && anchor !== meta.first_sentence_idx,
   }
 }
 

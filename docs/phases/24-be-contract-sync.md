@@ -88,7 +88,9 @@ normalized_embeddings: NormalizedEmbedding[]
 - 제목: "정규화해서 저장한 벡터가 N개 있습니다" (N은 모든 파일의 `count`를 더한 값)
 - 설명: "길이가 1이 아니어서 BE가 정규화했습니다. 적재는 끝났으니 다시 올리지 않아도 됩니다. 다음 묶음부터는 정규화한 벡터를 넣어 주세요."
 - 목록: `scene_embeddings.muq-mulan.parquet · 12개`
-- "목록 복사" 버튼: 한 줄에 파일 하나 (`scene_embeddings.muq-mulan.parquet 12개`). 텍스트팀에 전할 때 쓴다
+- "벡터 목록 복사" 버튼: 한 줄에 파일 하나 (`scene_embeddings.muq-mulan.parquet 12개`). 텍스트팀에 전할 때 쓴다
+
+두 영역이 함께 보일 때 복사 버튼을 이름으로 구분할 수 있게, `ignored_fields`의 버튼도 "목록 복사"에서 "필드 목록 복사"로 바꾼다.
 
 리더의 화면과 동작은 바뀌지 않는다. 로딩, 에러, 업로드 실패 화면도 그대로다.
 
@@ -134,3 +136,4 @@ normalized_embeddings: NormalizedEmbedding[]
 
 - 2026-12-01: 작성, 사용자 승인
 - 2026-12-01: 계획 변경. `docs/architecture.md`가 목의 기본 업로드 응답을 설명하고 있어서, 범위에 문서 수정(5번)을 더했다.
+- 2026-12-01: 계획 변경. 두 영역의 복사 버튼 이름이 모두 "목록 복사"라서 화면 낭독기로 구분할 수 없었다. "필드 목록 복사"와 "벡터 목록 복사"로 나눈다.

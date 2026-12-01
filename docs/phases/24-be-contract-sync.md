@@ -1,12 +1,12 @@
 # Phase 24: BE 계약에 맞추기 (묶음 적재 응답, 책 필드 이름)
 
-- 상태: 승인됨
+- 상태: 리뷰 중
 - 선행 phase: [22 관리자 화면에서 책 묶음 올리기](22-admin-book-bundle.md), [23 CSP와 목 API 운영 분리](23-fe-security-hardening.md) (둘 다 `main`에 머지됨)
 - 관련 이슈: [#53](https://github.com/diegesis-labs/FE/issues/53). 묶음 부분은 [#49](https://github.com/diegesis-labs/FE/issues/49)에 이어진다
 - 짝 BE Epic: Epic 3 [diegesis-labs/BE#19](https://github.com/diegesis-labs/BE/issues/19) (구현 전), Epic 4 책 조회 (이슈 없음)
 - 브랜치: `fix/53-be-contract-sync` (`origin/main` `dbfbf20`에서 시작)
-- 계획 커밋: (승인 후 이 문서만 커밋·푸시한 해시)
-- 구현 커밋: (구현 완료 후 커밋 해시)
+- 계획 커밋: `56f87e4` (계획 변경 `6b71572`, `dae3b83`)
+- 구현 커밋: `36a6175`
 - 리뷰 문서: [24-be-contract-sync-review.md](../reviews/24-be-contract-sync-review.md) (리뷰 단계에서 작성)
 
 ## 목표
@@ -109,9 +109,9 @@ normalized_embeddings: NormalizedEmbedding[]
 
 ## 작업 단계
 
-- [ ] 1. 책 타입의 필드 이름을 바꾸고, 리더와 목을 맞춘다.
-- [ ] 2. `normalized_embeddings`의 타입, 복사할 글, 성공 화면, 목을 만든다.
-- [ ] 3. 목으로 업로드 성공 화면과 리더를 확인한다.
+- [x] 1. 책 타입의 필드 이름을 바꾸고, 리더와 목을 맞춘다.
+- [x] 2. `normalized_embeddings`의 타입, 복사할 글, 성공 화면, 목을 만든다.
+- [x] 3. 목으로 업로드 성공 화면과 리더를 확인한다.
 
 ## 완료 기준
 

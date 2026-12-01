@@ -1,13 +1,13 @@
 # Phase 24: BE 계약에 맞추기 (묶음 적재 응답, 책 필드 이름)
 
-- 상태: 리뷰 중
+- 상태: 완료
 - 선행 phase: [22 관리자 화면에서 책 묶음 올리기](22-admin-book-bundle.md), [23 CSP와 목 API 운영 분리](23-fe-security-hardening.md) (둘 다 `main`에 머지됨)
 - 관련 이슈: [#53](https://github.com/diegesis-labs/FE/issues/53). 묶음 부분은 [#49](https://github.com/diegesis-labs/FE/issues/49)에 이어진다
 - 짝 BE Epic: Epic 3 [diegesis-labs/BE#19](https://github.com/diegesis-labs/BE/issues/19) (구현 전), Epic 4 책 조회 (이슈 없음)
 - 브랜치: `fix/53-be-contract-sync` (`origin/main` `dbfbf20`에서 시작)
 - 계획 커밋: `56f87e4` (계획 변경 `6b71572`, `dae3b83`)
-- 구현 커밋: `36a6175`
-- 리뷰 문서: [24-be-contract-sync-review.md](../reviews/24-be-contract-sync-review.md) (리뷰 단계에서 작성)
+- 구현 커밋: `36a6175` (리뷰 반영 `3ea74f1`)
+- 리뷰 문서: [24-be-contract-sync-review.md](../reviews/24-be-contract-sync-review.md)
 
 ## 목표
 
@@ -115,16 +115,16 @@ normalized_embeddings: NormalizedEmbedding[]
 
 ## 완료 기준
 
-- [ ] `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test:scripts`가 통과한다.
-- [ ] 목의 책 목록, 책 정보, 챕터 본문, 업로드 성공 응답의 필드 이름과 값의 형식이 BE `6684fd6`의 API.md 4.5절, 4.6절, 4.9절 예시와 같다 (목의 실제 응답으로 비교).
-- [ ] `src/`에 `first_sentence`, `last_sentence`, `paragraph_no`가 남아 있지 않다 (`_idx`가 붙은 이름은 제외).
-- [ ] 기본 시나리오로 올리면 무시한 필드와 정규화한 벡터의 안내가 모두 보이고, 복사한 글이 화면의 파일, 개수와 같다.
-- [ ] `bundle-new`로 올리면 두 안내가 모두 보이지 않는다.
-- [ ] 파일이 여러 개인 응답에서 제목의 개수는 모든 `count`의 합이고, 긴 파일 이름이 375px 화면을 넘치지 않는다 (임시로 바꾼 응답으로 확인).
-- [ ] 업로드 실패(`bundle-invalid`, `bundle-too-large`, `bundle-error`, `bundle-offline`) 화면이 지금과 같다.
-- [ ] 리더에서 이어 읽기(「봄·봄」 2장의 여섯 번째 문장), `?chapter=N&s=M`으로 열기, 앞뒤 챕터로 넘기기(이전 챕터는 마지막 쪽), 목차로 이동하기가 지금과 같다. 콘솔에 React key 경고가 없다.
-- [ ] 성공 화면이 라이트와 다크 모두에서 읽기 쉽다.
-- [ ] BE 레포, `package.json`, `pnpm-lock.yaml`, 배포 설정이 바뀌지 않았다.
+- [x] `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test:scripts`가 통과한다.
+- [x] 목의 책 목록, 책 정보, 챕터 본문, 업로드 성공 응답의 필드 이름과 값의 형식이 BE `6684fd6`의 API.md 4.5절, 4.6절, 4.9절 예시와 같다 (목의 실제 응답으로 비교).
+- [x] `src/`에 `first_sentence`, `last_sentence`, `paragraph_no`가 남아 있지 않다 (`_idx`가 붙은 이름은 제외).
+- [x] 기본 시나리오로 올리면 무시한 필드와 정규화한 벡터의 안내가 모두 보이고, 복사한 글이 화면의 파일, 개수와 같다.
+- [x] `bundle-new`로 올리면 두 안내가 모두 보이지 않는다.
+- [x] 파일이 여러 개인 응답에서 제목의 개수는 모든 `count`의 합이고, 긴 파일 이름이 375px 화면을 넘치지 않는다 (임시로 바꾼 응답으로 확인).
+- [x] 업로드 실패(`bundle-invalid`, `bundle-too-large`, `bundle-error`, `bundle-offline`) 화면이 지금과 같다.
+- [x] 리더에서 이어 읽기(「봄·봄」 2장의 여섯 번째 문장), `?chapter=N&s=M`으로 열기, 앞뒤 챕터로 넘기기(이전 챕터는 마지막 쪽), 목차로 이동하기가 지금과 같다. 콘솔에 React key 경고가 없다.
+- [x] 성공 화면이 라이트와 다크 모두에서 읽기 쉽다.
+- [x] BE 레포, `package.json`, `pnpm-lock.yaml`, 배포 설정이 바뀌지 않았다.
 
 ## 위험과 열린 질문
 
@@ -137,3 +137,4 @@ normalized_embeddings: NormalizedEmbedding[]
 - 2026-12-01: 작성, 사용자 승인
 - 2026-12-01: 계획 변경. `docs/architecture.md`가 목의 기본 업로드 응답을 설명하고 있어서, 범위에 문서 수정(5번)을 더했다.
 - 2026-12-01: 계획 변경. 두 영역의 복사 버튼 이름이 모두 "목록 복사"라서 화면 낭독기로 구분할 수 없었다. "필드 목록 복사"와 "벡터 목록 복사"로 나눈다.
+- 2026-12-01: 리뷰 통과. 좁은 화면에서 벡터 수가 두 줄로 나뉘는 것을 고쳤다 (`3ea74f1`). 실제 BE 확인은 phase 22의 단계 8에 남아 있다.

@@ -50,7 +50,7 @@ export function UploadSuccess({ result }: { result: BundleUploadResponse }) {
           <ul className="space-y-1">
             {normalized.map(({ file, count }) => (
               <li key={file} className="wrap-anywhere">
-                {fileLabel(file)} · <span className="font-medium">{count}개</span>
+                {fileLabel(file)} · <span className="font-medium whitespace-nowrap">{count}개</span>
               </li>
             ))}
           </ul>

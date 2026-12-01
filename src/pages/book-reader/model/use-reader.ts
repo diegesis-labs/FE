@@ -175,7 +175,7 @@ export function useReader(book: BookDetail) {
     const destination = {
       chapterNo: neighbor.chapter_no,
       // 이전 챕터로 갈 때는 마지막 문장을 기준으로 삼아 마지막 쪽이 보이게 한다.
-      anchor: dir > 0 ? neighbor.first_sentence : neighbor.last_sentence,
+      anchor: dir > 0 ? neighbor.first_sentence_idx : neighbor.last_sentence_idx,
     }
     // 넘긴 쪽은 여기서 지운다. 다른 챕터에서 돌아왔을 때(뒤로 가기) 같은 기준 문장이면 남은 값이
     // "사용자가 넘긴 쪽"으로 잘못 쓰여 미끄러짐이 생긴다. 슬라이드 동안 화면은 fromView로 고정된다.
@@ -198,7 +198,7 @@ export function useReader(book: BookDetail) {
     if (!meta) return
     setTurned(null)
     setTransition(null)
-    enterChapter({ chapterNo, anchor: meta.first_sentence })
+    enterChapter({ chapterNo, anchor: meta.first_sentence_idx })
   }
 
   return {

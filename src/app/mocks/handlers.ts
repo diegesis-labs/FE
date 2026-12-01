@@ -67,8 +67,8 @@ const books = (fixtures as FixtureBook[]).map((book) => {
     book_id: book.id,
     chapter_no: i + 1,
     title: chapter.title,
-    paragraphs: chapter.paragraphs.map((sentences, paragraph_no) => ({
-      paragraph_no,
+    paragraphs: chapter.paragraphs.map((sentences, paragraph_idx) => ({
+      paragraph_idx,
       sentences: sentences.map((text) => ({ idx: idx++, text })),
     })),
   }))
@@ -146,12 +146,14 @@ function bundleResponse() {
         bundle_type: 'book',
         book: { id: 'bombom', version_no: 1 },
         ignored_fields: [],
+        normalized_embeddings: [],
       })
     default:
       return HttpResponse.json<BundleUploadResponse>({
         bundle_type: 'book',
         book: { id: 'bombom', version_no: 2 },
         ignored_fields: [{ file: 'scenes.jsonl', field: 'literary_tags' }],
+        normalized_embeddings: [{ file: 'scene_embeddings.muq-mulan.parquet', count: 12 }],
       })
   }
 }
@@ -225,12 +227,12 @@ export const handlers = [
       chapters: book.chapters.map((c) => ({
         chapter_no: c.chapter_no,
         title: c.title,
-        first_sentence: firstIdx(c),
-        last_sentence: lastIdx(c),
+        first_sentence_idx: firstIdx(c),
+        last_sentence_idx: lastIdx(c),
       })),
       last_position:
         book.id === 'bombom' && second
-          ? { chapter_no: second.chapter_no, first_sentence: firstIdx(second) + 5 }
+          ? { chapter_no: second.chapter_no, first_sentence_idx: firstIdx(second) + 5 }
           : null,
     }
     return HttpResponse.json(detail)

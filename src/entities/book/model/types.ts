@@ -17,13 +17,13 @@ export type ChapterMeta = {
   chapter_no: number
   title: string
   /** 이 챕터의 첫 문장 번호. 문장 번호는 책 전체에서 0부터 이어진다 */
-  first_sentence: number
-  last_sentence: number
+  first_sentence_idx: number
+  last_sentence_idx: number
 }
 
 export type ReadingPosition = {
   chapter_no: number
-  first_sentence: number
+  first_sentence_idx: number
 }
 
 export type BookDetail = {
@@ -42,7 +42,7 @@ export type Sentence = {
 }
 
 export type Paragraph = {
-  paragraph_no: number
+  paragraph_idx: number
   sentences: Sentence[]
 }
 

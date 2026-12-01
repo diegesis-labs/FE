@@ -1,4 +1,4 @@
-import type { BundleIssue, IgnoredField } from './types'
+import type { BundleIssue, IgnoredField, NormalizedEmbedding } from './types'
 
 /** 파일을 가리킬 수 없는 오류(`file`이 빈 문자열)는 묶음 전체의 문제다. */
 export const fileLabel = (file: string) => file || '묶음 전체'
@@ -27,4 +27,9 @@ export function issuesToText(issues: BundleIssue[]) {
 /** 복사할 글. 한 줄에 필드 하나: `scenes.jsonl literary_tags` */
 export function ignoredFieldsToText(fields: IgnoredField[]) {
   return fields.map(({ file, field }) => `${fileLabel(file)} ${field}`).join('\n')
+}
+
+/** 복사할 글. 한 줄에 파일 하나: `scene_embeddings.muq-mulan.parquet 12개` */
+export function normalizedEmbeddingsToText(embeddings: NormalizedEmbedding[]) {
+  return embeddings.map(({ file, count }) => `${fileLabel(file)} ${count}개`).join('\n')
 }

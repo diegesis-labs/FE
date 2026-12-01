@@ -2,12 +2,13 @@ import { Link } from 'react-router'
 
 import { Button } from '@/shared/ui/button'
 
-import { fileLabel, ignoredFieldsToText } from '../model/bundle-issues'
+import { fileLabel, ignoredFieldsToText, normalizedEmbeddingsToText } from '../model/bundle-issues'
 import type { BundleUploadResponse } from '../model/types'
 import { CopyButton } from './CopyButton'
 
 export function UploadSuccess({ result }: { result: BundleUploadResponse }) {
-  const { book, ignored_fields: ignoredFields } = result
+  const { book, ignored_fields: ignoredFields, normalized_embeddings: normalized } = result
+  const normalizedCount = normalized.reduce((sum, { count }) => sum + count, 0)
 
   return (
     <div className="space-y-6 bg-accent p-6 text-accent-foreground">
@@ -35,7 +36,25 @@ export function UploadSuccess({ result }: { result: BundleUploadResponse }) {
               </li>
             ))}
           </ul>
-          <CopyButton text={ignoredFieldsToText(ignoredFields)}>목록 복사</CopyButton>
+          <CopyButton text={ignoredFieldsToText(ignoredFields)}>필드 목록 복사</CopyButton>
+        </section>
+      )}
+
+      {normalized.length > 0 && (
+        <section className="space-y-3 border-t pt-6">
+          <h3 className="font-medium">정규화해서 저장한 벡터가 {normalizedCount}개 있습니다</h3>
+          <p>
+            길이가 1이 아니어서 BE가 정규화했습니다. 적재는 끝났으니 다시 올리지 않아도 됩니다. 다음
+            묶음부터는 정규화한 벡터를 넣어 주세요.
+          </p>
+          <ul className="space-y-1">
+            {normalized.map(({ file, count }) => (
+              <li key={file} className="wrap-anywhere">
+                {fileLabel(file)} · <span className="font-medium whitespace-nowrap">{count}개</span>
+              </li>
+            ))}
+          </ul>
+          <CopyButton text={normalizedEmbeddingsToText(normalized)}>벡터 목록 복사</CopyButton>
         </section>
       )}
     </div>

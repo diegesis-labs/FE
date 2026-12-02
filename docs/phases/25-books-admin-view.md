@@ -5,7 +5,7 @@
 - 관련 이슈: [#56](https://github.com/diegesis-labs/FE/issues/56)
 - 짝 BE Epic: Epic 4 책 조회 (이슈 없음, 계약 PR [diegesis-labs/BE#21](https://github.com/diegesis-labs/BE/pull/21) `a9f0570`)
 - 브랜치: `feat/56-books-admin-view`
-- 계획 커밋:
+- 계획 커밋: `1b03ee3`
 - 구현 커밋:
 - 리뷰 문서: [25-books-admin-view-review.md](../reviews/25-books-admin-view-review.md) (리뷰 단계에서 작성)
 
@@ -67,7 +67,7 @@
 | pages    | `admin-book-version` | ui                          | 새 슬라이스. 버전 요약, 모델별 벡터 수, 챕터 목록                                                                                |
 | pages    | `admin-chapter`      | ui, lib                     | 새 슬라이스. 본문을 장면 단위로 묶어 보여 주기, 묶는 순수 함수                                                                   |
 | shared   | -                    | lib, ui                     | 시각을 `2026. 12. 1. 14:12`처럼 바꾸는 함수, 관리자 화면의 위치 표시(breadcrumb)                                                 |
-| app      | -                    | router, layouts, api, mocks | `/admin` 중첩 라우트와 `AdminLayout`, 버전 에러 처리, 목                                                                         |
+| app      | -                    | router, layouts, api, mocks | `/admin` 중첩 라우트와 `AdminLayout`, 버전 에러를 다시 시도하지 않기, 목                                                         |
 
 - 관리자 조회 타입과 쿼리는 세 페이지가 함께 쓰고 `ChapterMeta`, `Paragraph`를 다시 쓰므로 `entities/book`에 둔다. 쿼리 키는 독자용과 섞이지 않게 `['admin', 'books', ...]`로 시작한다.
 - 역할 확인은 네 화면이 모두 쓰므로 pages에 둘 수 없다. `app/layouts/AdminLayout`이 `meQuery`로 확인하고 `<Outlet />`을 그린다. 지금 `AdminPage`에 있는 로딩, 에러, "관리자만 쓸 수 있습니다" 화면을 그대로 옮긴다. 최종 권한은 BE가 검사한다 (403 `ADMIN_ONLY`).
@@ -112,8 +112,8 @@ type Chapter = { book_id; version_no: number; chapter_no; title; paragraphs }
 지금은 챕터를 `['books', id, 'chapters', n]`에 `staleTime: Infinity`로 둬서, 책이 다시 적재되면 새 책 정보와 옛 본문이 섞일 수 있다. 문장 번호가 바뀌면 이어 읽기와 챕터 넘기기의 기준 문장이 어긋난다.
 
 1. 챕터 쿼리는 책 정보의 `version_no`를 받아 키에 넣는다: `['books', id, 'versions', v, 'chapters', n]`. 책 정보가 새 버전이 되면 키가 바뀌어 새 본문을 받고, 옛 키는 쓰이지 않다가 사라진다.
-2. 받은 챕터의 `version_no`가 요청한 버전과 다르면 쿼리 함수가 `BookVersionChangedError`를 던진다. 옛 본문을 캐시에 넣지 않는다.
-3. `app/api/query-client.ts`의 `QueryCache.onError`가 이 에러를 받으면 그 책의 책 정보를 무효화한다. 이 에러는 다시 시도하지 않는다. pages에서 `useEffect` 없이 처리하기 위해 app에 둔다.
+2. 받은 챕터의 `version_no`가 요청한 버전과 다르면 쿼리 함수가 그 책의 책 정보만(`exact`) 무효화하고, 받은 본문은 받은 버전의 키에 넣어 둔 뒤 `BookVersionChangedError`를 던진다. 요청한 버전의 키에는 다른 버전의 본문이 들어가지 않는다. 무효화에는 쿼리 함수가 받는 `client`를 쓴다 (TanStack Query 5.107). 그래서 pages에서 `useEffect` 없이, `entities/book` 안에서 끝난다.
+3. 이 에러는 다시 시도해도 같으므로 `app/api/query-client.ts`의 재시도 규칙에서 뺀다.
 4. 책 정보를 다시 받는 동안 리더는 이 에러를 에러 화면이 아니라 로딩으로 보여 준다. 새 버전에 지금 챕터가 없거나 `s`가 범위 밖이면 지금의 `resolvePosition` 규칙대로 첫 챕터나 챕터 첫 문장으로 간다.
 5. 업로드 성공 때 독자 캐시를 지우는 phase 22의 처리는 그대로 둔다.
 
@@ -187,3 +187,4 @@ type Chapter = { book_id; version_no: number; chapter_no; title; paragraphs }
 ## 변경 기록
 
 - 2026-12-02: 작성, 사용자 승인
+- 2026-12-02: 계획 변경. 설치된 TanStack Query(5.107)의 쿼리 함수가 `client`를 받으므로, 버전이 바뀌었을 때 책 정보를 무효화하는 일을 `app`의 `QueryCache.onError`가 아니라 챕터 쿼리 함수에서 한다. 받은 새 버전의 본문은 버리지 않고 그 버전의 키에 넣어, 책 정보를 다시 받은 뒤 같은 챕터를 또 요청하지 않게 한다. `app`에는 재시도 규칙만 남는다.

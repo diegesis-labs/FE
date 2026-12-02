@@ -2,6 +2,9 @@ import { createBrowserRouter, replace, type LoaderFunctionArgs } from 'react-rou
 
 import { meQuery, userKeys } from '@/entities/user'
 import { AdminPage } from '@/pages/admin'
+import { AdminBookPage } from '@/pages/admin-book'
+import { AdminBookVersionPage } from '@/pages/admin-book-version'
+import { AdminChapterPage } from '@/pages/admin-chapter'
 import { BookListPage } from '@/pages/book-list'
 import { BookReaderPage } from '@/pages/book-reader'
 import { LoginPage } from '@/pages/login'
@@ -10,6 +13,7 @@ import { RouteErrorPage } from '@/pages/route-error'
 import { GOOGLE_LOGIN_URL } from '@/shared/api'
 
 import { queryClient } from '../api/query-client'
+import { AdminLayout } from '../layouts/AdminLayout'
 import { AppLoading } from '../layouts/AppLoading'
 import { RootLayout } from '../layouts/RootLayout'
 import { authRedirectPath, LOGIN_PATH, setAuthNavigator } from './auth-redirect'
@@ -78,8 +82,20 @@ function createRouter() {
       ErrorBoundary: RouteErrorPage,
       children: [
         { index: true, Component: BookListPage },
-        // 역할은 화면이 확인하고, 최종 권한은 BE가 검사한다 (403 ADMIN_ONLY).
-        { path: 'admin', Component: AdminPage },
+        {
+          // 역할은 AdminLayout이 한 번에 확인하고, 최종 권한은 BE가 검사한다 (403 ADMIN_ONLY).
+          path: 'admin',
+          Component: AdminLayout,
+          children: [
+            { index: true, Component: AdminPage },
+            { path: 'books/:bookId', Component: AdminBookPage },
+            { path: 'books/:bookId/versions/:versionNo', Component: AdminBookVersionPage },
+            {
+              path: 'books/:bookId/versions/:versionNo/chapters/:chapterNo',
+              Component: AdminChapterPage,
+            },
+          ],
+        },
         { path: '*', Component: NotFoundPage },
       ],
     },

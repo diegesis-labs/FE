@@ -3,10 +3,10 @@
 - 상태: 진행 중
 - 선행 phase: 없음 (`origin/main` `337e400`에서 시작)
 - 관련 이슈: [#56](https://github.com/diegesis-labs/FE/issues/56)
-- 짝 BE Epic: Epic 4 책 조회 (이슈 없음, 계약 PR [diegesis-labs/BE#21](https://github.com/diegesis-labs/BE/pull/21) `a9f0570`)
+- 짝 BE Epic: Epic 4 책 조회 (이슈 없음, 계약 PR [diegesis-labs/BE#21](https://github.com/diegesis-labs/BE/pull/21) `a9f0570`, `ac5e50f`로 머지됨)
 - 브랜치: `feat/56-books-admin-view`
 - 계획 커밋: `1b03ee3`
-- 구현 커밋: `2a85225`..`2907e5c` (실제 BE 확인은 단계 9에 남음)
+- 구현 커밋: `2a85225`..`2907e5c` (리뷰 반영 `0aceaa6`, 실제 BE 확인은 단계 9에 남음)
 - 리뷰 문서: [25-books-admin-view-review.md](../reviews/25-books-admin-view-review.md) (리뷰 단계에서 작성)
 
 ## 목표
@@ -189,3 +189,4 @@ type Chapter = { book_id; version_no: number; chapter_no; title; paragraphs }
 - 2026-12-02: 작성, 사용자 승인
 - 2026-12-02: 계획 변경. 설치된 TanStack Query(5.107)의 쿼리 함수가 `client`를 받으므로, 버전이 바뀌었을 때 책 정보를 무효화하는 일을 `app`의 `QueryCache.onError`가 아니라 챕터 쿼리 함수에서 한다. 받은 새 버전의 본문은 버리지 않고 그 버전의 키에 넣어, 책 정보를 다시 받은 뒤 같은 챕터를 또 요청하지 않게 한다. `app`에는 재시도 규칙만 남는다.
 - 2026-12-02: 단계 1~8 구현. 목과 임시로 바꾼 응답으로 화면을 확인했다. 단계 9(실제 BE)는 BE Epic 4 구현 뒤에 한다.
+- 2026-12-02: BE#21이 `a9f0570` 그대로 `ac5e50f`로 머지됐다. 계약은 이 문서와 같다. 리뷰에서 세 건을 고쳤다 (`0aceaa6`, 리뷰 문서 2절). 단계 9가 남아 상태는 `진행 중`이다.

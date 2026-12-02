@@ -1,12 +1,12 @@
 # Phase 25: 책 조회 계약 반영과 관리자의 적재된 책 보기
 
-- 상태: 승인됨
+- 상태: 진행 중
 - 선행 phase: 없음 (`origin/main` `337e400`에서 시작)
 - 관련 이슈: [#56](https://github.com/diegesis-labs/FE/issues/56)
 - 짝 BE Epic: Epic 4 책 조회 (이슈 없음, 계약 PR [diegesis-labs/BE#21](https://github.com/diegesis-labs/BE/pull/21) `a9f0570`)
 - 브랜치: `feat/56-books-admin-view`
 - 계획 커밋: `1b03ee3`
-- 구현 커밋:
+- 구현 커밋: `2a85225`..`2907e5c` (실제 BE 확인은 단계 9에 남음)
 - 리뷰 문서: [25-books-admin-view-review.md](../reviews/25-books-admin-view-review.md) (리뷰 단계에서 작성)
 
 ## 목표
@@ -151,14 +151,14 @@ type Chapter = { book_id; version_no: number; chapter_no; title; paragraphs }
 
 ## 작업 단계
 
-- [ ] 1. `entities/book`의 타입, 버전별 챕터 키, `BookVersionChangedError`를 만들고, 리더와 `query-client`를 맞춘다.
-- [ ] 2. 책 카드와 목차에서 저자가 없는 경우를 처리한다.
-- [ ] 3. 목에 `version_no`와 관리자 조회 네 경로, 장면을 만들고 `docs/architecture.md`를 고친다.
-- [ ] 4. `entities/book`에 관리자 조회 타입과 쿼리를 만든다.
-- [ ] 5. `/admin` 중첩 라우트와 `AdminLayout`을 만들고, `AdminPage`에서 역할 확인을 옮긴다. 업로드 화면이 그대로인지 확인한다.
-- [ ] 6. 적재된 책 목록, 버전 목록, 버전 요약 화면을 만든다.
-- [ ] 7. 챕터 본문과 장면 화면을 만든다.
-- [ ] 8. 목의 모든 시나리오와 임시로 바꾼 응답으로 화면을 확인한다.
+- [x] 1. `entities/book`의 타입, 버전별 챕터 키, `BookVersionChangedError`를 만들고, 리더와 `query-client`를 맞춘다.
+- [x] 2. 책 카드와 목차에서 저자가 없는 경우를 처리한다.
+- [x] 3. 목에 `version_no`와 관리자 조회 네 경로, 장면을 만들고 `docs/architecture.md`를 고친다.
+- [x] 4. `entities/book`에 관리자 조회 타입과 쿼리를 만든다.
+- [x] 5. `/admin` 중첩 라우트와 `AdminLayout`을 만들고, `AdminPage`에서 역할 확인을 옮긴다. 업로드 화면이 그대로인지 확인한다.
+- [x] 6. 적재된 책 목록, 버전 목록, 버전 요약 화면을 만든다.
+- [x] 7. 챕터 본문과 장면 화면을 만든다.
+- [x] 8. 목의 모든 시나리오와 임시로 바꾼 응답으로 화면을 확인한다.
 - [ ] 9. BE Epic 4가 머지된 뒤 로컬의 실제 BE에서 독자 조회와 관리자 조회를 확인하고, `/api/openapi.json`과 FE 타입을 비교한다.
 
 ## 완료 기준
@@ -188,3 +188,4 @@ type Chapter = { book_id; version_no: number; chapter_no; title; paragraphs }
 
 - 2026-12-02: 작성, 사용자 승인
 - 2026-12-02: 계획 변경. 설치된 TanStack Query(5.107)의 쿼리 함수가 `client`를 받으므로, 버전이 바뀌었을 때 책 정보를 무효화하는 일을 `app`의 `QueryCache.onError`가 아니라 챕터 쿼리 함수에서 한다. 받은 새 버전의 본문은 버리지 않고 그 버전의 키에 넣어, 책 정보를 다시 받은 뒤 같은 챕터를 또 요청하지 않게 한다. `app`에는 재시도 규칙만 남는다.
+- 2026-12-02: 단계 1~8 구현. 목과 임시로 바꾼 응답으로 화면을 확인했다. 단계 9(실제 BE)는 BE Epic 4 구현 뒤에 한다.

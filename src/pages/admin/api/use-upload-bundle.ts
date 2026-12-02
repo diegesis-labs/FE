@@ -5,7 +5,7 @@ import {
   type MutationState,
 } from '@tanstack/react-query'
 
-import { bookKeys } from '@/entities/book'
+import { adminBookKeys, bookKeys } from '@/entities/book'
 import { apiClient } from '@/shared/api'
 
 import type { BundleUploadResponse } from '../model/types'
@@ -36,6 +36,8 @@ export function useUploadBundle() {
       queryClient.removeQueries({ queryKey: bookKeys.all, type: 'inactive' })
       // 기다리지 않는다. 책을 다시 불러오는 일이 적재 성공 안내를 늦추거나 실패로 바꾸면 안 된다.
       void queryClient.invalidateQueries({ queryKey: bookKeys.all })
+      // 관리자의 책 목록과 버전 목록에도 새 버전이 보여야 한다. 저장된 버전의 내용은 바뀌지 않지만 함께 다시 받는다.
+      void queryClient.invalidateQueries({ queryKey: adminBookKeys.all })
     },
   })
 

@@ -8,5 +8,30 @@ export type {
   ReadingPosition,
   Sentence,
 } from './model/types'
-export { bookDetailQuery, bookKeys, bookListQuery, chapterQuery } from './api/book-queries'
+export type {
+  AdminBookDetail,
+  AdminBookListResponse,
+  AdminBookSummary,
+  AdminBookVersion,
+  AdminBookVersionDetail,
+  AdminChapter,
+  AdminChapterMeta,
+  AdminEmbeddingModel,
+  MentionedTrack,
+  Scene,
+} from './model/admin-types'
+export {
+  bookDetailQuery,
+  bookKeys,
+  bookListQuery,
+  BookVersionChangedError,
+  chapterQuery,
+} from './api/book-queries'
+export {
+  adminBookDetailQuery,
+  adminBookKeys,
+  adminBookListQuery,
+  adminBookVersionQuery,
+  adminChapterQuery,
+} from './api/admin-book-queries'
 export { BookCard, BookCardSkeleton } from './ui/BookCard'

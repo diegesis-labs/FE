@@ -20,12 +20,15 @@ export function BookCard({ book, to }: BookCardProps) {
         className="flex aspect-[3/4] flex-col justify-between bg-muted p-4 transition-colors duration-300 ease-out group-hover:bg-accent md:p-5"
       >
         <p className="font-display text-lg leading-snug break-keep md:text-xl">{book.title}</p>
-        <p className="font-typewriter text-xs text-muted-foreground">{book.author}</p>
+        {book.author && (
+          <p className="font-typewriter text-xs text-muted-foreground">{book.author}</p>
+        )}
       </div>
       <div className="space-y-1">
         <h2 className="text-base font-medium group-hover:underline">{book.title}</h2>
         <p className="text-sm text-muted-foreground">
-          {book.author} · {book.chapter_count}장
+          {book.author ? `${book.author} · ` : ''}
+          {book.chapter_count}장
         </p>
       </div>
     </Link>

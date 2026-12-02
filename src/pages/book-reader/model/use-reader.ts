@@ -65,7 +65,7 @@ export function useReader(book: BookDetail) {
 
   const position = resolvePosition(book, searchParams)
   const chapter = useQuery({
-    ...chapterQuery(book.id, position?.chapterNo ?? 0),
+    ...chapterQuery(book.id, book.version_no, position?.chapterNo ?? 0),
     enabled: position !== null,
   })
   const { measureRef, layout } = usePagination(chapter.data, geometry, fontsVersion)
@@ -80,7 +80,7 @@ export function useReader(book: BookDetail) {
       ? book.chapters.filter((_, i) => i !== index && Math.abs(i - index) <= PRELOAD_CHAPTERS)
       : []
   const nearbyChapters = useQueries({
-    queries: nearby.map((c) => chapterQuery(book.id, c.chapter_no)),
+    queries: nearby.map((c) => chapterQuery(book.id, book.version_no, c.chapter_no)),
   })
   const loadedChapter = (chapterNo: number | undefined) =>
     nearbyChapters.find((q) => q.data?.chapter_no === chapterNo)?.data

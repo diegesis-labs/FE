@@ -29,7 +29,7 @@ export function ChapterToc({ reader }: { reader: Reader }) {
         <SheetHeader className="pr-14">
           <SheetTitle>목차</SheetTitle>
           <SheetDescription>
-            {book.title} · {book.author}
+            {book.author ? `${book.title} · ${book.author}` : book.title}
           </SheetDescription>
         </SheetHeader>
         <nav aria-label="챕터" className="overflow-y-auto px-6 pt-1 pb-6">

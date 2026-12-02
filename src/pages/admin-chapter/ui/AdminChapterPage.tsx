@@ -19,6 +19,13 @@ import { SegmentBlock } from './SegmentBlock'
 
 /** 버전 하나의 챕터 본문과 그 챕터에 걸친 장면 (BE docs/API.md 4.11절) */
 export function AdminChapterPage() {
+  const { bookId, versionNo, chapterNo } = useParams()
+  // 다른 챕터로 가면 화면을 새로 만든다. 같은 h1 요소가 남으면 앞뒤 챕터로 옮긴 뒤 포커스가 h1로 가지 않고
+  // 눌렀던 링크가 사라지며 body로 떨어진다 (app/router/focus-on-navigate.ts).
+  return <ChapterScreen key={`${bookId}/${versionNo}/${chapterNo}`} />
+}
+
+function ChapterScreen() {
   const params = useParams()
   const bookId = params.bookId ?? ''
   const versionNo = Number(params.versionNo)

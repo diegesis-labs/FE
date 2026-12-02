@@ -53,7 +53,11 @@ export const chapterQuery = (bookId: string, versionNo: number, chapterNo: numbe
       // 받은 본문은 그 버전의 키에 넣어 둔다. 책 정보가 새 버전이 되면 같은 챕터를 다시 요청하지 않는다.
       client.setQueryData(bookKeys.chapter(bookId, chapter.version_no, chapterNo), chapter)
       // 챕터 키도 ['books', bookId]로 시작하므로 exact로 책 정보만 무효화한다.
-      void client.invalidateQueries({ queryKey: bookKeys.detail(bookId), exact: true })
+      // 미리 받던 챕터 여럿이 함께 여기에 오면, 이미 다시 받는 중인 책 정보를 취소하지 않고 그 결과를 쓴다.
+      void client.invalidateQueries(
+        { queryKey: bookKeys.detail(bookId), exact: true },
+        { cancelRefetch: false },
+      )
       throw new BookVersionChangedError(bookId, versionNo, chapter.version_no)
     },
     // 챕터 본문은 바뀌지 않는다. 버전이 바뀌면 키가 바뀐다.

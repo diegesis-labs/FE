@@ -1,3 +1,5 @@
+import { useId } from 'react'
+
 import type { Scene } from '@/entities/book'
 
 import type { ParagraphPart, Segment } from '../lib/group-by-scene'
@@ -10,6 +12,8 @@ const sentenceRange = (first: number, last: number) =>
 
 /** 덩어리 하나. 장면이면 머리에 저장된 값을, 장면 밖이면 범위만 보여 준다 */
 export function SegmentBlock({ segment, chapter }: { segment: Segment; chapter: Range }) {
+  // 장면 ID는 BE가 받은 아무 문자열(공백 포함)이라 DOM id로 쓰지 않는다.
+  const headingId = useId()
   if (segment.kind === 'outside') {
     return (
       <section
@@ -26,24 +30,29 @@ export function SegmentBlock({ segment, chapter }: { segment: Segment; chapter: 
 
   const { scene } = segment
   return (
-    <section
-      className="space-y-4 border-s-2 border-brand-ink ps-4"
-      aria-labelledby={`scene-${scene.id}`}
-    >
-      <SceneHeader scene={scene} chapter={chapter} />
+    <section className="space-y-4 border-s-2 border-brand-ink ps-4" aria-labelledby={headingId}>
+      <SceneHeader scene={scene} chapter={chapter} headingId={headingId} />
       <Parts parts={segment.parts} />
     </section>
   )
 }
 
-function SceneHeader({ scene, chapter }: { scene: Scene; chapter: Range }) {
+function SceneHeader({
+  scene,
+  chapter,
+  headingId,
+}: {
+  scene: Scene
+  chapter: Range
+  headingId: string
+}) {
   const fromPrev = scene.start_sentence_idx < chapter.first
   const toNext = scene.end_sentence_idx > chapter.last
 
   return (
     <div className="space-y-3">
       <div className="space-y-1">
-        <h2 id={`scene-${scene.id}`} className="font-medium wrap-anywhere">
+        <h2 id={headingId} className="font-medium wrap-anywhere">
           장면 {scene.id}
         </h2>
         <p className="text-xs text-muted-foreground tabular-nums">

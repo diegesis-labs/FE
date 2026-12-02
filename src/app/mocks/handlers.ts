@@ -1,4 +1,4 @@
-// 개발용 목 API. BE docs/API.md 4.2, 4.3, 4.5, 4.6, 4.9절 형식을 그대로 흉내 낸다.
+// 개발용 목 API. BE docs/API.md 4.2, 4.3, 4.5, 4.6, 4.9, 4.11절 형식을 그대로 흉내 낸다.
 // 켜는 법과 시나리오 전환: docs/architecture.md 3장 "목 API".
 //
 // 목 데이터(fixtures/books.json)는 저작권 보호 기간이 끝난 작품을 위키문헌에서 가져와
@@ -7,20 +7,28 @@
 // - 현진건 「운수 좋은 날」(1924), 김유정 「봄·봄」(1935), 이효석 「메밀꽃 필 무렵」(1936)
 import { delay, http, HttpResponse } from 'msw'
 
-import type { BookDetail, BookListResponse, BookSummary, Chapter } from '@/entities/book'
+import type {
+  AdminBookListResponse,
+  BookListResponse,
+  BookSummary,
+  AdminBookSummary,
+} from '@/entities/book'
 import type { Me } from '@/entities/user'
 import type { BundleIssue, BundleUploadResponse } from '@/pages/admin'
 
-import fixtures from './fixtures/books.json'
+import {
+  adminBookDetail,
+  adminBookSummary,
+  adminChapter,
+  adminVersionDetail,
+  bookDetail,
+  books,
+  bookSummary,
+  chapter,
+  findBook,
+  findVersion,
+} from './books'
 import { isMockAdmin, isMockLoggedIn, setMockLoggedIn } from './session'
-
-type FixtureBook = {
-  id: string
-  title: string
-  author: string
-  language: string
-  chapters: { title: string; paragraphs: string[][] }[]
-}
 
 /** 목 응답 시나리오. 브라우저 콘솔에서 localStorage.setItem('diegesis-mock', 'empty') 처럼 바꾼다 */
 type Scenario =
@@ -59,24 +67,6 @@ function scenario(): Scenario {
 const API = import.meta.env.VITE_API_BASE_URL || '/api'
 const LATENCY_MS = 400
 const UPLOAD_LATENCY_MS = 1500
-
-// 문장 번호(idx)는 책 전체에서 0부터 이어진다 (BE GLOSSARY "문장 번호").
-const books = (fixtures as FixtureBook[]).map((book) => {
-  let idx = 0
-  const chapters: Chapter[] = book.chapters.map((chapter, i) => ({
-    book_id: book.id,
-    chapter_no: i + 1,
-    title: chapter.title,
-    paragraphs: chapter.paragraphs.map((sentences, paragraph_idx) => ({
-      paragraph_idx,
-      sentences: sentences.map((text) => ({ idx: idx++, text })),
-    })),
-  }))
-  return { ...book, chapters }
-})
-
-const firstIdx = (c: Chapter) => c.paragraphs[0]?.sentences[0]?.idx ?? 0
-const lastIdx = (c: Chapter) => c.paragraphs.at(-1)?.sentences.at(-1)?.idx ?? 0
 
 function errorResponse(status: number, code: string, message: string) {
   return HttpResponse.json({ code, message }, { status })
@@ -159,6 +149,24 @@ function bundleResponse() {
 }
 
 const notFound = () => errorResponse(404, 'NOT_FOUND', '요청한 책을 찾을 수 없습니다.')
+const chapterNotFound = () => errorResponse(404, 'NOT_FOUND', '요청한 챕터를 찾을 수 없습니다.')
+const validationError = () =>
+  errorResponse(400, 'VALIDATION_ERROR', '요청 형식이 올바르지 않습니다.')
+
+/** 경로의 번호가 정수인지. 정수가 아니면 BE는 404가 아니라 400을 응답한다 (BE docs/API.md 4.6절) */
+const isInteger = (value: string | readonly string[] | undefined) =>
+  typeof value === 'string' && /^-?\d+$/.test(value)
+
+/** 관리자 경로의 관문. 사용자 관문을 먼저 거친다 (BE docs/API.md 2.2절) */
+function adminError() {
+  const error = scenarioError()
+  if (error) return error
+  return isMockAdmin() ? undefined : errorResponse(403, 'ADMIN_ONLY', '관리자만 쓸 수 있습니다.')
+}
+
+/** `empty` 시나리오에서는 적재된 책이 없다 */
+const adminFindBook = (bookId: string | readonly string[] | undefined) =>
+  scenario() === 'empty' ? undefined : findBook(bookId)
 
 export const handlers = [
   http.get(`${API}/me`, async () => {
@@ -178,9 +186,8 @@ export const handlers = [
 
   http.post(`${API}/admin/bundles`, async ({ request }) => {
     await delay(UPLOAD_LATENCY_MS)
-    const error = scenarioError()
+    const error = adminError()
     if (error) return error
-    if (!isMockAdmin()) return errorResponse(403, 'ADMIN_ONLY', '관리자만 쓸 수 있습니다.')
 
     const form = await request.formData()
     if (!(form.get('file') instanceof File)) {
@@ -196,16 +203,7 @@ export const handlers = [
     // 형식이 깨진 200 응답. 목록 화면이 그려지지 못해 라우트 에러 화면이 나온다.
     if (scenario() === 'broken') return HttpResponse.json({})
 
-    const list: BookSummary[] =
-      scenario() === 'empty'
-        ? []
-        : books.map(({ id, title, author, language, chapters }) => ({
-            id,
-            title,
-            author,
-            language,
-            chapter_count: chapters.length,
-          }))
+    const list: BookSummary[] = scenario() === 'empty' ? [] : books.map(bookSummary)
     return HttpResponse.json<BookListResponse>({ books: list })
   }),
 
@@ -214,28 +212,9 @@ export const handlers = [
     const error = scenarioError()
     if (error) return error
 
-    const book = books.find((b) => b.id === params.bookId)
+    const book = findBook(params.bookId)
     if (!book) return notFound()
-
-    // 이어 읽기를 볼 수 있도록 「봄·봄」만 2장을 읽던 중으로 둔다.
-    const second = book.chapters[1]
-    const detail: BookDetail = {
-      id: book.id,
-      title: book.title,
-      author: book.author,
-      language: book.language,
-      chapters: book.chapters.map((c) => ({
-        chapter_no: c.chapter_no,
-        title: c.title,
-        first_sentence_idx: firstIdx(c),
-        last_sentence_idx: lastIdx(c),
-      })),
-      last_position:
-        book.id === 'bombom' && second
-          ? { chapter_no: second.chapter_no, first_sentence_idx: firstIdx(second) + 5 }
-          : null,
-    }
-    return HttpResponse.json(detail)
+    return HttpResponse.json(bookDetail(book))
   }),
 
   http.get(`${API}/books/:bookId/chapters/:chapterNo`, async ({ params }) => {
@@ -245,10 +224,62 @@ export const handlers = [
     if (scenario() === 'chapter-error') {
       return errorResponse(500, 'INTERNAL_ERROR', '서버에서 문제가 생겼습니다.')
     }
+    if (!isInteger(params.chapterNo)) return validationError()
 
-    const book = books.find((b) => b.id === params.bookId)
-    const chapter = book?.chapters.find((c) => String(c.chapter_no) === params.chapterNo)
-    if (!chapter) return errorResponse(404, 'NOT_FOUND', '요청한 챕터를 찾을 수 없습니다.')
-    return HttpResponse.json(chapter)
+    const book = findBook(params.bookId)
+    const body = book?.chapters.find((c) => String(c.chapter_no) === params.chapterNo)
+    if (!book || !body) return chapterNotFound()
+    return HttpResponse.json(chapter(book, body))
   }),
+
+  // 관리자의 적재된 책 조회 (BE docs/API.md 4.11절). 관문, 400, 404 규칙은 4.5, 4.6절과 같다.
+  http.get(`${API}/admin/books`, async () => {
+    await delay(LATENCY_MS)
+    const error = adminError()
+    if (error) return error
+
+    const list: AdminBookSummary[] = scenario() === 'empty' ? [] : books.map(adminBookSummary)
+    return HttpResponse.json<AdminBookListResponse>({ books: list })
+  }),
+
+  http.get(`${API}/admin/books/:bookId`, async ({ params }) => {
+    await delay(LATENCY_MS)
+    const error = adminError()
+    if (error) return error
+
+    const book = adminFindBook(params.bookId)
+    if (!book) return notFound()
+    return HttpResponse.json(adminBookDetail(book))
+  }),
+
+  http.get(`${API}/admin/books/:bookId/versions/:versionNo`, async ({ params }) => {
+    await delay(LATENCY_MS)
+    const error = adminError()
+    if (error) return error
+    if (!isInteger(params.versionNo)) return validationError()
+
+    const book = adminFindBook(params.bookId)
+    const version = book && findVersion(book, params.versionNo)
+    if (!book || !version) return errorResponse(404, 'NOT_FOUND', '요청한 버전을 찾을 수 없습니다.')
+    return HttpResponse.json(adminVersionDetail(book, version))
+  }),
+
+  http.get(
+    `${API}/admin/books/:bookId/versions/:versionNo/chapters/:chapterNo`,
+    async ({ params }) => {
+      await delay(LATENCY_MS)
+      const error = adminError()
+      if (error) return error
+      if (scenario() === 'chapter-error') {
+        return errorResponse(500, 'INTERNAL_ERROR', '서버에서 문제가 생겼습니다.')
+      }
+      if (!isInteger(params.versionNo) || !isInteger(params.chapterNo)) return validationError()
+
+      const book = adminFindBook(params.bookId)
+      const version = book && findVersion(book, params.versionNo)
+      const body = book?.chapters.find((c) => String(c.chapter_no) === params.chapterNo)
+      if (!book || !version || !body) return chapterNotFound()
+      return HttpResponse.json(adminChapter(book, version, body))
+    },
+  ),
 ]

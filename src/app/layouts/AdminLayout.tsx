@@ -26,7 +26,7 @@ export function AdminLayout() {
           onRetry={() => void me.refetch()}
         />
       ) : (
-        <p aria-busy="true">내 정보를 불러오는 중입니다.</p>
+        <p role="status">내 정보를 불러오는 중입니다.</p>
       )}
     </AdminGate>
   )

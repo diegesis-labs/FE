@@ -49,7 +49,7 @@ export function ReaderBottomBar({ reader }: { reader: Reader }) {
 
   // 끝에 닿은 버튼은 `aria-disabled`로 둔다. `disabled`면 누르던 버튼이 포커스를 잃는다 (Phase 20).
   return (
-    <footer className="flex h-14 shrink-0 items-center justify-between gap-2 border-t px-2 md:px-6">
+    <footer className="flex min-h-14 shrink-0 items-center justify-between gap-2 border-t px-2 md:px-6">
       <Button
         variant="ghost"
         size="icon"
@@ -59,7 +59,7 @@ export function ReaderBottomBar({ reader }: { reader: Reader }) {
           if (canPrev) turn(-1)
         }}
       >
-        <ChevronLeft strokeWidth={1.5} aria-hidden />
+        <ChevronLeft aria-hidden />
       </Button>
       <div className="flex min-w-0 flex-col items-center text-center">
         <p aria-live="polite" className="font-typewriter text-xs text-muted-foreground">
@@ -88,7 +88,7 @@ export function ReaderBottomBar({ reader }: { reader: Reader }) {
           if (canNext) turn(1)
         }}
       >
-        <ChevronRight strokeWidth={1.5} aria-hidden />
+        <ChevronRight aria-hidden />
       </Button>
     </footer>
   )

@@ -26,10 +26,16 @@ export function ChapterBody({ chapter }: { chapter: Chapter }) {
 
 export function ChapterBodySkeleton() {
   return (
-    <div aria-busy="true" className="space-y-3">
-      <p className="sr-only">본문을 불러오는 중입니다.</p>
+    <div className="space-y-3">
+      <p role="status" className="sr-only">
+        본문을 불러오는 중입니다.
+      </p>
       {Array.from({ length: 12 }, (_, i) => (
-        <div key={i} aria-hidden className={i % 4 === 3 ? 'h-4 w-2/3 bg-muted' : 'h-4 bg-muted'} />
+        <div
+          key={i}
+          aria-hidden
+          className={i % 4 === 3 ? 'h-4 w-2/3 bg-skeleton' : 'h-4 bg-skeleton'}
+        />
       ))}
     </div>
   )

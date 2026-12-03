@@ -30,7 +30,7 @@ export function ThemeToggle() {
       aria-label={ACCESSIBLE_NAME[theme]}
       title={LABEL[theme]}
     >
-      <Icon strokeWidth={1.5} />
+      <Icon />
     </Button>
   )
 }

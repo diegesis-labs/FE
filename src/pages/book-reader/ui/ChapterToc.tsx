@@ -21,18 +21,18 @@ export function ChapterToc({ reader }: { reader: Reader }) {
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="목차">
-          <List strokeWidth={1.5} aria-hidden />
+        <Button variant="ghost" size="icon" aria-label="목차 열기">
+          <List aria-hidden />
         </Button>
       </SheetTrigger>
       <SheetContent side="right" data-reader-toc>
-        <SheetHeader className="pr-14">
+        <SheetHeader className="pe-14">
           <SheetTitle>목차</SheetTitle>
           <SheetDescription>
             {book.author ? `${book.title} · ${book.author}` : book.title}
           </SheetDescription>
         </SheetHeader>
-        <nav aria-label="목차" className="overflow-y-auto px-6 pt-1 pb-6">
+        <nav aria-label="목차" className="overflow-y-auto overscroll-contain px-6 pt-1 pb-6">
           <ol className="divide-y border-y">
             {book.chapters.map((c) => {
               const current = c.chapter_no === position?.chapterNo
@@ -45,7 +45,7 @@ export function ChapterToc({ reader }: { reader: Reader }) {
                       goToChapter(c.chapter_no)
                       setOpen(false)
                     }}
-                    className={`flex w-full cursor-pointer items-center border-s-2 py-3 ps-3 text-start text-sm transition-colors duration-250 ease-out hover:bg-accent ${
+                    className={`flex w-full cursor-pointer items-center border-s-2 py-3 ps-3 text-start text-sm transition-colors duration-150 ease-out hover:bg-accent ${
                       current ? 'border-brand-ink font-medium text-brand-ink' : 'border-transparent'
                     }`}
                   >

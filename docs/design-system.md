@@ -104,7 +104,7 @@ Instrument Wood는 크림 바탕에서 글자 대비가 4.87로 기준(4.5)에 �
 
 ### 1.4 음악 포인트 (pine)
 
-#4의 **Piano Bench** 초록은 라이트 모드에서 음악과 관련된 표시(재생 중 표시, 음악 태그 등)에만 쓴다. 토큰은 `accent-music`(`text-accent-music`, `bg-accent-music`)이다. 실제 사용처는 와이어프레임(#3)이 나오면 정한다. 브랜드 색처럼 아껴 쓴다.
+#4의 **Piano Bench** 초록은 라이트 모드에서 음악과 관련된 표시(재생 중 표시, 음악 태그 등)에만 쓴다. 토큰은 `music`(`text-music`, `bg-music`)이다. hover 바탕인 `accent`와 헷갈리지 않게 이름을 `accent-music`에서 바꿨다 (Phase 26). 실제 사용처는 와이어프레임(#3)이 나오면 정한다. 브랜드 색처럼 아껴 쓴다.
 
 ### 1.5 의미 토큰 (shadcn/ui 변수에 매핑)
 
@@ -122,13 +122,14 @@ Instrument Wood는 크림 바탕에서 글자 대비가 4.87로 기준(4.5)에 �
 | `brand-foreground`       | `cream-50`     | `pine-950`    | 브랜드 면 위 글자  |
 | `brand-hover`            | `wood-600`     | `wood-200`    | 브랜드 버튼 hover  |
 | `brand-ink`              | `wood-600`     | `wood-300`    | 브랜드 색 글자     |
-| `accent-music`           | `pine-950`     | `pine-200`    | 음악 포인트        |
+| `music`                  | `pine-950`     | `pine-200`    | 음악 포인트        |
 | `secondary` / `muted`    | `cream-100`    | `pine-800`    | 보조 면, 비활성 면 |
+| `skeleton`               | `cream-100`    | `pine-800`    | 불러오는 중 뼈대   |
 | `muted-foreground`       | `charcoal-500` | `pine-300`    | 보조 글자          |
 | `accent`                 | `cream-200`    | `pine-700`    | hover, 선택 상태   |
 | `destructive`            | `brick-600`    | `brick-300`   | 오류, 삭제         |
 | `destructive-foreground` | `cream-50`     | `pine-950`    | 오류 색 위 글자    |
-| `border` / `input`       | `line`         | `line` (다크) | 테두리             |
+| `border`                 | `line`         | `line` (다크) | 테두리             |
 | `control-border`         | `sand-600`     | `pine-300`    | 버튼·입력창 테두리 |
 | `ring`                   | `charcoal-500` | `pine-300`    | 포커스 링 (4.6)    |
 
@@ -155,7 +156,7 @@ MVP에 포함한다. #4의 **Piano Bench 초록**을 바탕으로 쓴다. 밤의
 | `sand-600`                  | 5.31 / 4.94 / **4.45** | `cream-200` 위에서는 쓰지 않는다 |
 | `wood-600` (`brand-ink`)    | 6.05 / 5.63 / 5.07     | 통과                             |
 | `wood-500` (`brand`)        | 4.87 / 4.53 / **4.08** | 글자에 쓰지 않는다. 면 전용      |
-| `pine-950` (`accent-music`) | 14.53 / 13.53 / 12.19  | 통과                             |
+| `pine-950` (`music`)        | 14.53 / 13.53 / 12.19  | 통과                             |
 | `brick-600` (`destructive`) | 5.83 / 5.42 / 4.89     | 통과                             |
 | `oak-400`                   | 3.14 / 2.93 / 2.64     | **장식 전용**                    |
 | `sand-400`                  | 1.90 / 1.77 / 1.59     | **장식 전용**                    |
@@ -266,7 +267,9 @@ MVP에 포함한다. #4의 **Piano Bench 초록**을 바탕으로 쓴다. 밤의
 | `body`    | 14px / 1.5    | Sans        | 기본 본문, UI     |
 | `caption` | 12px / 1.5    | Sans        | 메타 정보, 라벨   |
 
-모바일에서는 `display`, `h1`을 한 단계씩 줄인다 (`text-3xl md:text-4xl`).
+모바일에서는 `display`, `h1`을 한 단계씩 줄인다 (`text-3xl md:text-4xl`). 없는 페이지·오류 페이지의 제목도 페이지 제목이라 같은 `h1` 크기를 쓴다.
+
+글꼴 다듬기는 `html`의 `antialiased`(`-webkit-font-smoothing`, `-moz-osx-font-smoothing`) 하나로 정한다.
 
 ### 3.3 줄바꿈
 
@@ -337,6 +340,10 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
 - 바깥 outline이 잘리는 곳(스크롤 목록, `overflow-hidden` 안)에서는 `focus-visible:-outline-offset-2`로 요소 안쪽에 그린다. 이때 링은 요소 면과 맞닿으므로 그 면 위 대비를 본다. `background`, `accent`는 1.7 표에서 3:1을 넘는다.
 - 대비 값은 1.7 "포커스 링" 표.
 - 화면(경로)을 옮기면 새 화면의 `h1`에 포커스를 옮긴다(`tabindex="-1"`). 키보드로 옮겼을 때만 링이 보인다 (Phase 20, `app/router/focus-on-navigate.ts`).
+- 불러오는 중 문장은 `role="status"`로 둔다. `aria-busy="true"` 안이나 같은 요소에 두지 않는다(바쁨이 끝날 때까지 읽지 않을 수 있다). 뼈대는 `aria-hidden` (Phase 26).
+- 페이지마다 `<main>`이 하나 있다. 리더처럼 `RootLayout` 밖인 화면은 스스로 둔다.
+- 여백·정렬·위치는 논리 속성(`ps-`·`pe-`·`ms-`·`me-`·`start-`·`end-`·`text-start`)을 쓴다. shadcn 시트의 `side`처럼 물리 방향이 API인 곳만 예외.
+- 스크롤되는 시트·목록 안에는 `overscroll-contain`을 준다. 끝에서 더 굴려도 뒤 화면이 움직이지 않는다.
 
 ### 4.7 문구
 
@@ -359,7 +366,10 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
 | --------------------------------- | ----- | ------------- |
 | 색 변화 (버튼, 링크 hover)        | 250ms | `ease-out`    |
 | 배경 전환                         | 300ms | `ease-out`    |
+| 목록 항목 hover (목차)            | 150ms | `ease-out`    |
 | 이동, 확대 (드로어, 이미지 hover) | 300ms | `ease-in-out` |
+| 사라짐 (드로어 닫힘)              | 200ms | `ease-in`     |
+| 놓은 뒤 미끄러짐 (끌기 끝)        | 300ms | `ease-out`    |
 | 나타남 (페이드인)                 | 400ms | `ease`        |
 
 - 튕기는(bounce) 효과, 큰 회전, 반복 애니메이션은 쓰지 않는다.
@@ -375,7 +385,7 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
 - 실제 화면에 쓰는 사진은 **라이선스가 확실한 것만** 쓴다 (직접 촬영, 무료 상업 이용 가능 라이선스). 무드보드의 사진을 그대로 쓰지 않는다.
 - 사진이 아직 없는 자리에는 `bg-muted` 면을 두고, 필요하면 아이콘이나 짧은 문구를 넣는다.
 - 사용자가 올리는 이미지(콘텐츠)는 비율을 고정하고(`aspect-*`) `object-cover`로 채운다.
-- 아이콘은 `lucide-react`를 쓰고 선 두께는 1.5로 얇게, 크기는 16px 또는 20px.
+- 아이콘은 `lucide-react`를 쓰고 선 두께는 그린 크기와 상관없이 **1.5px**, 크기는 16px 또는 20px. `App`의 `LucideProvider`(`strokeWidth={1.5}`, `nonScalingStroke`: 도형에 `vector-effect: non-scaling-stroke`)가 정하므로 아이콘마다 `strokeWidth`를 주지 않는다 (Phase 26).
 - 아이콘 색은 글자 색(`currentColor`)을 따른다.
 
 ## 7. 코드에서 쓰는 법
@@ -385,13 +395,14 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
 - 팔레트 원색이 꼭 필요하면 `bg-cream-100`, `text-sand-600`처럼 팔레트 클래스를 쓴다. 이때는 다크 모드 값도 직접 챙겨야 한다.
 - 토큰 정의 위치: `src/app/styles/index.css` (`@theme` 팔레트, `:root` 라이트, `.dark` 다크).
 - 테마: `useTheme()`으로 현재 테마를 읽거나 바꾼다.
+- shadcn 컴포넌트를 들이면 쓰는 토큰이 `index.css`에 있는지 확인한다. `sidebar-*`, `chart-*`, `input`은 쓰지 않아서 지웠다 (Phase 26). 없는 토큰 클래스는 아무 색도 내지 않는다.
 - 폰트 로딩: `index.html`에서 Pretendard(jsDelivr), Gowun Batang·Courier Prime·Nanum Gothic Coding(Google Fonts)을 불러온다.
 
 ## 8. 아직 정할 것
 
 - [ ] 제목 서체(Gowun Batang)가 서비스 성격에 맞는지, 시안을 보고 확정
 - [ ] 타자기 서체의 한글 대체(Nanum Gothic Coding)를 디자인 담당과 확인
-- [ ] 음악 포인트(`accent-music`)의 실제 사용처 (#3 와이어프레임 이후)
+- [ ] 음악 포인트(`music`)의 실제 사용처 (#3 와이어프레임 이후)
 - [ ] 파비콘 (지금은 Vite 기본 아이콘. 워드마크 첫 글자 "D"로 만들 예정)
 
 ### 결정 기록
@@ -407,3 +418,4 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
   - 오류 색을 `#CA432F` → `#B33A27`로 바꾼다 (크림 2·3단계 바탕에서 대비 부족).
 - 2026-11-28: [Phase 20](phases/20-a11y-color.md). 버튼·입력창 테두리 토큰 `control-border`(라이트 `sand-600`, 다크 `pine-300`)를 둔다. 포커스를 남겨야 하는 비활성 버튼은 `aria-disabled`로, 화면을 옮기면 `h1`에 포커스.
 - 2026-12-03: [Phase 21](phases/21-copy-type-motion.md). 줄바꿈은 `body` 한 곳(3.3), 아이콘 버튼의 아이콘 20px(4.1), 에러 제목은 화면이 정하고 설명은 고정 문구(4.5), 용어 표(4.7). 관리자 화면은 `챕터`를 쓴다. 줄인 모션에서 시트는 흐려짐, 테마를 바꾸는 순간 전환 끔(5장).
+- 2026-12-03: [Phase 26](phases/26-low-polish.md). `accent-music` → `music`, `skeleton` 토큰, 쓰지 않는 토큰 지움(1.4, 1.5, 7). 오류 페이지 제목 `h1` 크기, `antialiased`(3.2). 로딩 `role="status"`, `<main>`, 논리 속성, `overscroll-contain`(4.6). 목록 hover 150ms, 닫힘 200ms `ease-in`, 놓은 뒤 `ease-out`(5장). 아이콘 선 1.5px 고정(`nonScalingStroke`, 6장).

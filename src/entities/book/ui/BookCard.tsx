@@ -39,10 +39,10 @@ export function BookCard({ book, to }: BookCardProps) {
 export function BookCardSkeleton() {
   return (
     <div aria-hidden className="space-y-3">
-      <div className="aspect-[3/4] bg-muted" />
+      <div className="aspect-[3/4] bg-skeleton" />
       <div className="space-y-2">
-        <div className="h-4 w-3/4 bg-muted" />
-        <div className="h-3 w-1/2 bg-muted" />
+        <div className="h-4 w-3/4 bg-skeleton" />
+        <div className="h-3 w-1/2 bg-skeleton" />
       </div>
     </div>
   )

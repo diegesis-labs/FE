@@ -25,7 +25,7 @@ export function LoadedBookList() {
       </div>
 
       {books.isPending ? (
-        <p aria-busy="true">적재된 책을 불러오는 중입니다.</p>
+        <p role="status">적재된 책을 불러오는 중입니다.</p>
       ) : books.isError ? (
         <ErrorState
           error={books.error}
@@ -33,7 +33,9 @@ export function LoadedBookList() {
           onRetry={() => void books.refetch()}
         />
       ) : books.data.length === 0 ? (
-        <p className="bg-muted p-6 text-muted-foreground">아직 적재된 책이 없습니다.</p>
+        <p className="bg-muted p-6 text-muted-foreground">
+          아직 적재된 책이 없습니다. 위에서 묶음을 올리면 여기에 보입니다.
+        </p>
       ) : (
         <Table>
           <TableHeader>

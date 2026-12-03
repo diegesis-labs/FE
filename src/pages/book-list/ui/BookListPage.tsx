@@ -26,8 +26,10 @@ function BookList() {
 
   if (books.isPending) {
     return (
-      <div aria-busy="true">
-        <p className="sr-only">책 목록을 불러오는 중입니다.</p>
+      <div>
+        <p role="status" className="sr-only">
+          책 목록을 불러오는 중입니다.
+        </p>
         <div className={GRID}>
           {Array.from({ length: SKELETON_COUNT }, (_, i) => (
             <BookCardSkeleton key={i} />
@@ -48,7 +50,11 @@ function BookList() {
   }
 
   if (books.data.length === 0) {
-    return <p className="bg-muted p-6 text-muted-foreground">아직 읽을 수 있는 책이 없습니다.</p>
+    return (
+      <p className="bg-muted p-6 text-muted-foreground">
+        아직 읽을 수 있는 책이 없습니다. 책이 준비되면 여기에 보입니다.
+      </p>
+    )
   }
 
   return (

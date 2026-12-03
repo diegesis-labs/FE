@@ -51,6 +51,7 @@ export function PageStage({ reader }: { reader: Reader }) {
     canPrev,
     canNext,
     onTurn: turn,
+    onSlideEnd,
   })
 
   const onTransitionEnd = (event: TransitionEvent<HTMLDivElement>) => {

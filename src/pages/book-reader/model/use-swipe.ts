@@ -25,6 +25,8 @@ type SwipeOptions = {
   canPrev: boolean
   canNext: boolean
   onTurn: (dir: 1 | -1) => void
+  /** 놓은 자리가 도착 위치라 미끄러짐(`transitionend`)이 없을 때 부른다. 끌기가 끊은 미끄러짐을 끝낸다 */
+  onSlideEnd: () => void
 }
 
 /** 글이 선택되어 있는지 (커서만 있는 상태는 선택이 아님) */
@@ -47,8 +49,9 @@ const takeOverSlide = (track: HTMLDivElement | null) => {
   return visible - (target - offset)
 }
 
+/** 놓을 때(`dragging` false) 띠가 미끄러져 가면 true. 이미 제자리면 `transitionend`가 오지 않는다 */
 const setDrag = (track: HTMLDivElement | null, dx: number, dragging: boolean) => {
-  if (!track) return
+  if (!track) return false
   // React가 관리하지 않는 값만 바꾼다: CSS 변수, 인라인 transition, data 속성.
   // 기본 위치(transform)와 클래스는 React가 그린다.
   const offset = parseFloat(track.style.getPropertyValue('--drag-dx') || '0')
@@ -62,6 +65,7 @@ const setDrag = (track: HTMLDivElement | null, dx: number, dragging: boolean) =>
     track.style.removeProperty('transition')
     if (offset !== 0) track.dataset.settling = 'true'
   }
+  return offset !== 0
 }
 
 /**
@@ -69,7 +73,14 @@ const setDrag = (track: HTMLDivElement | null, dx: number, dragging: boolean) =>
  * 끄는 동안에는 띠의 `--drag-dx`만 바꿔서 매 움직임마다 다시 렌더하지 않는다.
  * 끄는 동안에만 무대에 `data-dragging`을 붙여 글 선택을 막는다. 그 밖에는 본문을 선택할 수 있다.
  */
-export function useSwipe({ trackRef, viewportWidth, canPrev, canNext, onTurn }: SwipeOptions) {
+export function useSwipe({
+  trackRef,
+  viewportWidth,
+  canPrev,
+  canNext,
+  onTurn,
+  onSlideEnd,
+}: SwipeOptions) {
   const gesture = useRef<Gesture | null>(null)
 
   const onPointerDown = (event: PointerEvent<HTMLElement>) => {
@@ -133,7 +144,9 @@ export function useSwipe({ trackRef, viewportWidth, canPrev, canNext, onTurn }: 
 
     // 끌기를 풀면 띠가 기본 위치(넘겼다면 새 쪽)로 미끄러져 간다.
     delete event.currentTarget.dataset.dragging
-    setDrag(trackRef.current, 0, false)
+    // 미끄러지는 도중 잡았다가 정확히 도착 위치에서 놓으면 끊긴 미끄러짐의 끝을 알릴 이벤트가 없다.
+    // 그대로 두면 장 경계를 넘던 중일 때 장이 바뀌지 않고 멈춘다.
+    if (!setDrag(trackRef.current, 0, false)) onSlideEnd()
     if (cancelled) return
     const dx = event.clientX - g.startX
     const elapsed = event.timeStamp - g.prevTime

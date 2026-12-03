@@ -1,17 +1,22 @@
 // 작업 절차 검사: CLAUDE.md "작업 순서"와 "Git" 규칙 중 PR에서 기계로 확인할 수 있는 것.
-// 규칙과 설계: docs/phases/05-process-check.md, 검사 6은 docs/phases/17-review-after-change-check.md
+// 규칙과 설계: docs/phases/05-process-check.md, 검사 6은 docs/phases/17-review-after-change-check.md,
+// 검사 7·8(TDD)은 docs/phases/27-tdd.md
 //
 //   CI:   node scripts/check-process.mjs --event "$GITHUB_EVENT_PATH"
-//   로컬: pnpm check:process [--base origin/main] [--body-file pr.md] [--draft]
+//   로컬: pnpm check:process [--base origin/main] [--body-file pr.md] [--draft] [--skip-red-run]
 //
 // 검사 함수는 입력(커밋 목록, 문서 내용, PR 정보)만 받는 순수 함수다. git과 이벤트 JSON은 진입점에서만 읽는다.
 // 보안: PR 제목·설명·브랜치 이름은 외부 입력이라 셸을 거치지 않는다 (execFileSync + 인자 배열).
 
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-export const COMMIT_TYPES = ['feat', 'fix', 'refactor', 'docs', 'chore', 'style', 'ci']
+import { expectedTestPath, findTestFor, isTddTarget, isTestFile } from './tdd-target.mjs'
+
+export const COMMIT_TYPES = ['feat', 'fix', 'refactor', 'docs', 'chore', 'style', 'ci', 'test']
 export const BRANCH_TYPES = ['feat', 'fix', 'setup', 'refactor', 'docs', 'design']
 
 const COMMIT_RE = new RegExp(`^(${COMMIT_TYPES.join('|')})(\\([^)]+\\))?: .+`)
@@ -21,6 +26,8 @@ const PHASE_LINK_RE = /docs\/phases\/\d{2}-[^\s)`'"<>]+?\.md/
 const REVIEW_LINK_RE = /docs\/reviews\/\d{2}-[^\s)`'"<>]+?-review\.md/
 const ISSUE_RE = /\b(Closes|Refs)\s+#\d+/i
 const EXEMPT_RE = /^\s*-\s*Phase:\s*없음(.*)$/m
+const RED_RE = /^test(\([^)]+\))?: RED — .+/
+const IMPL_RE = /^(feat|fix)(\([^)]+\))?: /
 
 const short = (ref) => (/^[0-9a-f]{40}$/.test(ref) ? ref.slice(0, 7) : ref)
 
@@ -171,8 +178,72 @@ export function checkReviewAfterChanges({ commits, reviewPath }) {
   return []
 }
 
+/** RED 커밋: `test(범위): RED — 설명` */
+export const isRedCommit = (c) => RED_RE.test(c.subject)
+
+// RED 커밋에 들어갈 수 있는 파일: 제품 코드 테스트와, 작업 절차 스크립트의 테스트(node:test).
+const SCRIPT_TEST_RE = /^scripts\/[^/]+\.test\.mjs$/
+const isRedFile = (f) => isTestFile(f) || SCRIPT_TEST_RE.test(f)
+
 /**
- * 여섯 검사를 묶어 실행한다. commits는 머지 커밋을 포함한다(merge: true). 검사 1~4는 머지가 아닌 커밋만 본다.
+ * 검사 7: TDD 대상 파일을 바꾼 feat·fix보다 앞에 RED 커밋이 있다. RED 커밋은 테스트 파일만 바꾼다.
+ * PR이 바꾼 TDD 대상 파일 중 PR 끝에 남은 것에는 대응 테스트가 있다 (refactor·chore로 바꿨어도).
+ * commits는 머지가 아닌 커밋, 오래된 것부터. headFiles는 PR 끝 시점의 `src/` 파일 목록.
+ */
+export function checkRedBeforeImpl({ commits, headFiles }) {
+  const errors = []
+  const firstImpl = commits.findIndex((c) => IMPL_RE.test(c.subject) && c.files.some(isTddTarget))
+  if (firstImpl !== -1 && !commits.slice(0, firstImpl).some(isRedCommit)) {
+    const { sha, files } = commits[firstImpl]
+    errors.push(
+      `\`${short(sha)}\`가 TDD 대상(${files.filter(isTddTarget).join(', ')})을 바꾸는데 그보다 앞에 RED 커밋이 없습니다. ` +
+        `실패하는 테스트를 먼저 쓰고 \`test(범위): RED — 설명\`으로 테스트 파일만 커밋한 뒤 구현하세요.`,
+    )
+  }
+  for (const c of commits.filter(isRedCommit)) {
+    const others = c.files.filter((f) => !isRedFile(f))
+    if (others.length) {
+      errors.push(
+        `RED 커밋 \`${short(c.sha)}\`이 테스트 파일만 바꿔야 하는데 ${others.join(', ')}도 바꿨습니다. 커밋을 나누세요.`,
+      )
+    }
+  }
+  const touched = [...new Set(commits.flatMap((c) => c.files))].filter(isTddTarget)
+  for (const file of touched) {
+    if (headFiles.includes(file) && !findTestFor(file, headFiles)) {
+      errors.push(
+        `\`${file}\`을(를) 바꿨는데 대응 테스트가 없습니다. \`${expectedTestPath(file)}\`에 테스트를 두세요.`,
+      )
+    }
+  }
+  return errors
+}
+
+/**
+ * 검사 8: RED 커밋의 테스트가 그 커밋 시점에 실제로 실패한다.
+ * runRedTests(sha, files)는 그 커밋을 꺼내 테스트 파일들을 돌린 결과 { failed, output }.
+ */
+export function checkRedFails({ commits, runRedTests }) {
+  return commits.filter(isRedCommit).flatMap((c) => {
+    const tests = c.files.filter(isRedFile)
+    if (!tests.length) {
+      return [
+        `RED 커밋 \`${short(c.sha)}\`에 돌릴 테스트 파일이 없습니다 (테스트를 지우기만 한 커밋).`,
+      ]
+    }
+    const { failed, output } = runRedTests(c.sha, tests)
+    if (failed) return []
+    return [
+      `\`${short(c.sha)}\`는 RED 커밋인데 테스트가 통과합니다 (${tests.join(', ')}). ` +
+        `구현보다 먼저 쓴 테스트인지, 바꿀 동작을 확인하는지 보세요. ` +
+        `지금 동작을 고정하는 테스트면 \`RED —\` 없이 \`test(범위): 설명\`으로 쓰세요.` +
+        (output ? `\n${output}` : ''),
+    ]
+  })
+}
+
+/**
+ * 여덟 검사를 묶어 실행한다. commits는 머지 커밋을 포함한다(merge: true). 검사 1~4는 머지가 아닌 커밋만 본다.
  * pr이 null이면(로컬, PR 설명 없음) 검사 5·6을 건너뛰고, 검사 4의 phase 문서는 `- 브랜치:` 줄이 현재 브랜치인 문서로 찾는다(findPhaseForBranch).
  */
 export function runChecks({
@@ -183,6 +254,8 @@ export function runChecks({
   exists,
   findPhaseForBranch,
   pastPathsOf,
+  headFiles = [],
+  runRedTests = null,
 }) {
   const results = []
   const add = (name, errors) => results.push({ name, errors })
@@ -206,6 +279,10 @@ export function runChecks({
       '4. phase 승인이 코드보다 먼저',
       checkPhaseBeforeCode({ commits: plain, phasePath, readAt, pastPathsOf }),
     )
+    // 예외 PR은 동작이 바뀌지 않는 수정이라는 정의라서 검사 7·8도 건너뛴다
+    add('7. RED가 구현보다 먼저', checkRedBeforeImpl({ commits: plain, headFiles }))
+    if (runRedTests) add('8. RED가 실제로 실패', checkRedFails({ commits: plain, runRedTests }))
+    else notes.push('RED 커밋을 돌리지 않아 검사 8을 건너뜁니다 (--skip-red-run).')
   }
 
   if (!pr) {
@@ -260,11 +337,50 @@ function collectCommits(base, head) {
   })
 }
 
+// 검사 8: RED 커밋을 작업 트리 밖(임시 worktree)에 꺼내 그 테스트 파일만 돌린다.
+// 제품 코드 테스트는 vitest, 스크립트 테스트는 node --test로 돌리고, 둘 다 실패해야 실패로 본다.
+// 의존성은 지금 레포의 node_modules를 그대로 이어 붙인다 (RED와 구현 사이에 의존성을 바꾸면 결과가 다를 수 있음).
+function runRedTests(sha, files) {
+  const dir = mkdtempSync(join(tmpdir(), 'check-red-'))
+  const run = (command, args) => {
+    try {
+      const output = execFileSync(command, args, {
+        cwd: dir,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'pipe'],
+      })
+      return { failed: false, output: tail(output) }
+    } catch (error) {
+      return { failed: true, output: tail(`${error.stdout ?? ''}${error.stderr ?? ''}`) }
+    }
+  }
+  try {
+    git(['worktree', 'add', '--detach', '--quiet', dir, sha], 'ignore')
+    symlinkSync(join(process.cwd(), 'node_modules'), join(dir, 'node_modules'), 'dir')
+    const srcTests = files.filter(isTestFile)
+    const scriptTests = files.filter((f) => SCRIPT_TEST_RE.test(f))
+    const runs = [
+      ...(srcTests.length ? [run('pnpm', ['exec', 'vitest', 'run', ...srcTests])] : []),
+      ...(scriptTests.length ? [run('node', ['--test', ...scriptTests])] : []),
+    ]
+    return {
+      failed: runs.every((r) => r.failed),
+      output: runs.map((r) => r.output).join('\n'),
+    }
+  } finally {
+    tryGit(['worktree', 'remove', '--force', dir])
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
+const tail = (text, n = 15) => text.trim().split('\n').slice(-n).join('\n')
+
 function parseArgs(argv) {
   const args = { base: 'origin/main', head: 'HEAD' }
   for (let i = 0; i < argv.length; i++) {
     const key = argv[i]
     if (key === '--draft') args.draft = true
+    else if (key === '--skip-red-run') args.skipRedRun = true
     else if (key.startsWith('--'))
       args[key.slice(2).replace(/-(\w)/g, (_, c) => c.toUpperCase())] = argv[++i]
   }
@@ -315,6 +431,7 @@ function main() {
   }
 
   const commits = collectCommits(base, head)
+  const headFiles = lines(tryGit(['ls-tree', '-r', '--name-only', head, 'src/']) ?? '')
   const { results, notes } = runChecks({
     commits,
     branch,
@@ -323,6 +440,8 @@ function main() {
     exists,
     findPhaseForBranch,
     pastPathsOf,
+    headFiles,
+    runRedTests: args.skipRedRun ? null : runRedTests,
   })
 
   const merges = commits.filter((c) => c.merge).length

@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 
+import { adminRoutes } from '@/shared/config'
 import { Button } from '@/shared/ui/button'
 
 import { fileLabel, ignoredFieldsToText, normalizedEmbeddingsToText } from '../model/bundle-issues'
@@ -19,9 +20,14 @@ export function UploadSuccess({ result }: { result: BundleUploadResponse }) {
         <dd className="font-medium">{book.version_no}</dd>
       </dl>
       {book.version_no === 1 && <p>기존 책을 고치려던 것이라면 묶음의 book.id를 확인해 주세요.</p>}
-      <Button asChild variant="outline">
-        <Link to={`/books/${encodeURIComponent(book.id)}`}>책 열기</Link>
-      </Button>
+      <div className="flex flex-wrap gap-3">
+        <Button asChild variant="outline">
+          <Link to={`/books/${encodeURIComponent(book.id)}`}>책 열기</Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link to={adminRoutes.version(book.id, book.version_no)}>적재 내용 보기</Link>
+        </Button>
+      </div>
 
       {ignoredFields.length > 0 && (
         <section className="space-y-3 border-t pt-6">

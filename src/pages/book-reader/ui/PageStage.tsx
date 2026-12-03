@@ -1,6 +1,7 @@
 import type { TransitionEvent } from 'react'
 import { Link } from 'react-router'
 
+import { BookVersionChangedError } from '@/entities/book'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
 import { ErrorState } from '@/shared/ui/error-state'
@@ -58,6 +59,9 @@ export function PageStage({ reader }: { reader: Reader }) {
     onSlideEnd()
   }
 
+  // 읽는 도중 책이 다시 적재되면 책 정보를 다시 받는 동안 이 에러가 남는다. 에러가 아니라 불러오는 중으로 보인다.
+  const showError = chapter.isError && !(chapter.error instanceof BookVersionChangedError)
+
   return (
     <div
       ref={stageRef}
@@ -68,7 +72,7 @@ export function PageStage({ reader }: { reader: Reader }) {
       data-first-sentence={range?.first}
       data-last-sentence={range?.last}
     >
-      {chapter.isError ? (
+      {showError ? (
         // 에러 안내는 쪽 높이에 맞춘 본문 틀 밖, 무대 전체에서 스크롤되게 둔다. 쪽이 몇 줄뿐이어도 버튼에 닿는다 (Phase 19).
         <div className="absolute inset-0 overflow-y-auto px-4 py-6">
           <div className="mx-auto max-w-165">
@@ -91,7 +95,7 @@ export function PageStage({ reader }: { reader: Reader }) {
             className="overflow-clip"
             style={{ width: geometry.viewportWidth, height: geometry.pageHeight }}
           >
-            {chapter.isPending ? (
+            {chapter.data === undefined ? (
               <ChapterBodySkeleton />
             ) : (
               // 챕터가 바뀌면 틀을 새로 만든다. 그래야 새 챕터가 미끄러짐 없이 제자리에 놓인다.

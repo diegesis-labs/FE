@@ -32,8 +32,23 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   const resolvedTheme = theme === 'system' ? systemTheme : theme
 
+  // 테마를 바꾸는 순간에만 전환을 끈다. 켜 두면 요소마다 색 전환(250ms)이 따로 돌아 잠깐 두 테마가 섞여 보인다.
+  // 새 색을 전환 없이 한 번 계산하게 한 뒤 다음 프레임에 되돌린다. 계산된 값이 바뀌지 않으면 전환도 생기지 않는다.
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', resolvedTheme === 'dark')
+    const root = document.documentElement
+    const dark = resolvedTheme === 'dark'
+    // 첫 화면은 index.html의 스크립트가 이미 맞춰 두었다.
+    if (root.classList.contains('dark') === dark) return
+    const pause = document.createElement('style')
+    pause.textContent = '*, *::before, *::after { transition: none !important; }'
+    document.head.appendChild(pause)
+    root.classList.toggle('dark', dark)
+    void getComputedStyle(document.body).backgroundColor
+    const frame = requestAnimationFrame(() => pause.remove())
+    return () => {
+      cancelAnimationFrame(frame)
+      pause.remove()
+    }
   }, [resolvedTheme])
 
   const setTheme = useCallback((next: Theme) => {

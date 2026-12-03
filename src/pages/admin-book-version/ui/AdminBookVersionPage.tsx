@@ -44,6 +44,10 @@ export function AdminBookVersionPage() {
       ) : version.isError ? (
         <ErrorState
           error={version.error}
+          titles={{
+            notFound: '이 버전을 찾을 수 없습니다',
+            failed: '버전 정보를 불러오지 못했습니다',
+          }}
           onRetry={() => void version.refetch()}
           action={
             <Button asChild variant="link">

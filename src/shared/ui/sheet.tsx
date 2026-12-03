@@ -3,8 +3,10 @@ import { cn } from 'cn'
 import { XIcon } from 'lucide-react'
 import { Dialog as SheetPrimitive } from 'radix-ui'
 
+import { Button } from './button'
+
 // shadcn sheet를 디자인 시스템에 맞게 고침: 각진 모서리, 그림자 대신 선, overlay 토큰,
-// 이동 300ms ease-in-out(5장), 움직임 줄이기 설정이면 미끄러지지 않음, 한국어 닫기 버튼.
+// 이동 300ms ease-in-out(5장), 움직임 줄이기 설정이면 미끄러지지 않고 흐려짐, 한국어 닫기 버튼(아이콘 버튼, 4.1).
 
 function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
   return <SheetPrimitive.Root data-slot="sheet" {...props} />
@@ -54,7 +56,7 @@ function SheetContent({
       <SheetPrimitive.Content
         data-slot="sheet-content"
         className={cn(
-          'fixed z-50 flex flex-col gap-4 bg-background ease-in-out data-[state=closed]:animate-out data-[state=closed]:duration-300 data-[state=open]:animate-in data-[state=open]:duration-300',
+          'fixed z-50 flex flex-col gap-4 bg-background ease-in-out data-[state=closed]:animate-out data-[state=closed]:duration-300 data-[state=open]:animate-in data-[state=open]:duration-300 motion-reduce:data-[state=closed]:fade-out-0 motion-reduce:data-[state=open]:fade-in-0',
           side === 'right' &&
             'inset-y-0 right-0 h-full w-3/4 border-l motion-safe:data-[state=closed]:slide-out-to-right motion-safe:data-[state=open]:slide-in-from-right sm:max-w-sm',
           side === 'left' &&
@@ -69,9 +71,11 @@ function SheetContent({
       >
         {children}
         {showCloseButton && (
-          <SheetPrimitive.Close className="absolute top-2 right-2 inline-flex size-10 cursor-pointer items-center justify-center text-muted-foreground transition-colors duration-250 ease-out hover:text-foreground">
-            <XIcon className="size-5" strokeWidth={1.5} aria-hidden />
-            <span className="sr-only">닫기</span>
+          <SheetPrimitive.Close asChild>
+            <Button variant="ghost" size="icon" className="absolute top-2 right-2">
+              <XIcon strokeWidth={1.5} aria-hidden />
+              <span className="sr-only">닫기</span>
+            </Button>
           </SheetPrimitive.Close>
         )}
       </SheetPrimitive.Content>

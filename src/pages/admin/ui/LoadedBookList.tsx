@@ -27,7 +27,11 @@ export function LoadedBookList() {
       {books.isPending ? (
         <p aria-busy="true">적재된 책을 불러오는 중입니다.</p>
       ) : books.isError ? (
-        <ErrorState error={books.error} onRetry={() => void books.refetch()} />
+        <ErrorState
+          error={books.error}
+          titles={{ failed: '적재된 책 목록을 불러오지 못했습니다' }}
+          onRetry={() => void books.refetch()}
+        />
       ) : books.data.length === 0 ? (
         <p className="bg-muted p-6 text-muted-foreground">아직 적재된 책이 없습니다.</p>
       ) : (

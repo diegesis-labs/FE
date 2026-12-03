@@ -64,6 +64,7 @@ function ChapterScreen() {
       ) : chapter.isError ? (
         <ErrorState
           error={chapter.error}
+          titles={{ notFound: '이 챕터를 찾을 수 없습니다', failed: '챕터를 불러오지 못했습니다' }}
           onRetry={() => void chapter.refetch()}
           action={
             <Button asChild variant="link">

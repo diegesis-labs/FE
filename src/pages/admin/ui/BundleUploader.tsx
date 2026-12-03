@@ -32,7 +32,7 @@ export function BundleUploader() {
   }
 
   const status = isUploading
-    ? '검증하고 저장하는 중입니다. 끝날 때까지 이 화면을 벗어나지 마세요.'
+    ? '검증하고 저장하는 중입니다. 끝날 때까지 이 페이지를 벗어나지 마세요.'
     : latest?.data
       ? `${latest.data.book.version_no === 1 ? '새 책으로 추가했습니다.' : '기존 책의 새 버전으로 적재했습니다.'} 독자에게 바로 보입니다.`
       : ''

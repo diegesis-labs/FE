@@ -11,8 +11,8 @@
 import { execFileSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, symlinkSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { dirname, join } from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { expectedTestPath, findTestFor, isTddTarget, isTestFile } from './tdd-target.mjs'
 
@@ -340,12 +340,18 @@ function collectCommits(base, head) {
 // 검사 8: RED 커밋을 작업 트리 밖(임시 worktree)에 꺼내 그 테스트 파일만 돌린다.
 // 제품 코드 테스트는 vitest, 스크립트 테스트는 node --test로 돌리고, 둘 다 실패해야 실패로 본다.
 // 의존성은 지금 레포의 node_modules를 그대로 이어 붙인다 (RED와 구현 사이에 의존성을 바꾸면 결과가 다를 수 있음).
-function runRedTests(sha, files) {
+// pnpm이 worktree 안에서 의존성을 다시 설치하면, 이어 붙인 링크를 통해 원본 node_modules의 링크를 임시 경로로
+// 다시 걸어서 worktree를 지운 뒤 원본의 링크가 끊긴다. 그래서 vitest는 node로 직접 실행하고, 테스트가 부르는
+// pnpm(예: 훅 테스트의 pnpm exec eslint)도 다시 설치하지 않도록 실행 전 의존성 확인을 끈다.
+export const RED_TEST_ENV = { ...process.env, pnpm_config_verify_deps_before_run: 'false' }
+
+export function runRedTests(sha, files) {
   const dir = mkdtempSync(join(tmpdir(), 'check-red-'))
   const run = (command, args) => {
     try {
       const output = execFileSync(command, args, {
         cwd: dir,
+        env: RED_TEST_ENV,
         encoding: 'utf8',
         stdio: ['ignore', 'pipe', 'pipe'],
       })
@@ -356,12 +362,13 @@ function runRedTests(sha, files) {
   }
   try {
     git(['worktree', 'add', '--detach', '--quiet', dir, sha], 'ignore')
-    symlinkSync(join(process.cwd(), 'node_modules'), join(dir, 'node_modules'), 'dir')
+    symlinkSync(join(REPO, 'node_modules'), join(dir, 'node_modules'), 'dir')
+    const vitestBin = join(dir, 'node_modules', 'vitest', 'vitest.mjs')
     const srcTests = files.filter(isTestFile)
     const scriptTests = files.filter((f) => SCRIPT_TEST_RE.test(f))
     const runs = [
-      ...(srcTests.length ? [run('pnpm', ['exec', 'vitest', 'run', ...srcTests])] : []),
-      ...(scriptTests.length ? [run('node', ['--test', ...scriptTests])] : []),
+      ...(srcTests.length ? [run(process.execPath, [vitestBin, 'run', ...srcTests])] : []),
+      ...(scriptTests.length ? [run(process.execPath, ['--test', ...scriptTests])] : []),
     ]
     return {
       failed: runs.every((r) => r.failed),
@@ -372,6 +379,8 @@ function runRedTests(sha, files) {
     rmSync(dir, { recursive: true, force: true })
   }
 }
+
+const REPO = join(dirname(fileURLToPath(import.meta.url)), '..')
 
 const tail = (text, n = 15) => text.trim().split('\n').slice(-n).join('\n')
 

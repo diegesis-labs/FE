@@ -1,12 +1,12 @@
 # Phase 26: 화면 점검 LOW 정리
 
-- 상태: 진행 중
+- 상태: 완료
 - 선행 phase: [21 화면 점검 MEDIUM 중 문구·타이포그래피·UI·모션](21-copy-type-motion.md) (완료, PR #58 머지됨). `origin/main` `d14316f`에서 시작한다
 - 관련 이슈: [#47](https://github.com/diegesis-labs/FE/issues/47) (LOW 18건. 이 phase로 #47을 닫는다)
 - 브랜치: `design/47-low-polish`
 - 계획 커밋: `2174a7d` (계획 변경 `3e62d32`, `b689f2b`)
 - 구현 커밋: `9ab4dc7` (디자인 시스템 문서 `3513e05`)
-- 리뷰 문서: [26-low-polish-review.md](../reviews/26-low-polish-review.md) (리뷰 단계에서 작성)
+- 리뷰 문서: [26-low-polish-review.md](../reviews/26-low-polish-review.md) (통과)
 
 ## 목표
 
@@ -129,24 +129,24 @@ Confluence 최신 회의록을 읽었다 (2026-12-03). 전체 회의 12-01과 12
 
 ## 완료 기준
 
-- [ ] `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test:scripts`가 통과한다.
-- [ ] 로딩 문장 8곳에 `role="status"`가 있다 (grep, 목 지연 중 화면).
-- [ ] 리더에 `<main>`이 하나 있고 무대·로딩·에러가 그 안에 있다.
-- [ ] 목차 버튼의 접근 가능한 이름이 `목차 열기`다.
-- [ ] `src`에 `text-left`·`text-right`·`ml-`·`mr-`·`pl-`·`pr-`가 없다 (시트 `side` 값 제외, grep).
-- [ ] 목차 목록 끝에서 휠을 더 굴려도 뒤 문서의 스크롤 위치가 바뀌지 않는다.
-- [ ] 없는 페이지·라우트 에러의 `h1` 글자 크기가 책 목록 `h1`과 같다 (320px, 1280px).
-- [ ] `html`의 계산된 `-webkit-font-smoothing`이 `antialiased`이고, CSS에 `-moz-osx-font-smoothing: grayscale`이 있다.
-- [ ] 루트 글자 크기 20px에서 리더 쪽 높이가 36px(20 × 1.8)의 배수이고, 16px에서는 쪽 수가 바꾸기 전과 같다 (목 책, 5개 화면 크기).
-- [ ] 책 끝에서 글자를 200%로 키워도 하단 막대 안의 글이 막대 밖으로 넘치지 않는다.
-- [ ] 390px·1280px에서 상단 막대 제목(짧은 제목)의 가운데가 화면 가운데와 1px 안이다.
-- [ ] 모든 lucide 아이콘이 `stroke-width` 1.5이고 도형에 `vector-effect: non-scaling-stroke`가 있다 (그린 크기와 상관없이 선 1.5px).
-- [ ] 시트 닫힘 애니메이션이 200ms `ease-in`, 열림은 300ms `ease-in-out`이다 (계산된 `animation-duration`·`animation-timing-function`).
-- [ ] 끌기를 놓은 뒤 띠의 `transition-timing-function`이 `ease-out`이고, 버튼으로 넘길 때는 `ease-in-out`이다.
-- [ ] 목차 항목의 `transition-duration`이 150ms다.
-- [ ] 뼈대 세 곳이 `bg-skeleton`이고, `index.css`에 `accent-music`·`sidebar`·`chart-`·`--input`이 없다.
-- [ ] 빈 목록 두 곳의 문구가 위 18과 같다 (목 시나리오 `empty`).
-- [ ] 바뀐 화면에서 320px·1280px 가로 넘침이 없고, 다크 모드에서도 같다.
+- [x] `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test:scripts`가 통과한다.
+- [x] 로딩 문장 8곳에 `role="status"`가 있다 (grep, 목 지연 중 화면).
+- [x] 리더에 `<main>`이 하나 있고 무대·로딩·에러가 그 안에 있다.
+- [x] 목차 버튼의 접근 가능한 이름이 `목차 열기`다.
+- [x] `src`에 `text-left`·`text-right`·`ml-`·`mr-`·`pl-`·`pr-`가 없다 (시트 `side` 값 제외, grep).
+- [ ] 목차 목록 끝에서 휠을 더 굴려도 뒤 문서의 스크롤 위치가 바뀌지 않는다. (계산된 `overscroll-behavior: contain`까지만 확인. 목 책 목차가 짧아 스크롤이 생기지 않음, 리뷰 문서 3절)
+- [x] 없는 페이지·라우트 에러의 `h1` 글자 크기가 책 목록 `h1`과 같다 (320px, 1280px).
+- [x] `html`의 계산된 `-webkit-font-smoothing`이 `antialiased`이고, CSS에 `-moz-osx-font-smoothing: grayscale`이 있다.
+- [x] 루트 글자 크기 20px에서 리더 쪽 높이가 36px(20 × 1.8)의 배수이고, 16px에서는 쪽 수가 바꾸기 전과 같다 (목 책, 5개 화면 크기).
+- [x] 책 끝에서 글자를 200%로 키워도 하단 막대 안의 글이 막대 밖으로 넘치지 않는다.
+- [x] 390px·1280px에서 상단 막대 제목(짧은 제목)의 가운데가 화면 가운데와 1px 안이다.
+- [x] 모든 lucide 아이콘이 `stroke-width` 1.5이고 도형에 `vector-effect: non-scaling-stroke`가 있다 (그린 크기와 상관없이 선 1.5px).
+- [x] 시트 닫힘 애니메이션이 200ms `ease-in`, 열림은 300ms `ease-in-out`이다 (계산된 `animation-duration`·`animation-timing-function`).
+- [x] 끌기를 놓은 뒤 띠의 `transition-timing-function`이 `ease-out`이고, 버튼으로 넘길 때는 `ease-in-out`이다.
+- [x] 목차 항목의 `transition-duration`이 150ms다.
+- [x] 뼈대 세 곳이 `bg-skeleton`이고, `index.css`에 `accent-music`·`sidebar`·`chart-`·`--input`이 없다.
+- [x] 빈 목록 두 곳의 문구가 위 18과 같다 (목 시나리오 `empty`).
+- [x] 바뀐 화면에서 320px·1280px 가로 넘침이 없고, 다크 모드에서도 같다.
 
 ## 위험과 열린 질문
 
@@ -161,3 +161,4 @@ Confluence 최신 회의록을 읽었다 (2026-12-03). 전체 회의 12-01과 12
 - 2026-12-03: 승인. 아이콘은 1.5px 절대 굵기, `card`·`popover` 토큰은 남김, 로딩은 `role="status"`만
 - 2026-12-03: 계획 변경 - 구현 전 확인. 로딩 문장에 `role="status"`를 주면서 같은 요소·감싸는 요소의 `aria-busy`는 지운다 (`aria-busy` 안의 알림은 늦게 읽히거나 읽히지 않음)
 - 2026-12-03: 계획 변경 - 구현 중 확인. `absoluteStrokeWidth`는 아이콘의 `size` 값(기본 24)으로 계산해서 CSS로 크기를 주는 우리 아이콘에는 효과가 없다. 같은 결과를 내는 `nonScalingStroke`(`vector-effect: non-scaling-stroke`)로 바꾼다
+- 2026-12-03: 리뷰 통과, 발견 사항 없음. 완료

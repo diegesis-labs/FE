@@ -659,13 +659,14 @@ flowchart TD
     subgraph ci["✅ GitHub Actions job: check"]
         direction TB
         i1["📦 pnpm install --frozen-lockfile<br/>3일 안 된 버전 거부 · 설치 스크립트 끔"]
-        i0["작업 절차 검사 (PR만)<br/>커밋 형식 · 문서와 코드 분리 · phase 승인 순서 ·<br/>PR 설명 링크 · 리뷰가 마지막 변경 뒤"]
+        i0["작업 절차 검사 (PR만)<br/>커밋 형식 · 문서와 코드 분리 · phase 승인 순서 ·<br/>PR 설명 링크 · 리뷰가 마지막 변경 뒤 ·<br/>RED가 구현보다 먼저 · RED가 실제로 실패"]
         i2["format:check"]
         i3["lint<br/>ESLint · steiger FSD · 가드레일 자체 검사"]
         i4["typecheck"]
         i5["build"]
+        i7["test<br/>제품 코드 (Vitest)"]
         i6["test:scripts<br/>절차 검사 · Claude Code 훅 · CSP 해시"]
-        i1 --> i0 --> i2 --> i3 --> i4 --> i5 --> i6
+        i1 --> i0 --> i2 --> i3 --> i4 --> i5 --> i7 --> i6
     end
 
     subgraph cb["☁️ Cloud Build"]
@@ -684,7 +685,7 @@ flowchart TD
     classDef decision fill:#FFD700,stroke:#333,stroke-width:2px,color:black
     classDef error fill:#FFB6C1,stroke:#DC143C,stroke-width:2px,color:black
     class pr trigger
-    class i0,i1,i2,i3,i4,i5,i6,merge,fePr,feMain step
+    class i0,i1,i2,i3,i4,i5,i6,i7,merge,fePr,feMain step
     class rule decision
     class block error
 ```

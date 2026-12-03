@@ -336,7 +336,7 @@ BE INFRA.md의 구성 A(FE와 BE가 한 주소를 함께 씀)로 붙였다. ngin
 
 ## 6. CI와 브랜치 규칙
 
-> 관련 phase: [02 CI와 브랜치 보호](phases/02-ci-branch-protection.md), [05 작업 절차 CI 검사](phases/05-process-check.md), [17 리뷰 뒤 머지 검사](phases/17-review-after-change-check.md)
+> 관련 phase: [02 CI와 브랜치 보호](phases/02-ci-branch-protection.md), [05 작업 절차 CI 검사](phases/05-process-check.md), [17 리뷰 뒤 머지 검사](phases/17-review-after-change-check.md), [27 TDD 체제](phases/27-tdd.md)
 
 ### CI (GitHub Actions)
 
@@ -344,12 +344,13 @@ BE INFRA.md의 구성 A(FE와 BE가 한 주소를 함께 씀)로 붙였다. ngin
 
 1. 체크아웃 (`fetch-depth: 0`, 작업 절차 검사가 PR의 커밋을 하나씩 본다)
 2. `pnpm install --frozen-lockfile` (lockfile 버전만 설치, `pnpm-workspace.yaml` 보안 설정 적용)
-3. 작업 절차 검사 (PR일 때만): `node scripts/check-process.mjs --event "$GITHUB_EVENT_PATH"`. 커밋 메시지, 브랜치 이름, 계획 문서와 코드 분리, phase 승인 순서, PR 설명 링크, 리뷰 문서가 마지막 변경 뒤에 바뀌었는지 ([Phase 05](phases/05-process-check.md), [Phase 17](phases/17-review-after-change-check.md), [guardrails.md](guardrails.md))
+3. 작업 절차 검사 (PR일 때만): `node scripts/check-process.mjs --event "$GITHUB_EVENT_PATH"`. 커밋 메시지, 브랜치 이름, 계획 문서와 코드 분리, phase 승인 순서, PR 설명 링크, 리뷰 문서가 마지막 변경 뒤에 바뀌었는지, RED 커밋이 구현보다 먼저이고 실제로 실패하는지 ([Phase 05](phases/05-process-check.md), [Phase 17](phases/17-review-after-change-check.md), [Phase 27](phases/27-tdd.md), [guardrails.md](guardrails.md)). 검사 8은 RED 커밋을 임시 worktree에 꺼내 설치된 `node_modules`로 그 테스트를 돌린다
 4. `pnpm format:check`
 5. `pnpm lint` (ESLint + steiger FSD 검사 + 가드레일 자체 검사, [guardrails.md](guardrails.md))
 6. `pnpm typecheck`
 7. `pnpm build`
-8. `pnpm test:scripts` (작업 절차 검사와 Claude Code 훅의 테스트)
+8. `pnpm test` (제품 코드 테스트, Vitest)
+9. `pnpm test:scripts` (작업 절차 검사와 Claude Code 훅의 테스트)
 
 보안 설정:
 

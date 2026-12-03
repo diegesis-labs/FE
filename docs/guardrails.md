@@ -1,6 +1,6 @@
 # 가드레일: 규칙과 강제 수단
 
-> 관련 phase: [04 가드레일 lint](phases/04-guardrail-lint.md), [05 작업 절차 CI 검사](phases/05-process-check.md), [17 리뷰 뒤 머지 검사](phases/17-review-after-change-check.md), [18 충돌을 푼 머지](phases/18-merge-resolution-check.md), [11 Confluence 회의록 확인](phases/11-confluence-gate.md)
+> 관련 phase: [04 가드레일 lint](phases/04-guardrail-lint.md), [05 작업 절차 CI 검사](phases/05-process-check.md), [17 리뷰 뒤 머지 검사](phases/17-review-after-change-check.md), [18 충돌을 푼 머지](phases/18-merge-resolution-check.md), [11 Confluence 회의록 확인](phases/11-confluence-gate.md), [27 TDD 체제](phases/27-tdd.md)
 
 [CLAUDE.md](../CLAUDE.md)의 규칙마다 **무엇이 강제하는지** 적은 표다. 강제 수단이 "없음"인 규칙은 글로만 있는 규칙이라, 사람과 에이전트가 읽고 지켜 주기를 바랄 수밖에 없다.
 
@@ -11,7 +11,7 @@
 - ESLint 가드레일을 추가하면 `scripts/check-guardrails.mjs`에 "걸려야 하는 사례"와 "통과해야 하는 사례"를 함께 넣는다.
 - 강제 수단이 바뀌면 이 표를 같이 고친다.
 
-"Claude Code 훅"은 `.claude/settings.json`의 권한 규칙과 `.claude/hooks/guard.mjs`, `.claude/hooks/confluence-gate.mjs`다. Claude Code가 명령을 실행하거나 파일을 고치기 **전에** 막거나 사용자 확인을 받는다. Claude에게만 걸리고 사람의 터미널 작업에는 걸리지 않는다. 판정 목록과 빈틈은 [Phase 05](phases/05-process-check.md)와 [Phase 11](phases/11-confluence-gate.md)의 "Claude Code 훅" 절에 있다.
+"Claude Code 훅"은 `.claude/settings.json`의 권한 규칙과 `.claude/hooks/guard.mjs`, `.claude/hooks/confluence-gate.mjs`다. Claude Code가 명령을 실행하거나 파일을 고치기 **전에** 막거나 사용자 확인을 받는다. Claude에게만 걸리고 사람의 터미널 작업에는 걸리지 않는다. 판정 목록과 빈틈은 [Phase 05](phases/05-process-check.md), [Phase 11](phases/11-confluence-gate.md), [Phase 27](phases/27-tdd.md)의 "Claude Code 훅" 절에 있다.
 
 ## 코드 규칙
 
@@ -30,6 +30,21 @@
 | shadcn 컴포넌트를 추가한 뒤 디자인 시스템 4장에 맞게 고친다    | 일부: shadcn 기본 코드의 기본 색(`bg-black/50` 등)은 ESLint가 잡는다. 모서리·그림자 같은 나머지는 없음                                                                                                                                                                                                                                                               | `eslint.config.js`                                |
 | 사용자에게 보이는 문구는 한국어로 쓴다                         | 없음                                                                                                                                                                                                                                                                                                                                                                 | –                                                 |
 | 가드레일 규칙이 실제로 걸린다                                  | 가드레일 자체 검사 (`pnpm lint:guardrails`)                                                                                                                                                                                                                                                                                                                          | `scripts/check-guardrails.mjs`                    |
+
+## 테스트 먼저 (TDD)
+
+TDD 대상은 `src/` 아래 `.ts` 파일 중 예외(`index.ts`, 타입 선언, `app/mocks`, `shared/config`, `shared/lib/utils.ts`)를 뺀 것이다. 목록은 `scripts/tdd-target.mjs` 하나에 있고 훅과 CI가 같이 쓴다.
+
+| CLAUDE.md 규칙                                        | 강제 수단                                                                                                                                                                              | 위치                                                |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| TDD 대상 파일은 같은 폴더에 대응 테스트가 있어야 쓴다 | Claude Code 훅이 테스트(`<이름>.test.ts(x)`, `<이름>.*.test.ts(x)`) 없는 쓰기를 막는다. 테스트가 비어 있어도 통과한다                                                                  | `.claude/hooks/guard.mjs`, `scripts/tdd-target.mjs` |
+| 구현보다 RED 커밋이 먼저, RED 커밋은 테스트만         | CI 검사 7: TDD 대상을 바꾼 `feat`·`fix` 첫 커밋 앞에 `test(범위): RED — 설명` 커밋이 있고, RED 커밋은 테스트 파일만 바꾼다. 판정 단위는 PR이라, 앞선 아무 RED 커밋이나 있으면 통과한다 | `scripts/check-process.mjs`                         |
+| 바꾼 로직 파일에는 테스트가 있다                      | CI 검사 7: PR이 바꾼 TDD 대상 파일 중 PR 끝에 남은 것마다 대응 테스트가 있다 (`refactor`·`chore`로 바꿨어도)                                                                           | `scripts/check-process.mjs`                         |
+| RED 커밋의 테스트는 실제로 실패한다                   | CI 검사 8: RED 커밋을 임시 worktree에 꺼내 그 테스트를 돌려 실패하는지 본다. 실패 이유가 맞는지는 모른다 (리뷰 항목)                                                                   | `scripts/check-process.mjs`                         |
+| RED 테스트가 이번 변경의 완료 기준을 확인한다         | 없음 (리뷰 양식의 확인 항목)                                                                                                                                                           | `docs/reviews/_template.md`                         |
+| 테스트가 통과한다                                     | CI `pnpm test`                                                                                                                                                                         | `.github/workflows/ci.yml`                          |
+| 테스트 파일도 FSD·코드 규칙을 지킨다                  | ESLint·steiger가 테스트 파일에도 걸린다                                                                                                                                                | `eslint.config.js`, `steiger.config.ts`             |
+| TDD 예외와 훅은 사람이 정한다                         | 일부: Claude가 `.claude/**`, `scripts/tdd-target.mjs`를 고치려 하면 사용자 확인                                                                                                        | `.claude/settings.json`                             |
 
 ## 아키텍처 (FSD)
 
@@ -55,7 +70,7 @@
 | phase 문서를 승인받고 코드보다 먼저 커밋한다                 | 일부: CI 검사 4가 코드를 바꾼 첫 커밋 시점에 PR이 가리키는 phase 문서의 `상태:`가 `계획`이 아닌지 본다. phase 번호를 옮긴 문서는 git 이름 변경 기록의 예전 이름으로 찾는다. 누가 승인했는지는 모른다. 진행 중인 phase 없이 Claude가 `src/`를 고치려 하면 Claude Code 훅이 사용자 확인을 받는다 | `scripts/check-process.mjs`, `.claude/hooks/guard.mjs`              |
 | phase 문서는 Confluence 최신 회의록을 읽고 쓴다              | 일부: 그 세션에서 Confluence 문서를 읽은 기록이 없거나 12시간이 지났으면 Claude Code 훅이 Claude의 `docs/phases/` 쓰기를 막는다. 어느 페이지를 읽었는지, 내용을 반영했는지는 모른다. 커넥터가 없으면 `CONFLUENCE_GATE=off`로 끈다                                                              | `.claude/hooks/confluence-gate.mjs`                                 |
 | 한 커밋에 계획 문서와 코드를 섞지 않는다                     | CI 검사 3 (PR의 모든 커밋). Claude Code 훅이 Claude의 `git commit`을 스테이징 기준으로 미리 막는다                                                                                                                                                                                             | `scripts/check-process.mjs`, `.claude/hooks/guard.mjs`              |
-| 커밋 메시지는 `종류(범위): 설명` 형식                        | CI 검사 1 (PR의 머지가 아닌 커밋)                                                                                                                                                                                                                                                              | `scripts/check-process.mjs`                                         |
+| 커밋 메시지는 `종류(범위): 설명` 형식 (종류에 `test` 포함)   | CI 검사 1 (PR의 머지가 아닌 커밋)                                                                                                                                                                                                                                                              | `scripts/check-process.mjs`                                         |
 | 브랜치 이름은 `<종류>/<이슈번호>-<설명>`                     | CI 검사 2 (`dependabot/` 제외)                                                                                                                                                                                                                                                                 | `scripts/check-process.mjs`                                         |
 | PR 설명에 관련 이슈, phase 문서, 리뷰 문서 링크를 넣는다     | CI 검사 5: `Refs`/`Closes #N`, 있는 phase 문서, draft가 아니면 있는 리뷰 문서. 예외 줄 `- Phase: 없음 — 이유`는 이유가 있어야 하고 CI 로그에 남는다. 설명을 고치면 다시 검사                                                                                                                   | `scripts/check-process.mjs`, `.github/pull_request_template.md`     |
 | 리뷰 계획·결과를 리뷰 문서에 적은 뒤 머지한다                | 일부: CI 검사 6 (draft·예외 PR 제외): PR이 링크한 리뷰 문서가 이 PR에서 바뀌었고, 계획·리뷰 문서 밖의 마지막 변경보다 뒤에 바뀌었는지 본다. `main`을 머지한 커밋은 충돌을 풀며 손댄 파일(`git show --remerge-diff`)을 변경으로 본다. 리뷰 내용은 보지 않는다                                   | `scripts/check-process.mjs`                                         |
@@ -63,7 +78,7 @@
 | PR 머지, force push는 사용자가 요청할 때만 한다              | 일부: `main` force push는 ruleset이 막는다. Claude Code 훅이 force push·PR 머지 전에 사용자 확인을 받는다                                                                                                                                                                                      | `.github/rulesets/main.json`, `.claude/hooks/guard.mjs`             |
 | ruleset은 파일을 먼저 고치고 API로 적용해 둘을 같게 유지한다 | 일부: Claude Code 훅이 `gh api` ruleset 변경과 `.github/**` 수정 전에 사용자 확인을 받는다                                                                                                                                                                                                     | `.claude/hooks/guard.mjs`, `.claude/settings.json`                  |
 | Claude Code 훅이 위 판정대로 동작한다                        | 훅 테스트 (`pnpm test:scripts`, CI에서도 실행)                                                                                                                                                                                                                                                 | `scripts/claude-guard.test.mjs`, `scripts/confluence-gate.test.mjs` |
-| 작업 절차 검사가 위 규칙대로 동작한다                        | 검사 테스트 (`pnpm test:scripts`, CI에서도 실행)                                                                                                                                                                                                                                               | `scripts/check-process.test.mjs`                                    |
+| 작업 절차 검사가 위 규칙대로 동작한다                        | 검사 테스트 (`pnpm test:scripts`, CI에서도 실행)                                                                                                                                                                                                                                               | `scripts/check-process.test.mjs`, `scripts/tdd-target.test.mjs`     |
 
 ## 의존성 보안
 

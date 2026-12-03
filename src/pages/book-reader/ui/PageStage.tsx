@@ -15,9 +15,9 @@ import { NeighborView } from './NeighborView'
 // 쪽을 넘길 때의 미끄러짐 (design-system 5장 "이동" 300ms ease-in-out). 움직임 줄이기 설정이면 없음.
 const SLIDE_TRANSITION =
   'motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-in-out'
-// 끌기를 놓은 뒤 제자리·새 쪽으로 돌아갈 때 (use-swipe가 data-settling을 붙임)
+// 끌기를 놓은 뒤 제자리·새 쪽으로 돌아갈 때 (use-swipe가 data-settling을 붙임). 이미 움직이는 중이라 ease-out으로 감속만 한다.
 const SETTLE_TRANSITION =
-  'data-[settling=true]:motion-safe:transition-transform data-[settling=true]:motion-safe:duration-300 data-[settling=true]:motion-safe:ease-in-out'
+  'data-[settling=true]:motion-safe:transition-transform data-[settling=true]:motion-safe:duration-300 data-[settling=true]:motion-safe:ease-out'
 
 /**
  * 본문 무대. 본문 띠는 CSS 다단으로 쪽(단) 너비만큼씩 오른쪽으로 이어지고,

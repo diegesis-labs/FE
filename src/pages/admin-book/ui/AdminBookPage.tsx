@@ -25,7 +25,7 @@ export function AdminBookPage() {
       </div>
 
       {book.isPending ? (
-        <p aria-busy="true">책 정보를 불러오는 중입니다.</p>
+        <p role="status">책 정보를 불러오는 중입니다.</p>
       ) : book.isError ? (
         <ErrorState
           error={book.error}

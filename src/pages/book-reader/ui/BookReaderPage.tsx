@@ -24,17 +24,21 @@ export function BookReaderPage() {
   return (
     <div className="flex h-dvh min-h-76 flex-col overflow-hidden bg-background text-foreground">
       {book.isPending ? (
-        <div aria-busy="true" className="flex flex-1 flex-col">
-          <p className="sr-only">책 정보를 불러오는 중입니다.</p>
+        <div className="flex flex-1 flex-col">
           <div aria-hidden className="h-14 border-b" />
-          <div aria-hidden className="mx-auto mt-10 w-full max-w-165 space-y-3 px-4">
-            <div className="h-6 w-1/2 bg-muted" />
-            <div className="h-4 bg-muted" />
-            <div className="h-4 bg-muted" />
-          </div>
+          <main className="flex-1">
+            <p role="status" className="sr-only">
+              책 정보를 불러오는 중입니다.
+            </p>
+            <div aria-hidden className="mx-auto mt-10 w-full max-w-165 space-y-3 px-4">
+              <div className="h-6 w-1/2 bg-skeleton" />
+              <div className="h-4 bg-skeleton" />
+              <div className="h-4 bg-skeleton" />
+            </div>
+          </main>
         </div>
       ) : book.isError ? (
-        <div className="min-h-0 w-full flex-1 overflow-y-auto px-4 py-15">
+        <main className="min-h-0 w-full flex-1 overflow-y-auto px-4 py-15">
           <div className="mx-auto max-w-165">
             <ErrorState
               error={book.error}
@@ -47,7 +51,7 @@ export function BookReaderPage() {
               }
             />
           </div>
-        </div>
+        </main>
       ) : (
         <Reader book={book.data} />
       )}
@@ -72,7 +76,10 @@ function Reader({ book }: { book: BookDetail }) {
   return (
     <>
       <ReaderTopBar reader={reader} />
-      <PageStage reader={reader} />
+      {/* 리더는 RootLayout 밖이라 본문 랜드마크를 여기서 둔다 */}
+      <main className="flex min-h-0 flex-1 flex-col">
+        <PageStage reader={reader} />
+      </main>
       <ReaderBottomBar reader={reader} />
     </>
   )

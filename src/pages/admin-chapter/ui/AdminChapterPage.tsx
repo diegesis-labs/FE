@@ -60,7 +60,7 @@ function ChapterScreen() {
       </div>
 
       {chapter.isPending ? (
-        <p aria-busy="true">챕터를 불러오는 중입니다.</p>
+        <p role="status">챕터를 불러오는 중입니다.</p>
       ) : chapter.isError ? (
         <ErrorState
           error={chapter.error}

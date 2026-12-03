@@ -3,7 +3,13 @@ import { useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { type BookDetail, chapterQuery } from '@/entities/book'
-import { useElementSize, useFontsVersion, useMediaQuery, usePreloadGlyphs } from '@/shared/lib/dom'
+import {
+  useElementSize,
+  useFontsVersion,
+  useMediaQuery,
+  usePreloadGlyphs,
+  useRootFontSize,
+} from '@/shared/lib/dom'
 
 import { pageGeometry } from '../lib/geometry'
 import { pageForAnchor, visibleRange } from '../lib/paginate'
@@ -59,7 +65,8 @@ export function useReader(book: BookDetail) {
   const reducedMotion = useMediaQuery(REDUCED_MOTION_QUERY)
   const fontsVersion = useFontsVersion()
   const stage = useElementSize<HTMLDivElement>()
-  const geometry = pageGeometry(stage.width, stage.height, spread)
+  const rootFontSize = useRootFontSize()
+  const geometry = pageGeometry(stage.width, stage.height, spread, rootFontSize)
   /** 넘길 때 미끄러지는 틀 (지금 챕터 띠 + 이웃 챕터 화면). 끌기는 이 틀을 옮긴다 */
   const slideRef = useRef<HTMLDivElement | null>(null)
 

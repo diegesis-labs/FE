@@ -63,7 +63,7 @@ export function BundleUploader() {
             aria-invalid={fileError !== null}
             aria-describedby={`${id}-help ${id}-error`}
             onChange={(event) => selectFile(event.target.files?.[0] ?? null)}
-            className="block h-11 w-full border border-control-border bg-background px-4 py-2.5 file:mr-3 file:cursor-pointer file:border-0 file:bg-transparent file:p-0 file:font-medium file:underline disabled:bg-muted aria-invalid:border-destructive"
+            className="block h-11 w-full border border-control-border bg-background px-4 py-2.5 file:me-3 file:cursor-pointer file:border-0 file:bg-transparent file:p-0 file:font-medium file:underline disabled:bg-muted aria-invalid:border-destructive"
           />
           <p id={`${id}-error`} role="alert" className="text-destructive">
             {fileError}

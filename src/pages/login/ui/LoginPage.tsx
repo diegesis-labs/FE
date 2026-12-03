@@ -43,7 +43,7 @@ export function LoginPage({ loginHref }: LoginPageProps) {
             <p className="text-muted-foreground">장면에 맞는 음악과 함께 읽는 책</p>
           </div>
           {notice && (
-            <div role="alert" className="space-y-1 bg-accent p-4 text-left text-foreground">
+            <div role="alert" className="space-y-1 bg-accent p-4 text-start text-foreground">
               <p className="font-medium text-destructive">{notice.title}</p>
               <p className="text-sm text-muted-foreground">{notice.description}</p>
             </div>

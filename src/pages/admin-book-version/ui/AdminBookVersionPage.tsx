@@ -40,7 +40,7 @@ export function AdminBookVersionPage() {
       </div>
 
       {version.isPending ? (
-        <p aria-busy="true">버전 정보를 불러오는 중입니다.</p>
+        <p role="status">버전 정보를 불러오는 중입니다.</p>
       ) : version.isError ? (
         <ErrorState
           error={version.error}

@@ -10,7 +10,7 @@ export function RouteErrorPage() {
   return (
     <main className="mx-auto flex min-h-svh w-full max-w-165 flex-col justify-center gap-6 px-4 py-15">
       <div className="space-y-2">
-        <h1 className="font-display text-2xl leading-tight md:text-3xl">
+        <h1 className="font-display text-3xl leading-tight md:text-4xl">
           페이지를 표시하지 못했습니다
         </h1>
         <p className="text-muted-foreground">페이지를 새로고침하거나 책 목록으로 돌아가 주세요.</p>

@@ -1,11 +1,11 @@
 # Phase 21: 화면 점검 MEDIUM 중 문구·타이포그래피·UI·모션 고치기
 
-- 상태: 승인됨
+- 상태: 진행 중
 - 선행 phase: [20 화면 점검 MEDIUM 중 접근성과 색](20-a11y-color.md) (완료, PR #48 머지됨). `origin/main` `1e2300a`(phase 25 머지 뒤)에서 시작한다
 - 관련 이슈: [#47](https://github.com/diegesis-labs/FE/issues/47) (MEDIUM 13건 중 남은 7건)
 - 브랜치: `design/47-copy-type-motion`
-- 계획 커밋: (승인 후)
-- 구현 커밋: (구현 후)
+- 계획 커밋: `a161f28` (계획 변경 `117ad1e`)
+- 구현 커밋: `29a0a11` (디자인 시스템 문서 `32d499f`)
 - 리뷰 문서: [21-copy-type-motion-review.md](../reviews/21-copy-type-motion-review.md) (리뷰 단계에서 작성)
 
 ## 목표
@@ -159,16 +159,16 @@ Confluence 최신 회의록을 읽었다 (2026-12-03).
 
 ## 작업 단계
 
-- [ ] 1. `describeError` 제목·설명, `ErrorState` `titles`, 독자 세 곳·관리자 다섯 곳에 제목 넘기기
-- [ ] 2. 용어·말투 맞추기 (`ReaderBottomBar`, `ChapterToc`, `RouteErrorPage`, `NotFoundPage`)
-- [ ] 3. 테마 버튼 이름
-- [ ] 4. `body` 줄바꿈, `break-keep` 정리
-- [ ] 5. `icon` 버튼 아이콘 20px, `책 목록`·`닫기`를 `Button`으로
-- [ ] 6. 본문 선택: 끄는 동안에만 `select-none`, 선택 중 탭
-- [ ] 7. 미끄러지는 도중 잡기
-- [ ] 8. 테마 전환 순간 전환 끄기, 줄인 모션의 시트 흐려짐
-- [ ] 9. design-system 3장, 4.1, 4.5, 4.7(새), 5장, 결정 기록
-- [ ] 10. Playwright로 화면 확인 (아래 완료 기준), `pnpm format:check`·`lint`·`typecheck`·`build`·`test:scripts`
+- [x] 1. `describeError` 제목·설명, `ErrorState` `titles`, 독자 세 곳·관리자 다섯 곳에 제목 넘기기
+- [x] 2. 용어·말투 맞추기 (`ReaderBottomBar`, `ChapterToc`, `RouteErrorPage`, `NotFoundPage`)
+- [x] 3. 테마 버튼 이름
+- [x] 4. `body` 줄바꿈, `break-keep` 정리
+- [x] 5. `icon` 버튼 아이콘 20px, `책 목록`·`닫기`를 `Button`으로
+- [x] 6. 본문 선택: 끄는 동안에만 `select-none`, 선택 중 탭
+- [x] 7. 미끄러지는 도중 잡기
+- [x] 8. 테마 전환 순간 전환 끄기, 줄인 모션의 시트 흐려짐
+- [x] 9. design-system 3장, 4.1, 4.5, 4.7(새), 5장, 결정 기록
+- [x] 10. 화면 확인 (아래 완료 기준. Playwright 대신 Chrome 확장으로 목 API 개발 서버에서 확인, 결과는 리뷰 문서에), `pnpm format:check`·`lint`·`typecheck`·`build`·`test:scripts`
 
 ## 완료 기준
 

@@ -26,7 +26,7 @@ Confluence 최신 회의록을 읽었다 (2026-12-03). 전체 회의 12-01과 12
 
 **접근성**
 
-1. **로딩 상태 알림**: `불러오는 중입니다` 문장 8곳(`AdminLayout`, `AdminBookPage`, `AdminBookVersionPage`, `AdminChapterPage`, `LoadedBookList`, `BookListPage`, `BookReaderPage`, `ChapterBody`)에 `role="status"`. 지금은 `aria-busy`뿐이라 낭독기가 읽지 않을 수 있다. 감싸는 요소의 `aria-busy`는 둔다.
+1. **로딩 상태 알림**: `불러오는 중입니다` 문장 8곳(`AdminLayout`, `AdminBookPage`, `AdminBookVersionPage`, `AdminChapterPage`, `LoadedBookList`, `BookListPage`, `BookReaderPage`, `ChapterBody`)에 `role="status"`. 지금은 `aria-busy`뿐이라 낭독기가 읽지 않을 수 있다. 이 자리표시들의 `aria-busy`는 지운다: `aria-busy="true"` 안이나 같은 요소의 알림은 바쁨이 끝날 때까지 읽지 않을 수 있다. 뼈대는 `aria-hidden`.
 2. **리더 `<main>`**: 리더는 `RootLayout` 밖이라 `<main>` 랜드마크가 없다. `BookReaderPage`에서 상단·하단 막대 사이(무대, 불러오는 중, 에러)를 `<main>`으로 감싼다.
 3. **목차 버튼 이름**: `목차` → `목차 열기`. 시트가 열리면 버튼은 덮개 뒤라 누를 수 없으므로 이름이 늘 맞다. 테마 버튼처럼 동작으로 시작한다(4.7).
 4. **논리 속성**: `text-left` → `text-start`(`LoginPage`), `pr-14` → `pe-14`(`ChapterToc` 시트 머리), `file:mr-3` → `file:me-3`(`BundleUploader`), 시트 닫기 `right-2` → `end-2`. 시트의 `side` 값(`left`·`right`)은 shadcn API의 물리 방향이라 그대로 둔다.
@@ -159,3 +159,4 @@ Confluence 최신 회의록을 읽었다 (2026-12-03). 전체 회의 12-01과 12
 
 - 2026-12-03: 작성. #47 LOW 18건
 - 2026-12-03: 승인. 아이콘은 1.5px 절대 굵기, `card`·`popover` 토큰은 남김, 로딩은 `role="status"`만
+- 2026-12-03: 계획 변경 - 구현 전 확인. 로딩 문장에 `role="status"`를 주면서 같은 요소·감싸는 요소의 `aria-busy`는 지운다 (`aria-busy` 안의 알림은 늦게 읽히거나 읽히지 않음)

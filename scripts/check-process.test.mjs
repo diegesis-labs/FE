@@ -3,7 +3,10 @@
 // 실행: pnpm test:scripts
 
 import assert from 'node:assert/strict'
+import { readdirSync, readlinkSync } from 'node:fs'
+import { dirname, join, sep } from 'node:path'
 import { describe, test } from 'node:test'
+import { fileURLToPath } from 'node:url'
 
 import {
   checkBranchName,
@@ -17,6 +20,7 @@ import {
   isCodeFile,
   parseExemption,
   runChecks,
+  runRedTests,
 } from './check-process.mjs'
 
 const commit = (subject, files = ['src/a.ts'], sha = 'a'.repeat(40)) => ({ sha, subject, files })
@@ -668,5 +672,31 @@ describe('runChecks: 검사 7·8', () => {
       out.results.map((r) => r.name[0]),
       ['1'],
     )
+  })
+})
+
+// 검사 8의 실제 실행기. RED 커밋을 임시 worktree에 꺼내고 레포의 node_modules를 이어 붙여 돌린다.
+// 회귀: worktree 안에서 pnpm을 부르면 pnpm이 이어 붙인 링크를 통해 원본 node_modules의 링크를
+// 임시 경로로 다시 걸고, worktree를 지우면 그 링크가 끊겼다 (2026-12-03, prettier 등 41개).
+describe('검사 8 실행기: runRedTests', () => {
+  const repo = join(dirname(fileURLToPath(import.meta.url)), '..')
+  const links = () =>
+    readdirSync(join(repo, 'node_modules'), { recursive: true, withFileTypes: true })
+      .filter((d) => d.isSymbolicLink() && d.parentPath.split(sep).length < 12)
+      .map((d) => `${join(d.parentPath, d.name)} -> ${readlinkSync(join(d.parentPath, d.name))}`)
+      .sort()
+
+  test('통과하는 테스트는 failed: false, 실행 뒤 node_modules의 링크가 그대로다', () => {
+    const before = links()
+    const result = runRedTests('HEAD', [
+      'src/pages/book-reader/lib/swipe.test.ts',
+      'scripts/tdd-target.test.mjs',
+    ])
+    assert.equal(result.failed, false, result.output)
+    assert.deepEqual(links(), before)
+  })
+
+  test('없는 테스트 파일은 실패로 본다', () => {
+    assert.equal(runRedTests('HEAD', ['src/no/such.test.ts']).failed, true)
   })
 })

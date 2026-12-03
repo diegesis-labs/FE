@@ -1,11 +1,11 @@
 # Phase 27: TDD 체제 도입
 
-- 상태: 승인됨
+- 상태: 진행 중
 - 선행 phase: 없음. `origin/main` `4168935`에서 시작한다
 - 관련 이슈: [#62 TDD 체제 도입](https://github.com/diegesis-labs/FE/issues/62)
 - 브랜치: `setup/62-tdd` (`main`의 `4168935`에서 만듦)
 - 계획 커밋: (승인 후 이 문서만 커밋·푸시한 해시)
-- 구현 커밋: (구현 완료 후 커밋 해시)
+- 구현 커밋: `c3d2409` (`a8040af`~`c3d2409`). 작업 단계 6의 PR 확인은 남음
 - 리뷰 문서: [27-tdd-review.md](../reviews/27-tdd-review.md) (리뷰 단계에서 작성)
 
 ## 목표
@@ -154,14 +154,14 @@
 
 ## 작업 단계
 
-- [ ] 1. 새 의존성을 확인하고(위 표 채우기) 설치한다. `vitest.config.ts`, `vitest.setup.ts`, `tsconfig.node.json`, `package.json` 스크립트를 만든다. 빈 테스트 하나로 `pnpm test`가 도는지, 테스트 파일이 `pnpm build` 결과에 들어가지 않는지, `pnpm lint`(ESLint·steiger)가 테스트 파일에서 무엇을 잡는지 본다.
-- [ ] 2. 씨앗 테스트를 쓴다 (`test(…)` 커밋, RED 아님).
-- [ ] 3. TDD 대상 판정(예외 목록)을 `scripts/`의 한 모듈로 만든다. 사례 먼저(RED 커밋).
-- [ ] 4. `guard.mjs` TDD 가드와 `settings.json`의 `.claude/**` 확인. 사례 먼저(RED 커밋).
-- [ ] 5. `check-process.mjs`에 커밋 종류 `test`, 검사 7·8. 사례 먼저(RED 커밋).
-- [ ] 6. `ci.yml`에 `pnpm test` 단계. 이 phase의 PR에서 CI가 도는지, 확인용 커밋으로 ① RED 없이 `feat`가 TDD 대상을 고치면 검사 7이, ② 통과하는 테스트를 `RED —`로 커밋하면 검사 8이 실패하는지 본다. 확인용 커밋은 사용자 승인 후 force push로 지운다 (Phase 05와 같은 절차).
-- [ ] 7. CLAUDE.md, phase·리뷰 양식, guardrails.md, architecture.md 6장, fe-system-design.md, README를 고친다.
-- [ ] 8. `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`, `pnpm check:process`를 통과시킨다.
+- [x] 1. 새 의존성을 확인하고(위 표 채우기) 설치한다. `vitest.config.ts`, `vitest.setup.ts`, `tsconfig.node.json`, `package.json` 스크립트를 만든다. 빈 테스트 하나로 `pnpm test`가 도는지, 테스트 파일이 `pnpm build` 결과에 들어가지 않는지, `pnpm lint`(ESLint·steiger)가 테스트 파일에서 무엇을 잡는지 본다.
+- [x] 2. 씨앗 테스트를 쓴다 (`test(…)` 커밋, RED 아님).
+- [x] 3. TDD 대상 판정(예외 목록)을 `scripts/`의 한 모듈로 만든다. 사례 먼저(RED 커밋).
+- [x] 4. `guard.mjs` TDD 가드와 `settings.json`의 `.claude/**` 확인. 사례 먼저(RED 커밋).
+- [x] 5. `check-process.mjs`에 커밋 종류 `test`, 검사 7·8. 사례 먼저(RED 커밋).
+- [ ] 6. (`ci.yml` 단계와 로컬 확인은 끝남, PR 확인 남음) `ci.yml`에 `pnpm test` 단계. 이 phase의 PR에서 CI가 도는지, 확인용 커밋으로 ① RED 없이 `feat`가 TDD 대상을 고치면 검사 7이, ② 통과하는 테스트를 `RED —`로 커밋하면 검사 8이 실패하는지 본다. 확인용 커밋은 사용자 승인 후 force push로 지운다 (Phase 05와 같은 절차).
+- [x] 7. CLAUDE.md, phase·리뷰 양식, guardrails.md, architecture.md 6장, fe-system-design.md, README를 고친다.
+- [x] 8. `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`, `pnpm check:process`를 통과시킨다.
 
 ## 완료 기준
 
@@ -186,8 +186,12 @@
 6. **테스트 파일과 Effect·타이머 금지 규칙**: 제품 레이어의 ESLint 규칙이 그 안의 테스트 파일에도 걸린다. 시간은 `vi.useFakeTimers()`로 다루면 규칙과 부딪히지 않을 것으로 본다. 부딪히면 테스트 파일만 규칙을 푸는 대신 계획 변경으로 이유를 남기고 정한다 (eslint 설정 변경은 사용자 확인).
 7. **가드의 빈틈**: Claude에게만 걸린다(사람의 편집은 CI가 본다). 테스트 파일이 비어 있어도 "있음"으로 통과한다. 셸 명령(`cat > foo.ts`)으로 쓰면 Edit·Write 훅을 비켜 간다. 세션의 프로젝트 폴더가 FE 루트일 때만 걸린다 (Phase 05 위험 6과 같음).
 
+8. **검사 7은 PR 단위라 앞선 아무 RED나 인정한다** (구현 때 확인). PR에 RED 커밋이 하나라도 앞에 있으면, 그 뒤의 다른 `feat`가 RED 없이 다른 대상 파일을 고쳐도 ①은 통과한다. ③(바꾼 대상 파일마다 테스트 있음)과 리뷰가 그 빈틈을 줄인다. 실제로 이 phase의 브랜치에서 RED 없는 `feat`를 넣어 보니, 앞선 scripts의 RED 때문에 ①이 통과했다 (범위를 그 커밋 하나로 좁히면 실패).
+9. **검사 8은 설치된 `node_modules`를 임시 worktree에 이어 붙여 쓴다** (구현 때 겪음). worktree 안에서 pnpm이 실행 전 의존성 확인(`verifyDepsBeforeRun`)으로 다시 설치하면서, 이어 붙인 링크를 통해 원본 `node_modules`의 링크 41개(`prettier` 등)를 임시 경로로 바꿨고 worktree를 지우자 끊겼다. vitest는 node로 직접 실행하고, 자식 프로세스에 `pnpm_config_verify_deps_before_run=false`를 넣어 고쳤다. pnpm이 언제 다시 설치하는지는 그때그때 달라 통합 테스트만으로는 늘 잡히지 않아, 환경 값을 확인하는 테스트를 따로 두었다. pnpm 설정 이름이 바뀌면 다시 생길 수 있다.
+
 ## 변경 기록
 
 - 2026-12-03: 작성
 - 2026-12-03: 승인. 열린 질문 1~3은 추천대로 결정(`.tsx` 제외, 가드는 막음, 검사 8 포함). 질문 4는 1단계에서 정한다. 이슈 #62 생성, 브랜치 `setup/62-tdd`
 - 2026-12-03: 계획 변경 - 의존성 확인 결과를 표에 채움(user-event는 3일 규칙으로 14.6.13). 열린 질문 4는 MSW를 테스트에 쓰지 않고 `fetch`를 바꿔 끼우기로 결정 (steiger가 테스트 파일의 `@/app/mocks` import를 막는 것을 확인)
+- 2026-12-03: 구현 (작업 단계 6의 PR 확인 전). 계획과 다른 점: ① 훅은 TDD 가드(deny)를 phase 확인(ask)보다 **먼저** 본다. ask로 끝나면 승인 뒤 TDD 가드를 보지 않게 되기 때문이다. ② RED 커밋에 `scripts/*.test.mjs`도 들어갈 수 있게 했다 (이 phase가 scripts를 테스트 먼저 쓰므로). 검사 8은 그 테스트를 `node --test`로 돌린다. ③ 씨앗 테스트를 쓰다 기대값을 두 번 고쳤다: `pageForAnchor`는 앞 쪽에서 이어지는 문장이면 그 문장이 첫 문장인 쪽을 연다(코드 주석대로), `formatDateTime` 테스트는 실행 환경의 시간대에 기대지 않게 로컬 시각으로 만든다. ④ 검사 8 실행기가 원본 `node_modules`의 링크를 끊는 결함을 찾아 고쳤다 (위험 9, RED `02b5fd7`·`9a7f982`, 수정 `30fac51`). ⑤ 지난 PR #57(`2a85225` 등)과 #59(`9ab4dc7`)에 검사 7을 적용하면 RED 없음과 테스트 없는 대상 파일로 실패한다. 이 phase 전의 PR이라 소급하지 않는다. 위험 8·9를 더함

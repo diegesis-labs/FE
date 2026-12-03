@@ -1,5 +1,5 @@
-# PR과 main 푸시 때 포맷, lint, 타입 체크, 빌드를 검사한다. PR에서는 작업 절차도 검사한다.
-# 규칙: docs/phases/02-ci-branch-protection.md, docs/phases/05-process-check.md, docs/architecture.md 6장
+# PR과 main 푸시 때 포맷, lint, 타입 체크, 빌드, 테스트를 검사한다. PR에서는 작업 절차도 검사한다.
+# 규칙: docs/phases/02-ci-branch-protection.md, docs/phases/05-process-check.md, docs/phases/27-tdd.md, docs/architecture.md 6장
 name: CI
 
 on:
@@ -49,6 +49,7 @@ jobs:
 
       # PR 제목·설명·브랜치 이름은 외부 입력이다. ${{ github.event.pull_request.* }}를 run:에 넣지 않고
       # 스크립트가 이벤트 JSON 파일을 직접 읽는다 (셸 명령 주입 방지).
+      # 검사 8은 RED 커밋을 임시 worktree에 꺼내 그 테스트를 돌리므로 위의 설치가 먼저 끝나 있어야 한다.
       - name: 작업 절차 검사
         if: github.event_name == 'pull_request'
         run: node scripts/check-process.mjs --event "$GITHUB_EVENT_PATH"
@@ -57,5 +58,7 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm build
+      # 제품 코드 테스트 (Vitest)
+      - run: pnpm test
       # 작업 절차 검사와 Claude Code 훅의 테스트
       - run: pnpm test:scripts

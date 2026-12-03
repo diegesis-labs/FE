@@ -1,11 +1,11 @@
 # Phase 26: 화면 점검 LOW 정리
 
-- 상태: 승인됨
+- 상태: 진행 중
 - 선행 phase: [21 화면 점검 MEDIUM 중 문구·타이포그래피·UI·모션](21-copy-type-motion.md) (완료, PR #58 머지됨). `origin/main` `d14316f`에서 시작한다
 - 관련 이슈: [#47](https://github.com/diegesis-labs/FE/issues/47) (LOW 18건. 이 phase로 #47을 닫는다)
 - 브랜치: `design/47-low-polish`
-- 계획 커밋: (승인 후)
-- 구현 커밋: (구현 후)
+- 계획 커밋: `2174a7d` (계획 변경 `3e62d32`, `b689f2b`)
+- 구현 커밋: `9ab4dc7` (디자인 시스템 문서 `3513e05`)
 - 리뷰 문서: [26-low-polish-review.md](../reviews/26-low-polish-review.md) (리뷰 단계에서 작성)
 
 ## 목표
@@ -118,14 +118,14 @@ Confluence 최신 회의록을 읽었다 (2026-12-03). 전체 회의 12-01과 12
 
 ## 작업 단계
 
-- [ ] 1. 접근성: 로딩 `role="status"`, 리더 `<main>`, `목차 열기`, 논리 속성, `overscroll-contain`
-- [ ] 2. 타이포그래피: 오류 페이지 제목 크기, `antialiased`, 줄 높이(`useRootFontSize`)
-- [ ] 3. UI: 하단 막대 `min-h-14`, 상단 막대 제목 가운데, `LucideProvider`
-- [ ] 4. 모션: 시트 닫힘, 놓은 뒤 `ease-out`, 목차 hover 150ms
-- [ ] 5. 색: `skeleton`, `music`, 쓰지 않는 토큰 지우기
-- [ ] 6. 문구: 빈 목록
-- [ ] 7. design-system 문서
-- [ ] 8. 화면 확인 (아래 완료 기준), `pnpm format:check`·`lint`·`typecheck`·`build`·`test:scripts`
+- [x] 1. 접근성: 로딩 `role="status"`, 리더 `<main>`, `목차 열기`, 논리 속성, `overscroll-contain`
+- [x] 2. 타이포그래피: 오류 페이지 제목 크기, `antialiased`, 줄 높이(`useRootFontSize`)
+- [x] 3. UI: 하단 막대 `min-h-14`, 상단 막대 제목 가운데, `LucideProvider`
+- [x] 4. 모션: 시트 닫힘, 놓은 뒤 `ease-out`, 목차 hover 150ms
+- [x] 5. 색: `skeleton`, `music`, 쓰지 않는 토큰 지우기
+- [x] 6. 문구: 빈 목록
+- [x] 7. design-system 문서
+- [x] 8. 화면 확인 (아래 완료 기준), `pnpm format:check`·`lint`·`typecheck`·`build`·`test:scripts`
 
 ## 완료 기준
 

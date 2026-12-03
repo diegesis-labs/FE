@@ -541,6 +541,24 @@ describe('검사 7: RED가 구현보다 먼저', () => {
     )
   })
 
+  test('통과: 작업 절차 스크립트의 테스트(scripts/*.test.mjs)만 바꾼 RED 커밋', () => {
+    const scriptsRed = commit(
+      'test(scripts): RED — 검사 7',
+      ['scripts/check-process.test.mjs', 'scripts/tdd-target.test.mjs'],
+      shaOf('b'),
+    )
+    assert.deepEqual(checkRedBeforeImpl({ commits: [scriptsRed, IMPL([LIB])], headFiles }), [])
+  })
+
+  test('실패: RED 커밋이 scripts의 테스트가 아닌 파일을 바꿈', () => {
+    const errors = checkRedBeforeImpl({
+      commits: [commit('test(scripts): RED — 검사 7', ['scripts/check-process.mjs'], shaOf('b'))],
+      headFiles,
+    })
+    assert.equal(errors.length, 1)
+    assert.match(errors[0], /scripts\/check-process\.mjs/)
+  })
+
   test('RED 표시는 `test(범위): RED — 설명` 형식만 인정한다', () => {
     const loose = commit('test(reader): 쪽 표 RED', [LIB_TEST], shaOf('b'))
     assert.equal(checkRedBeforeImpl({ commits: [loose, IMPL([LIB])], headFiles }).length, 1)
@@ -576,6 +594,18 @@ describe('검사 8: RED가 실제로 실패', () => {
     })
     assert.equal(errors.length, 1)
     assert.match(errors[0], /돌릴 테스트 파일이 없습니다/)
+  })
+
+  test('scripts의 테스트도 돌릴 파일로 넘긴다', () => {
+    const calls = []
+    checkRedFails({
+      commits: [commit('test(scripts): RED — x', ['scripts/a.test.mjs', LIB_TEST], shaOf('b'))],
+      runRedTests: (s, files) => {
+        calls.push(files)
+        return { failed: true, output: '' }
+      },
+    })
+    assert.deepEqual(calls, [['scripts/a.test.mjs', LIB_TEST]])
   })
 
   test('RED가 아닌 커밋은 돌리지 않는다', () => {

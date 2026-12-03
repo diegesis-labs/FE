@@ -11,6 +11,8 @@ import {
   checkPhaseBeforeCode,
   checkPlanDocSeparation,
   checkPrBody,
+  checkRedBeforeImpl,
+  checkRedFails,
   checkReviewAfterChanges,
   isCodeFile,
   parseExemption,
@@ -41,6 +43,9 @@ describe('검사 1: 커밋 메시지', () => {
     // 이력의 실제 커밋 2d0e17b, 984c2da: 종류에 ci를 더해 통과한다 (열린 질문 1)
     'ci: GitHub Actions CI와 main 보호 규칙 추가',
     'ci: ruleset 파일을 실제 적용된 설정과 맞춤',
+    // 테스트만 바꾼 커밋 (docs/phases/27-tdd.md)
+    'test(book-reader): RED — 글자 크기를 바꾸면 위치를 다시 보낸다',
+    'test: 씨앗 테스트',
   ]) {
     test(`통과: ${subject}`, () => assert.deepEqual(checkCommitMessages([commit(subject)]), []))
   }
@@ -335,8 +340,9 @@ describe('예외 줄 해석', () => {
 })
 
 describe('runChecks', () => {
+  // 검사 1~6의 사례는 TDD 대상이 아닌 .tsx로 둔다 (검사 7·8 사례는 아래에 따로)
   const base = {
-    commits: [commit('feat: x', ['src/a.ts'])],
+    commits: [commit('feat: x', ['src/A.tsx'])],
     branch: 'feat/12-x',
     readAt: () => '- 상태: 승인됨',
     exists: () => true,
@@ -348,7 +354,7 @@ describe('runChecks', () => {
     const out = runChecks({ ...base, pr: null })
     assert.deepEqual(
       out.results.map((r) => r.name[0]),
-      ['1', '2', '3', '4'],
+      ['1', '2', '3', '4', '7'],
     )
     assert.deepEqual(failed(out), [])
   })
@@ -359,14 +365,14 @@ describe('runChecks', () => {
     const out = runChecks({
       ...base,
       commits: [
-        commit('feat: x', ['src/a.ts']),
+        commit('feat: x', ['src/A.tsx']),
         commit('docs(review): 05 리뷰 결과', ['docs/reviews/05-x-review.md']),
       ],
       pr: { body: BODY, draft: false, author: 'someone' },
     })
     assert.deepEqual(
       out.results.map((r) => r.name[0]),
-      ['1', '2', '3', '4', '5', '6'],
+      ['1', '2', '3', '4', '7', '5', '6'],
     )
     assert.deepEqual(failed(out), [])
   })
@@ -395,7 +401,7 @@ describe('runChecks', () => {
     const mergeCommit = {
       sha: 'e'.repeat(40),
       subject: "Merge branch 'main' into feat/12-x", // 검사 1 형식이 아님
-      files: ['docs/phases/05-x.md', 'src/b.ts'], // 검사 3이면 섞인 커밋
+      files: ['docs/phases/05-x.md', 'src/B.tsx'], // 검사 3이면 섞인 커밋
       merge: true,
     }
     const reviewResult = commit('docs(review): 05 리뷰 결과', ['docs/reviews/05-x-review.md'])
@@ -405,14 +411,14 @@ describe('runChecks', () => {
     const passed = runChecks({
       ...base,
       readAt,
-      commits: [mergeCommit, commit('feat: x', ['src/a.ts']), reviewResult],
+      commits: [mergeCommit, commit('feat: x', ['src/A.tsx']), reviewResult],
       pr,
     })
     assert.deepEqual(failed(passed), [])
     const late = runChecks({
       ...base,
       readAt,
-      commits: [commit('feat: x', ['src/a.ts']), reviewResult, mergeCommit],
+      commits: [commit('feat: x', ['src/A.tsx']), reviewResult, mergeCommit],
       pr,
     })
     assert.deepEqual(failed(late), ['6. 리뷰가 마지막 변경 뒤에'])
@@ -439,7 +445,7 @@ describe('runChecks', () => {
       pr: { body: '- Refs #3\n- Phase: 없음 — 설정값 한 줄', draft: false, author: 'someone' },
     })
     assert.deepEqual(failed(out), [])
-    assert.ok(!out.results.some((r) => r.name.startsWith('4') || r.name.startsWith('6')))
+    assert.ok(!out.results.some((r) => ['4', '6', '7', '8'].some((n) => r.name.startsWith(n))))
     assert.match(out.notes.join('\n'), /phase 없이 머지되는 PR입니다: 설정값 한 줄/)
   })
 
@@ -447,7 +453,7 @@ describe('runChecks', () => {
     const out = runChecks({
       ...base,
       branch: 'my-branch',
-      commits: [commit('update', ['docs/phases/05-x.md', 'src/a.ts'])],
+      commits: [commit('update', ['docs/phases/05-x.md', 'src/A.tsx'])],
       pr: { body: '', draft: false, author: 'someone' },
     })
     assert.deepEqual(failed(out), [
@@ -457,5 +463,180 @@ describe('runChecks', () => {
       '4. phase 승인이 코드보다 먼저',
       '5. PR 설명',
     ])
+  })
+})
+
+// ── 검사 7·8: TDD (docs/phases/27-tdd.md) ─────────────────────────
+
+const shaOf = (c) => c.repeat(40)
+const RED = (files, s = 'b') => ({ ...commit('test(reader): RED — 쪽 표', files, shaOf(s)) })
+const IMPL = (files, s = 'c', type = 'feat') => commit(`${type}(reader): 쪽 표`, files, shaOf(s))
+const LIB = 'src/pages/book-reader/lib/paginate.ts'
+const LIB_TEST = 'src/pages/book-reader/lib/paginate.test.ts'
+
+describe('검사 7: RED가 구현보다 먼저', () => {
+  const headFiles = [LIB, LIB_TEST]
+
+  test('통과: RED(테스트만) → feat(대상 파일)', () => {
+    assert.deepEqual(checkRedBeforeImpl({ commits: [RED([LIB_TEST]), IMPL([LIB])], headFiles }), [])
+  })
+
+  test('통과: TDD 대상을 바꾸지 않는 feat·fix는 RED가 없어도 된다', () => {
+    assert.deepEqual(
+      checkRedBeforeImpl({
+        commits: [IMPL(['src/pages/book-reader/ui/BookReaderPage.tsx']), IMPL(['README.md'])],
+        headFiles,
+      }),
+      [],
+    )
+  })
+
+  test('통과: refactor·chore는 RED가 없어도 된다 (테스트는 있어야 함)', () => {
+    assert.deepEqual(
+      checkRedBeforeImpl({
+        commits: [IMPL([LIB], 'c', 'refactor'), IMPL([LIB, LIB_TEST], 'd', 'chore')],
+        headFiles,
+      }),
+      [],
+    )
+  })
+
+  test('실패: RED 없이 feat가 TDD 대상을 바꿈', () => {
+    const errors = checkRedBeforeImpl({ commits: [IMPL([LIB, LIB_TEST])], headFiles })
+    assert.equal(errors.length, 1)
+    assert.match(errors[0], /`c{7}`.*RED 커밋이 없습니다/)
+    assert.match(errors[0], /test\(범위\): RED — 설명/)
+  })
+
+  test('실패: RED가 구현 뒤에만 있음', () => {
+    const errors = checkRedBeforeImpl({
+      commits: [IMPL([LIB], 'c', 'fix'), RED([LIB_TEST], 'd')],
+      headFiles,
+    })
+    assert.equal(errors.length, 1)
+    assert.match(errors[0], /RED 커밋이 없습니다/)
+  })
+
+  test('실패: RED 커밋이 테스트가 아닌 파일도 바꿈', () => {
+    const errors = checkRedBeforeImpl({ commits: [RED([LIB_TEST, LIB]), IMPL([LIB])], headFiles })
+    assert.equal(errors.length, 1)
+    assert.match(errors[0], /`b{7}`.*테스트 파일만/)
+    assert.match(errors[0], /paginate\.ts/)
+  })
+
+  test('실패: PR이 바꾼 TDD 대상 파일에 테스트가 없음 (refactor라도)', () => {
+    const other = 'src/shared/api/client.ts'
+    const errors = checkRedBeforeImpl({
+      commits: [RED([LIB_TEST]), IMPL([LIB]), IMPL([other], 'd', 'refactor')],
+      headFiles: [LIB, LIB_TEST, other],
+    })
+    assert.equal(errors.length, 1)
+    assert.match(errors[0], /src\/shared\/api\/client\.ts.*테스트가 없습니다.*client\.test\.ts/)
+  })
+
+  test('통과: PR 끝에 지워진 대상 파일은 테스트를 요구하지 않는다', () => {
+    assert.deepEqual(
+      checkRedBeforeImpl({ commits: [IMPL([LIB], 'c', 'refactor')], headFiles: [] }),
+      [],
+    )
+  })
+
+  test('RED 표시는 `test(범위): RED — 설명` 형식만 인정한다', () => {
+    const loose = commit('test(reader): 쪽 표 RED', [LIB_TEST], shaOf('b'))
+    assert.equal(checkRedBeforeImpl({ commits: [loose, IMPL([LIB])], headFiles }).length, 1)
+  })
+})
+
+describe('검사 8: RED가 실제로 실패', () => {
+  const red = RED([LIB_TEST])
+
+  test('통과: RED 커밋의 테스트가 그 시점에 실패한다', () => {
+    const calls = []
+    const runRedTests = (s, files) => {
+      calls.push([s, files])
+      return { failed: true, output: '1 failed' }
+    }
+    assert.deepEqual(checkRedFails({ commits: [red, IMPL([LIB])], runRedTests }), [])
+    assert.deepEqual(calls, [[shaOf('b'), [LIB_TEST]]])
+  })
+
+  test('실패: RED 커밋의 테스트가 통과한다', () => {
+    const errors = checkRedFails({
+      commits: [red],
+      runRedTests: () => ({ failed: false, output: '1 passed' }),
+    })
+    assert.equal(errors.length, 1)
+    assert.match(errors[0], /`b{7}`.*RED 커밋인데 테스트가 통과합니다/)
+  })
+
+  test('RED 커밋이 지운 테스트 파일만 있으면 돌릴 것이 없어 실패로 본다', () => {
+    const errors = checkRedFails({
+      commits: [{ ...red, files: [] }],
+      runRedTests: () => assert.fail('돌리지 않아야 함'),
+    })
+    assert.equal(errors.length, 1)
+    assert.match(errors[0], /돌릴 테스트 파일이 없습니다/)
+  })
+
+  test('RED가 아닌 커밋은 돌리지 않는다', () => {
+    assert.deepEqual(
+      checkRedFails({
+        commits: [commit('test: 씨앗', [LIB_TEST]), IMPL([LIB])],
+        runRedTests: () => assert.fail('돌리지 않아야 함'),
+      }),
+      [],
+    )
+  })
+})
+
+describe('runChecks: 검사 7·8', () => {
+  const pr = {
+    body: '- Refs #3\n- Phase: `docs/phases/27-x.md`\n- 리뷰: `docs/reviews/27-x-review.md`',
+    draft: true,
+    author: 'someone',
+  }
+  const base = {
+    branch: 'setup/62-tdd',
+    readAt: () => '- 상태: 승인됨',
+    exists: () => true,
+    findPhaseForBranch: () => 'docs/phases/27-x.md',
+    headFiles: [LIB, LIB_TEST],
+  }
+  const failed = ({ results }) => results.filter((r) => r.errors.length).map((r) => r.name)
+
+  test('runRedTests를 주면 검사 8도 한다', () => {
+    const out = runChecks({
+      ...base,
+      pr,
+      commits: [RED([LIB_TEST]), IMPL([LIB])],
+      runRedTests: () => ({ failed: true, output: '' }),
+    })
+    assert.ok(out.results.some((r) => r.name === '7. RED가 구현보다 먼저'))
+    assert.ok(out.results.some((r) => r.name === '8. RED가 실제로 실패'))
+    assert.deepEqual(failed(out), [])
+  })
+
+  test('runRedTests가 없으면(--skip-red-run) 검사 8을 건너뛰고 알린다', () => {
+    const out = runChecks({ ...base, pr: null, commits: [RED([LIB_TEST]), IMPL([LIB])] })
+    assert.ok(!out.results.some((r) => r.name.startsWith('8')))
+    assert.match(out.notes.join('\n'), /검사 8을 건너뜁니다/)
+  })
+
+  test('RED 없는 구현은 검사 7에서 실패한다', () => {
+    const out = runChecks({ ...base, pr, commits: [IMPL([LIB, LIB_TEST])] })
+    assert.deepEqual(failed(out), ['7. RED가 구현보다 먼저'])
+  })
+
+  test('Dependabot PR은 검사 7·8을 하지 않는다', () => {
+    const out = runChecks({
+      ...base,
+      commits: [commit('chore(deps): bump x', ['package.json'])],
+      pr: { body: '', draft: false, author: 'dependabot[bot]' },
+      runRedTests: () => assert.fail('돌리지 않아야 함'),
+    })
+    assert.deepEqual(
+      out.results.map((r) => r.name[0]),
+      ['1'],
+    )
   })
 })

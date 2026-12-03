@@ -107,7 +107,8 @@ describe('edit', () => {
     test(`phase 상태 "${status}"에서 src/ 수정 → ${expected}`, () => {
       const { dir } = makeRepo('feat/1-x', status)
       temps.push(dir)
-      assert.equal(decision(run('edit', { file_path: join(dir, 'src', 'a.ts') }, dir)), expected)
+      // .tsx는 TDD 대상이 아니라 phase 확인만 본다
+      assert.equal(decision(run('edit', { file_path: join(dir, 'src', 'A.tsx') }, dir)), expected)
     })
   }
 
@@ -115,6 +116,55 @@ describe('edit', () => {
     const { dir } = makeRepo('feat/1-x')
     temps.push(dir)
     assert.equal(decision(run('edit', { file_path: join(dir, 'docs', 'x.md') }, dir)), 'pass')
+  })
+})
+
+// TDD 가드 (docs/phases/27-tdd.md "Claude Code 훅: TDD 가드")
+describe('edit: TDD 가드', () => {
+  const { dir } = makeRepo('setup/62-tdd', '승인됨')
+  temps.push(dir)
+  const lib = join(dir, 'src', 'pages', 'reader', 'lib')
+  mkdirSync(lib, { recursive: true })
+  writeFileSync(join(lib, 'tested.ts'), '')
+  writeFileSync(join(lib, 'tested.test.ts'), '')
+  writeFileSync(join(lib, 'split.ts'), '')
+  writeFileSync(join(lib, 'split.edge.test.ts'), '')
+  mkdirSync(join(dir, 'src', 'pages', 'other'), { recursive: true })
+  writeFileSync(join(dir, 'src', 'pages', 'other', 'alone.test.ts'), '')
+  const edit = (...parts) => run('edit', { file_path: join(dir, ...parts) }, dir)
+
+  test('대응 테스트가 있는 대상 파일 → pass', () => {
+    assert.equal(decision(edit('src', 'pages', 'reader', 'lib', 'tested.ts')), 'pass')
+    assert.equal(decision(edit('src', 'pages', 'reader', 'lib', 'split.ts')), 'pass')
+  })
+
+  test('테스트가 없는 대상 파일 (새 파일 포함) → deny, 기대 위치를 알려 준다', () => {
+    const out = edit('src', 'pages', 'reader', 'lib', 'alone.ts')
+    assert.equal(decision(out), 'deny')
+    const reason = out.hookSpecificOutput.permissionDecisionReason
+    assert.match(reason, /src\/pages\/reader\/lib\/alone\.test\.ts/)
+    assert.match(reason, /테스트를 먼저/)
+    assert.match(reason, /가드를 고치지 말고/)
+  })
+
+  test('다른 폴더의 같은 이름 테스트는 세지 않는다 → deny', () => {
+    assert.equal(decision(edit('src', 'pages', 'reader', 'alone.ts')), 'deny')
+  })
+
+  test('테스트 파일 자체, .tsx, 예외 파일 → pass', () => {
+    assert.equal(decision(edit('src', 'pages', 'reader', 'lib', 'alone.test.ts')), 'pass')
+    assert.equal(decision(edit('src', 'pages', 'reader', 'ui', 'Reader.tsx')), 'pass')
+    assert.equal(decision(edit('src', 'pages', 'reader', 'index.ts')), 'pass')
+    assert.equal(decision(edit('src', 'pages', 'reader', 'model', 'types.ts')), 'pass')
+    assert.equal(decision(edit('src', 'app', 'mocks', 'handlers.ts')), 'pass')
+    assert.equal(decision(edit('src', 'shared', 'config', 'routes.ts')), 'pass')
+  })
+
+  test('phase가 승인 전이어도 테스트 없는 대상 파일은 ask가 아니라 deny', () => {
+    const { dir: draft } = makeRepo('setup/62-tdd', '계획')
+    temps.push(draft)
+    const out = run('edit', { file_path: join(draft, 'src', 'a.ts') }, draft)
+    assert.equal(decision(out), 'deny')
   })
 })
 
@@ -129,6 +179,9 @@ describe('settings.json', () => {
     'Edit(./steiger.config.ts)',
     'Edit(./scripts/check-guardrails.mjs)',
     'Edit(./.github/**)',
+    // 막힌 세션이 가드나 TDD 예외 목록을 스스로 넓히지 못하게 (docs/phases/27-tdd.md)
+    'Edit(./.claude/**)',
+    'Edit(./scripts/tdd-target.mjs)',
     'Bash(pnpm add *)',
     'Bash(pnpm update *)',
   ]) {

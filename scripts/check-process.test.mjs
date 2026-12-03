@@ -705,6 +705,12 @@ describe('검사 8 실행기: runRedTests', () => {
     assert.equal(RED_TEST_ENV.pnpm_config_verify_deps_before_run, 'false')
   })
 
+  test('제품 코드 테스트와 스크립트 테스트가 섞이면 둘 다 실패해야 실패로 본다', () => {
+    // vitest 쪽은 없는 파일이라 실패, node --test 쪽은 통과
+    const mixed = runRedTests('HEAD', ['src/no/such.test.ts', 'scripts/tdd-target.test.mjs'])
+    assert.equal(mixed.failed, false, mixed.output)
+  })
+
   test('없는 테스트 파일은 실패로 본다', () => {
     assert.equal(runRedTests('HEAD', ['src/no/such.test.ts']).failed, true)
   })

@@ -19,6 +19,7 @@ import {
   checkReviewAfterChanges,
   isCodeFile,
   parseExemption,
+  RED_TEST_ENV,
   runChecks,
   runRedTests,
 } from './check-process.mjs'
@@ -678,6 +679,9 @@ describe('runChecks: 검사 7·8', () => {
 // 검사 8의 실제 실행기. RED 커밋을 임시 worktree에 꺼내고 레포의 node_modules를 이어 붙여 돌린다.
 // 회귀: worktree 안에서 pnpm을 부르면 pnpm이 이어 붙인 링크를 통해 원본 node_modules의 링크를
 // 임시 경로로 다시 걸고, worktree를 지우면 그 링크가 끊겼다 (2026-12-03, prettier 등 41개).
+// 실행기가 pnpm을 부르지 않아도 테스트가 부른다 (claude-guard.test.mjs의 lint 사례가 pnpm exec eslint).
+// pnpm은 실행 전 의존성 확인(verifyDepsBeforeRun)에서 다시 설치하는데, 언제 다시 설치하는지는 그때그때 달라서
+// 아래 통합 사례만으로는 늘 잡히지 않는다. 그래서 자식 프로세스의 환경에서 그 확인을 끄는지도 따로 본다.
 describe('검사 8 실행기: runRedTests', () => {
   const repo = join(dirname(fileURLToPath(import.meta.url)), '..')
   const links = () =>
@@ -691,9 +695,14 @@ describe('검사 8 실행기: runRedTests', () => {
     const result = runRedTests('HEAD', [
       'src/pages/book-reader/lib/swipe.test.ts',
       'scripts/tdd-target.test.mjs',
+      'scripts/claude-guard.test.mjs',
     ])
     assert.equal(result.failed, false, result.output)
     assert.deepEqual(links(), before)
+  })
+
+  test('자식 프로세스에서 pnpm의 실행 전 의존성 확인을 끈다', () => {
+    assert.equal(RED_TEST_ENV.pnpm_config_verify_deps_before_run, 'false')
   })
 
   test('없는 테스트 파일은 실패로 본다', () => {

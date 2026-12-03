@@ -13,7 +13,7 @@ import {
 
 import type { Reader } from '../model/use-reader'
 
-/** 목차 서랍. 챕터를 누르면 그 챕터 첫 쪽으로 가고 닫힌다. 지금 챕터는 색 말고 시작 쪽 막대로도 보인다 (Phase 20) */
+/** 목차 서랍. 장을 누르면 그 장 첫 쪽으로 가고 닫힌다. 지금 장은 색 말고 시작 쪽 막대로도 보인다 (Phase 20) */
 export function ChapterToc({ reader }: { reader: Reader }) {
   const [open, setOpen] = useState(false)
   const { book, position, goToChapter } = reader
@@ -22,7 +22,7 @@ export function ChapterToc({ reader }: { reader: Reader }) {
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
         <Button variant="ghost" size="icon" aria-label="목차">
-          <List className="size-5" strokeWidth={1.5} aria-hidden />
+          <List strokeWidth={1.5} aria-hidden />
         </Button>
       </SheetTrigger>
       <SheetContent side="right" data-reader-toc>
@@ -32,7 +32,7 @@ export function ChapterToc({ reader }: { reader: Reader }) {
             {book.author ? `${book.title} · ${book.author}` : book.title}
           </SheetDescription>
         </SheetHeader>
-        <nav aria-label="챕터" className="overflow-y-auto px-6 pt-1 pb-6">
+        <nav aria-label="목차" className="overflow-y-auto px-6 pt-1 pb-6">
           <ol className="divide-y border-y">
             {book.chapters.map((c) => {
               const current = c.chapter_no === position?.chapterNo

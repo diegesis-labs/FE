@@ -41,7 +41,7 @@ export function ReaderBottomBar({ reader }: { reader: Reader }) {
       ? [
           showTitle ? chapterTitle : undefined,
           `${layout.pageCount}쪽 중 ${label}쪽`,
-          atBookEnd ? '마지막 페이지입니다' : undefined,
+          atBookEnd ? '마지막 쪽입니다' : undefined,
         ]
           .filter(Boolean)
           .join(', ')
@@ -53,13 +53,13 @@ export function ReaderBottomBar({ reader }: { reader: Reader }) {
       <Button
         variant="ghost"
         size="icon"
-        aria-label="이전 페이지"
+        aria-label="이전 쪽"
         aria-disabled={!canPrev}
         onClick={() => {
           if (canPrev) turn(-1)
         }}
       >
-        <ChevronLeft className="size-5" strokeWidth={1.5} aria-hidden />
+        <ChevronLeft strokeWidth={1.5} aria-hidden />
       </Button>
       <div className="flex min-w-0 flex-col items-center text-center">
         <p aria-live="polite" className="font-typewriter text-xs text-muted-foreground">
@@ -72,7 +72,7 @@ export function ReaderBottomBar({ reader }: { reader: Reader }) {
         </p>
         {atBookEnd && (
           <p className="text-xs">
-            마지막 페이지입니다 ·{' '}
+            마지막 쪽입니다 ·{' '}
             <Link to="/" className="underline underline-offset-2">
               책 목록으로
             </Link>
@@ -82,13 +82,13 @@ export function ReaderBottomBar({ reader }: { reader: Reader }) {
       <Button
         variant="ghost"
         size="icon"
-        aria-label="다음 페이지"
+        aria-label="다음 쪽"
         aria-disabled={!canNext}
         onClick={() => {
           if (canNext) turn(1)
         }}
       >
-        <ChevronRight className="size-5" strokeWidth={1.5} aria-hidden />
+        <ChevronRight strokeWidth={1.5} aria-hidden />
       </Button>
     </footer>
   )

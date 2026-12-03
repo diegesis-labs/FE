@@ -38,7 +38,13 @@ function BookList() {
   }
 
   if (books.isError) {
-    return <ErrorState error={books.error} onRetry={() => void books.refetch()} />
+    return (
+      <ErrorState
+        error={books.error}
+        titles={{ notFound: '책 목록을 찾을 수 없습니다', failed: '책 목록을 불러오지 못했습니다' }}
+        onRetry={() => void books.refetch()}
+      />
+    )
   }
 
   if (books.data.length === 0) {

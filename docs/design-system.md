@@ -268,6 +268,12 @@ MVP에 포함한다. #4의 **Piano Bench 초록**을 바탕으로 쓴다. 밤의
 
 모바일에서는 `display`, `h1`을 한 단계씩 줄인다 (`text-3xl md:text-4xl`).
 
+### 3.3 줄바꿈
+
+- `body`에 `break-keep wrap-break-word`(`word-break: keep-all; overflow-wrap: break-word`)를 둔다. 한글은 어절 단위로 줄을 바꾸고, 한 줄보다 긴 낱말·URL만 쪼갠다. 컴포넌트에서 `break-keep`을 다시 주지 않는다.
+- ID·파일 이름처럼 띄어쓰기 없는 값이 좁은 칸(표, 목록)을 밀어내면 그 요소에만 `wrap-anywhere`를 준다 (관리자 화면).
+- 한 줄로 자를 곳은 `truncate`를 쓴다.
+
 ```tsx
 <h1 className="font-display text-3xl leading-tight">페이지 제목</h1>
 <h2 className="font-display text-2xl leading-snug">섹션 제목</h2>
@@ -291,8 +297,8 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
 
 - 모서리 없음, 높이 44px, 좌우 여백 24px, 글자 14px Medium.
 - 주요 버튼은 **최소 너비 200px**으로 넉넉하게. 모바일에서는 가로 전체(`w-full`).
-- 아이콘만 있는 버튼은 40×40px.
-- 비활성: 포커스가 남아야 하는 버튼(끝 쪽의 `다음 페이지`, 요청 중인 버튼)은 `disabled` 대신 `aria-disabled`를 쓴다. `disabled`면 누르던 버튼이 포커스를 잃는다. 누를 때 동작은 부르는 쪽에서 막는다. 모양은 `ghost`에서 글자·아이콘만 `foreground` 50%로 흐리게 한다. `opacity`는 포커스 링까지 흐리게 하므로 쓰지 않는다 (Phase 20).
+- 아이콘만 있는 버튼은 40×40px, 아이콘은 20px (`size="icon"`이 맞춘다. 아이콘에 `size-*`를 따로 주지 않는다). 링크·닫기처럼 다른 요소여도 아이콘 버튼 모양이면 `Button`(`ghost`, `icon`)에 `asChild`로 감싼다. 넓은 화면에서 글자가 보이면 `md:w-auto md:px-3`.
+- 비활성: 포커스가 남아야 하는 버튼(끝 쪽의 `다음 쪽`, 요청 중인 버튼)은 `disabled` 대신 `aria-disabled`를 쓴다. `disabled`면 누르던 버튼이 포커스를 잃는다. 누를 때 동작은 부르는 쪽에서 막는다. 모양은 `ghost`에서 글자·아이콘만 `foreground` 50%로 흐리게 한다. `opacity`는 포커스 링까지 흐리게 하므로 쓰지 않는다 (Phase 20).
 - 전환: `background-color`와 `color`를 0.25초 `ease-out`.
 
 ### 4.2 입력창
@@ -318,6 +324,10 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
 - 안내/성공: `bg-accent` + `text-foreground`.
 - 오류: `text-destructive` 글자, 필요하면 `bg-destructive` + `text-destructive-foreground`.
 - 토스트는 `bg-primary` + `text-primary-foreground`(라이트에선 차콜, 다크에선 크림), 화면 아래에 띄운다.
+- 불러오기 실패(`ErrorState`):
+  - 제목은 **무엇이** 실패했는지 말한다. 화면이 `titles`로 완성 문장을 준다: `{ notFound: '책을 찾을 수 없습니다', failed: '책을 불러오지 못했습니다' }`. 조사를 붙이는 조각(`${대상}을(를)`)을 잇지 않는다.
+  - 설명은 **다음에 할 일**을 고정 문구로 쓴다. 404 `주소가 바뀌었거나 없어졌을 수 있습니다.`, 다시 시도할 수 있는 실패 `잠시 뒤 다시 시도해 주세요.` BE·클라이언트 `message`(`요청한 대상을 찾을 수 없습니다.`, `API 요청 실패 (500)`)는 무엇인지 말하지 않거나 개발용이라 보여 주지 않는다.
+  - 401·403은 로그인·권한 문구를 쓴다 (`shared/api/describe-error.ts`).
 
 ### 4.6 포커스 표시
 
@@ -327,6 +337,21 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
 - 바깥 outline이 잘리는 곳(스크롤 목록, `overflow-hidden` 안)에서는 `focus-visible:-outline-offset-2`로 요소 안쪽에 그린다. 이때 링은 요소 면과 맞닿으므로 그 면 위 대비를 본다. `background`, `accent`는 1.7 표에서 3:1을 넘는다.
 - 대비 값은 1.7 "포커스 링" 표.
 - 화면(경로)을 옮기면 새 화면의 `h1`에 포커스를 옮긴다(`tabindex="-1"`). 키보드로 옮겼을 때만 링이 보인다 (Phase 20, `app/router/focus-on-navigate.ts`).
+
+### 4.7 문구
+
+- 말투는 합니다체. 해요체를 섞지 않는다.
+- 같은 대상은 같은 이름으로 부른다.
+
+| 대상                  | 쓰는 말                                                              | 쓰지 않는 말                  |
+| --------------------- | -------------------------------------------------------------------- | ----------------------------- |
+| 책의 한 면            | 쪽 (`이전 쪽`, `12쪽 중 3쪽`)                                        | 페이지                        |
+| 책의 큰 나눔          | 독자 화면은 장, 관리자 화면은 챕터 (BE 계약 필드·검증 메시지와 같게) | 한 화면 묶음 안에서 섞어 쓰기 |
+| 웹 화면               | 페이지 (`페이지를 찾을 수 없습니다`, `이 페이지를 벗어나지 마세요`)  | 화면                          |
+| 책 목록 화면으로 가기 | 책 목록으로                                                          | 홈으로                        |
+
+- 접근 가능한 이름(`aria-label`)도 완성된 문장으로 쓴다. 상태마다 달라지면 상태마다 문장을 둔다 (테마 버튼: `테마 바꾸기, 지금은 다크 모드입니다`).
+- 코드 주석과 개발자용 오류는 이 표를 따르지 않아도 된다.
 
 ## 5. 모션
 
@@ -338,7 +363,9 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
 | 나타남 (페이드인)                 | 400ms | `ease`        |
 
 - 튕기는(bounce) 효과, 큰 회전, 반복 애니메이션은 쓰지 않는다.
-- `prefers-reduced-motion`이 켜져 있으면 이동과 확대를 끈다 (Tailwind `motion-safe:` 접두사 사용).
+- `prefers-reduced-motion`이 켜져 있으면 이동과 확대를 끈다 (Tailwind `motion-safe:` 접두사 사용). 나타나고 사라지는 것(시트)은 멈춰 있지 않게 흐려짐(`motion-reduce:fade-in-0`·`fade-out-0`)으로 바꾼다.
+- 테마를 바꾸는 순간에는 전환을 모두 끈다. 요소마다 색 전환이 따로 돌면 두 테마가 섞여 보인다 (`shared/lib/theme/ThemeProvider.tsx`).
+- 끌기로 움직이는 것은 미끄러지는 도중에 잡아도 지금 보이는 자리에서 이어서 끈다.
 
 ## 6. 로고와 이미지
 
@@ -379,3 +406,4 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
   - 타자기 포인트 서체(`font-typewriter`)를 추가한다.
   - 오류 색을 `#CA432F` → `#B33A27`로 바꾼다 (크림 2·3단계 바탕에서 대비 부족).
 - 2026-11-28: [Phase 20](phases/20-a11y-color.md). 버튼·입력창 테두리 토큰 `control-border`(라이트 `sand-600`, 다크 `pine-300`)를 둔다. 포커스를 남겨야 하는 비활성 버튼은 `aria-disabled`로, 화면을 옮기면 `h1`에 포커스.
+- 2026-12-03: [Phase 21](phases/21-copy-type-motion.md). 줄바꿈은 `body` 한 곳(3.3), 아이콘 버튼의 아이콘 20px(4.1), 에러 제목은 화면이 정하고 설명은 고정 문구(4.5), 용어 표(4.7). 관리자 화면은 `챕터`를 쓴다. 줄인 모션에서 시트는 흐려짐, 테마를 바꾸는 순간 전환 끔(5장).

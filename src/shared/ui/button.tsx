@@ -4,7 +4,7 @@ import { cn } from 'cn'
 import { Slot } from 'radix-ui'
 
 // 디자인 시스템 4.1 버튼: 각진 모서리, 그림자 없음, 색만 0.25초 전환. 포커스 표시는 전역 :focus-visible(4.6)을 쓴다.
-// 포커스를 남겨야 하는 비활성(끝 쪽의 다음 페이지 등)은 `aria-disabled`로 쓰고, 누를 때 동작은 부르는 쪽에서 막는다 (Phase 20).
+// 포커스를 남겨야 하는 비활성(끝 쪽의 다음 쪽 버튼 등)은 `aria-disabled`로 쓰고, 누를 때 동작은 부르는 쪽에서 막는다 (Phase 20).
 const buttonVariants = cva(
   "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-none text-sm font-medium whitespace-nowrap no-underline transition-colors duration-250 ease-out disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
@@ -27,7 +27,8 @@ const buttonVariants = cva(
         xs: "h-7 gap-1 px-2.5 text-xs [&_svg:not([class*='size-'])]:size-3",
         sm: 'h-9 gap-1.5 px-4 text-xs',
         lg: 'h-12 px-8',
-        icon: 'size-10',
+        // 아이콘만 있는 버튼의 아이콘은 20px (디자인 시스템 4.1)
+        icon: "size-10 [&_svg:not([class*='size-'])]:size-5",
         'icon-xs': "size-7 [&_svg:not([class*='size-'])]:size-3",
         'icon-sm': 'size-8',
         'icon-lg': 'size-12',

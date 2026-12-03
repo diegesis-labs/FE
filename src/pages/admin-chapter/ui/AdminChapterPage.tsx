@@ -37,7 +37,7 @@ function ChapterScreen() {
 
   const bookTitle = book.data?.title ?? bookId
   const versionLabel = `버전 ${params.versionNo ?? ''}`
-  const heading = chapter.data?.title ?? `${params.chapterNo ?? ''}장`
+  const heading = chapter.data?.title ?? `챕터 ${params.chapterNo ?? ''}`
   useDocumentTitle(`${bookTitle} ${versionLabel} ${heading} · 관리자`)
 
   const chapters = version.data?.chapters ?? []
@@ -64,6 +64,7 @@ function ChapterScreen() {
       ) : chapter.isError ? (
         <ErrorState
           error={chapter.error}
+          titles={{ notFound: '이 챕터를 찾을 수 없습니다', failed: '챕터를 불러오지 못했습니다' }}
           onRetry={() => void chapter.refetch()}
           action={
             <Button asChild variant="link">

@@ -20,7 +20,11 @@ export function AdminLayout() {
       {me.data ? (
         <AdminOnly />
       ) : me.isError ? (
-        <ErrorState error={me.error} onRetry={() => void me.refetch()} />
+        <ErrorState
+          error={me.error}
+          titles={{ failed: '내 정보를 불러오지 못했습니다' }}
+          onRetry={() => void me.refetch()}
+        />
       ) : (
         <p aria-busy="true">내 정보를 불러오는 중입니다.</p>
       )}

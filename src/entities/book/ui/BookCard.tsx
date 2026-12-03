@@ -19,7 +19,7 @@ export function BookCard({ book, to }: BookCardProps) {
         aria-hidden
         className="flex aspect-[3/4] flex-col justify-between bg-muted p-4 transition-colors duration-300 ease-out group-hover:bg-accent md:p-5"
       >
-        <p className="font-display text-lg leading-snug break-keep md:text-xl">{book.title}</p>
+        <p className="font-display text-lg leading-snug md:text-xl">{book.title}</p>
         {book.author && (
           <p className="font-typewriter text-xs text-muted-foreground">{book.author}</p>
         )}

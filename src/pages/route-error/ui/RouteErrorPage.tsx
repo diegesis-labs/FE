@@ -6,12 +6,12 @@ import { Button } from '@/shared/ui/button'
  * 상태 코드와 예외 메시지는 보여 주지 않는다. 개발 모드에서는 React Router가 콘솔에 남긴다.
  */
 export function RouteErrorPage() {
-  useDocumentTitle('화면을 표시하지 못했습니다')
+  useDocumentTitle('페이지를 표시하지 못했습니다')
   return (
     <main className="mx-auto flex min-h-svh w-full max-w-165 flex-col justify-center gap-6 px-4 py-15">
       <div className="space-y-2">
         <h1 className="font-display text-2xl leading-tight md:text-3xl">
-          화면을 표시하지 못했습니다
+          페이지를 표시하지 못했습니다
         </h1>
         <p className="text-muted-foreground">페이지를 새로고침하거나 책 목록으로 돌아가 주세요.</p>
       </div>

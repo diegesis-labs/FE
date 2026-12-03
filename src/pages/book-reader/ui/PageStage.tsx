@@ -51,6 +51,7 @@ export function PageStage({ reader }: { reader: Reader }) {
     canPrev,
     canNext,
     onTurn: turn,
+    onSlideEnd,
   })
 
   const onTransitionEnd = (event: TransitionEvent<HTMLDivElement>) => {
@@ -66,8 +67,8 @@ export function PageStage({ reader }: { reader: Reader }) {
     <div
       ref={stageRef}
       {...swipe}
-      // 가로 끌기는 리더가 받고, 확대는 브라우저에 남긴다.
-      className="relative min-h-0 flex-1 touch-pan-y touch-pinch-zoom overflow-hidden select-none"
+      // 가로 끌기는 리더가 받고, 확대는 브라우저에 남긴다. 글 선택은 끄는 동안에만 막는다 (use-swipe).
+      className="relative min-h-0 flex-1 touch-pan-y touch-pinch-zoom overflow-hidden data-[dragging=true]:select-none"
       data-chapter={position?.chapterNo}
       data-first-sentence={range?.first}
       data-last-sentence={range?.last}
@@ -78,6 +79,10 @@ export function PageStage({ reader }: { reader: Reader }) {
           <div className="mx-auto max-w-165">
             <ErrorState
               error={chapter.error}
+              titles={{
+                notFound: '이 장을 찾을 수 없습니다',
+                failed: '이 장을 불러오지 못했습니다',
+              }}
               onRetry={() => void chapter.refetch()}
               action={
                 <Button asChild variant="link">

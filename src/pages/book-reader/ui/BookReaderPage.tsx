@@ -38,6 +38,7 @@ export function BookReaderPage() {
           <div className="mx-auto max-w-165">
             <ErrorState
               error={book.error}
+              titles={{ notFound: '책을 찾을 수 없습니다', failed: '책을 불러오지 못했습니다' }}
               onRetry={() => void book.refetch()}
               action={
                 <Button asChild variant="link">

@@ -59,16 +59,16 @@
 
 ### FSD 배치
 
-| 레이어   | 슬라이스              | 세그먼트            | 만들거나 바꿀 것                                                                                           |
-| -------- | --------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------- |
-| entities | `track`               | model, api          | 새 슬라이스. 관리자 조회 타입(`AdminTrackSummary`, `AdminTrackDetail`, `AdminTrackVersionDetail` 등)과 쿼리 |
-| pages    | `admin`               | model, api, ui      | 응답 합 타입, `UploadSuccess`를 책·음악으로 나누기, 업로드 뒤 곡 조회 무효화, "적재된 음악" 링크           |
-| pages    | `admin-tracks`        | model, ui           | 새 슬라이스. 목록, 찾기 폼, 순서, 페이지 이동. 주소의 쿼리를 읽고 쓰는 순수 함수                           |
-| pages    | `admin-track`         | ui                  | 새 슬라이스. 곡 정보, 플레이어, 버전 목록                                                                  |
-| pages    | `admin-track-version` | model, ui           | 새 슬라이스. 구간 목록과 구간 듣기. 구간 끝에서 멈출지 판정하는 순수 함수                                  |
-| shared   | -                     | config, lib         | `adminRoutes`에 곡 경로 셋, `formatDuration`(ms → `3:04`)                                                  |
-| app      | -                     | router, mocks       | `/admin/tracks` 아래 세 라우트, 목                                                                         |
-| (배포)   | -                     | `deploy/nginx`      | CSP `media-src`                                                                                            |
+| 레이어   | 슬라이스              | 세그먼트       | 만들거나 바꿀 것                                                                                            |
+| -------- | --------------------- | -------------- | ----------------------------------------------------------------------------------------------------------- |
+| entities | `track`               | model, api     | 새 슬라이스. 관리자 조회 타입(`AdminTrackSummary`, `AdminTrackDetail`, `AdminTrackVersionDetail` 등)과 쿼리 |
+| pages    | `admin`               | model, api, ui | 응답 합 타입, `UploadSuccess`를 책·음악으로 나누기, 업로드 뒤 곡 조회 무효화, "적재된 음악" 링크            |
+| pages    | `admin-tracks`        | model, ui      | 새 슬라이스. 목록, 찾기 폼, 순서, 페이지 이동. 주소의 쿼리를 읽고 쓰는 순수 함수                            |
+| pages    | `admin-track`         | ui             | 새 슬라이스. 곡 정보, 플레이어, 버전 목록                                                                   |
+| pages    | `admin-track-version` | model, ui      | 새 슬라이스. 구간 목록과 구간 듣기. 구간 끝에서 멈출지 판정하는 순수 함수                                   |
+| shared   | -                     | config, lib    | `adminRoutes`에 곡 경로 셋, `formatDuration`(ms → `3:04`)                                                   |
+| app      | -                     | router, mocks  | `/admin/tracks` 아래 세 라우트, 목                                                                          |
+| (배포)   | -                     | `deploy/nginx` | CSP `media-src`                                                                                             |
 
 - 곡 조회 타입과 쿼리는 세 페이지가 함께 쓰므로 `entities/track`에 둔다. 쿼리 키는 `['admin', 'tracks', ...]`로 시작한다. 목록 키에는 `{ q, sort, page }`를 넣는다. 나중에 리더의 후보 곡 타입도 이 슬라이스에 둔다.
 - 곡 상세의 `audio_url`은 요청마다 새로 발급되고 1시간 뒤 만료된다. 곡 상세 쿼리는 `staleTime`을 짧게(기본값) 두고, 재생 실패(`<audio>`의 `error` 이벤트)에서 다시 받는다.
@@ -92,11 +92,11 @@ type MusicBundleResult = {
 
 **조회 (4.12절)**
 
-| 경로                                             | 쓰는 화면                  |
-| ------------------------------------------------ | -------------------------- |
-| `GET /api/admin/tracks?limit&offset&sort&q`      | `/admin/tracks`            |
-| `GET /api/admin/tracks/{track_id}`               | 곡 화면, 버전 화면(음원)   |
-| `GET /api/admin/tracks/{track_id}/versions/{n}`  | 버전 화면                  |
+| 경로                                            | 쓰는 화면                |
+| ----------------------------------------------- | ------------------------ |
+| `GET /api/admin/tracks?limit&offset&sort&q`     | `/admin/tracks`          |
+| `GET /api/admin/tracks/{track_id}`              | 곡 화면, 버전 화면(음원) |
+| `GET /api/admin/tracks/{track_id}/versions/{n}` | 버전 화면                |
 
 - 목록: `limit`은 50 고정, `offset = (page - 1) * 50`. `q`는 앞뒤 공백을 떼고 비었으면 보내지 않는다. 100자를 넘으면 보내기 전에 폼에서 막는다(입력 `maxLength=100`).
 - 에러: 401·403은 기존 관문 처리, 404는 "곡(버전)을 찾을 수 없습니다", 400은 주소의 쿼리가 잘못된 것이므로 기본값으로 되돌리는 링크를 보인다. 주소의 `page`, `sort`가 형식에 맞지 않으면 BE에 보내기 전에 기본값으로 읽는다.
@@ -104,12 +104,12 @@ type MusicBundleResult = {
 
 ### 화면과 상태
 
-| 화면       | 로딩                    | 빈 상태                                                   | 에러                             |
-| ---------- | ----------------------- | --------------------------------------------------------- | -------------------------------- |
-| 곡 목록    | `role="status"` 문구    | 적재된 곡 없음 / 찾은 곡 없음(찾는 말 지우기 링크)         | `ErrorState`와 다시 시도         |
-| 곡         | 같은 방식               | 해당 없음                                                 | 404 문구, `ErrorState`           |
-| 버전       | 같은 방식               | 구간이 없는 버전: "이 버전에는 구간이 없어 검색에 나오지 않습니다" | 404 문구, `ErrorState`           |
-| 업로드 성공 | 해당 없음               | `new_track_count`가 0이면 "모두 기존 곡의 새 버전입니다"   | 기존 실패 안내 그대로            |
+| 화면        | 로딩                 | 빈 상태                                                            | 에러                     |
+| ----------- | -------------------- | ------------------------------------------------------------------ | ------------------------ |
+| 곡 목록     | `role="status"` 문구 | 적재된 곡 없음 / 찾은 곡 없음(찾는 말 지우기 링크)                 | `ErrorState`와 다시 시도 |
+| 곡          | 같은 방식            | 해당 없음                                                          | 404 문구, `ErrorState`   |
+| 버전        | 같은 방식            | 구간이 없는 버전: "이 버전에는 구간이 없어 검색에 나오지 않습니다" | 404 문구, `ErrorState`   |
+| 업로드 성공 | 해당 없음            | `new_track_count`가 0이면 "모두 기존 곡의 새 버전입니다"           | 기존 실패 안내 그대로    |
 
 - 검색 제외 곡(`is_excluded`)과 구간이 0인 곡은 목록과 곡 화면에 "검색 제외", "구간 없음"으로 표시한다. 색만으로 구분하지 않고 글자로 적는다.
 - 페이지 위치 표시(breadcrumb)는 기존 `PageTrail`로 `관리자 › 적재된 음악 › 곡 › 버전 N`.
@@ -120,16 +120,16 @@ type MusicBundleResult = {
 
 ## 테스트 계획
 
-| 바꿀 동작                                                                                     | 테스트 파일                                                    | RED에서 실패할 이유               |
-| --------------------------------------------------------------------------------------------- | -------------------------------------------------------------- | --------------------------------- |
-| 목록 쿼리가 `limit=50`, `offset`, `sort`, 공백 뗀 `q`를 붙여 부르고, 빈 `q`·기본 `sort`는 빼다 | `entities/track/api/admin-track-queries.test.ts`               | 모듈이 없다                       |
-| 곡·버전 쿼리가 곡 ID를 인코딩해 부르고, 쿼리 키가 `['admin', 'tracks', ...]`이다                | 같은 파일                                                      | 모듈이 없다                       |
-| 주소의 쿼리 → `{ q, sort, page }`: 기본값, 잘못된 `sort`·`page`(0, 음수, 소수, 글자)는 기본값  | `pages/admin-tracks/model/track-list-params.test.ts`           | 함수가 없다                       |
-| `{ q, sort, page }` → 주소의 쿼리: 기본값은 빼고, `q`가 바뀌면 `page`를 1로                     | 같은 파일                                                      | 함수가 없다                       |
-| 구간 듣기 판정: 끝(`end_ms`)에 닿거나 지나면 멈춤, 구간 밖으로 seek하면 듣기 끝                 | `pages/admin-track-version/model/segment-playback.test.ts`     | 함수가 없다                       |
-| `formatDuration`: 0 → `0:00`, 184000 → `3:04`, 3600000 이상 → `1:00:00`                       | `shared/lib/format/format-duration.test.ts`                    | 함수가 없다                       |
-| 업로드 결과 요약: 음악이면 앞 20곡과 남은 수, 새 곡 수 문구                                      | `pages/admin/model/upload-summary.test.ts`                     | 함수가 없다                       |
-| 업로드에 성공하면 관리자 곡 조회(`['admin', 'tracks']`)도 다시 받는다. 책 쪽 무효화는 그대로 | `pages/admin/api/use-upload-bundle.test.ts`                     | 곡 조회를 무효화하지 않는다       |
+| 바꿀 동작                                                                                      | 테스트 파일                                                | RED에서 실패할 이유         |
+| ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | --------------------------- |
+| 목록 쿼리가 `limit=50`, `offset`, `sort`, 공백 뗀 `q`를 붙여 부르고, 빈 `q`·기본 `sort`는 빼다 | `entities/track/api/admin-track-queries.test.ts`           | 모듈이 없다                 |
+| 곡·버전 쿼리가 곡 ID를 인코딩해 부르고, 쿼리 키가 `['admin', 'tracks', ...]`이다               | 같은 파일                                                  | 모듈이 없다                 |
+| 주소의 쿼리 → `{ q, sort, page }`: 기본값, 잘못된 `sort`·`page`(0, 음수, 소수, 글자)는 기본값  | `pages/admin-tracks/model/track-list-params.test.ts`       | 함수가 없다                 |
+| `{ q, sort, page }` → 주소의 쿼리: 기본값은 빼고, `q`가 바뀌면 `page`를 1로                    | 같은 파일                                                  | 함수가 없다                 |
+| 구간 듣기 판정: 끝(`end_ms`)에 닿거나 지나면 멈춤, 구간 밖으로 seek하면 듣기 끝                | `pages/admin-track-version/model/segment-playback.test.ts` | 함수가 없다                 |
+| `formatDuration`: 0 → `0:00`, 184000 → `3:04`, 3600000 이상 → `1:00:00`                        | `shared/lib/format/format-duration.test.ts`                | 함수가 없다                 |
+| 업로드 결과 요약: 음악이면 앞 20곡과 남은 수, 새 곡 수 문구                                    | `pages/admin/model/upload-summary.test.ts`                 | 함수가 없다                 |
+| 업로드에 성공하면 관리자 곡 조회(`['admin', 'tracks']`)도 다시 받는다. 책 쪽 무효화는 그대로   | `pages/admin/api/use-upload-bundle.test.ts`                | 곡 조회를 무효화하지 않는다 |
 
 - `.tsx`와 `types.ts`, `app/mocks`, `shared/config`는 TDD 대상이 아니다. 화면은 목으로 브라우저에서 확인하고 리뷰 문서에 남긴다.
 

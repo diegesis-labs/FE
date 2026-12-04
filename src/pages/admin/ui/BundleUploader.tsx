@@ -4,8 +4,19 @@ import { Button } from '@/shared/ui/button'
 
 import { useUploadBundle } from '../api/use-upload-bundle'
 import { checkBundleFile } from '../model/bundle-file'
+import type { BundleUploadResponse } from '../model/types'
 import { UploadFailureNotice } from './UploadFailureNotice'
 import { UploadSuccess } from './UploadSuccess'
+
+/** 적재가 끝났을 때 낭독기가 읽을 한 줄 */
+function successStatus(result: BundleUploadResponse) {
+  if (result.bundle_type === 'music') {
+    return `곡 ${result.music.track_count}개를 적재했습니다. 선곡에 바로 쓰입니다.`
+  }
+  const added =
+    result.book.version_no === 1 ? '새 책으로 추가했습니다.' : '기존 책의 새 버전으로 적재했습니다.'
+  return `${added} 독자에게 바로 보입니다.`
+}
 
 export function BundleUploader() {
   const id = useId()
@@ -34,25 +45,26 @@ export function BundleUploader() {
   const status = isUploading
     ? '검증하고 저장하는 중입니다. 끝날 때까지 이 페이지를 벗어나지 마세요.'
     : latest?.data
-      ? `${latest.data.book.version_no === 1 ? '새 책으로 추가했습니다.' : '기존 책의 새 버전으로 적재했습니다.'} 독자에게 바로 보입니다.`
+      ? successStatus(latest.data)
       : ''
 
   return (
     <section aria-labelledby={`${id}-title`} className="space-y-6">
       <div className="space-y-2">
         <h2 id={`${id}-title`} className="font-display text-xl">
-          책 묶음 올리기
+          묶음 올리기
         </h2>
         <p id={`${id}-help`} className="text-muted-foreground">
-          올리면 독자에게 바로 보입니다. 이미 있는 책은 새 버전이 됩니다. 30MB 이하의 zip 파일만
-          올릴 수 있습니다.
+          책 묶음과 음악 묶음을 올릴 수 있습니다. 올리면 바로 쓰이고, 이미 있는 책이나 곡은 새
+          버전이 됩니다. 음악 묶음은 음원 파일을 저장소에 먼저 올린 뒤에 올려 주세요. 30MB 이하의
+          zip 파일만 올릴 수 있습니다.
         </p>
       </div>
 
       <form onSubmit={submit} noValidate className="space-y-4">
         <div className="space-y-2">
           <label htmlFor={`${id}-file`} className="block text-xs">
-            책 묶음 파일
+            묶음 파일
           </label>
           <input
             ref={inputRef}

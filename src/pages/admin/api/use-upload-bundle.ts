@@ -6,13 +6,14 @@ import {
 } from '@tanstack/react-query'
 
 import { adminBookKeys, bookKeys } from '@/entities/book'
+import { adminTrackKeys } from '@/entities/track'
 import { apiClient } from '@/shared/api'
 
 import type { BundleUploadResponse } from '../model/types'
 
 const uploadKey = ['admin', 'upload-bundle'] as const
 
-/** 책 묶음을 올린다 (BE docs/API.md 4.9절). BE는 검증과 저장을 모두 마친 뒤에 응답한다. */
+/** 책 묶음이나 음악 묶음을 올린다 (BE docs/API.md 4.9절). BE는 검증과 저장을 모두 마친 뒤에 응답한다. */
 export function useUploadBundle() {
   const queryClient = useQueryClient()
   // 화면을 나갔다가 돌아와도 진행 상태와 마지막 결과가 보이게, 이 화면의 mutation이 아니라 앱 전체의 캐시에서 읽는다.
@@ -38,6 +39,8 @@ export function useUploadBundle() {
       void queryClient.invalidateQueries({ queryKey: bookKeys.all })
       // 관리자의 책 목록과 버전 목록에도 새 버전이 보여야 한다. 저장된 버전의 내용은 바뀌지 않지만 함께 다시 받는다.
       void queryClient.invalidateQueries({ queryKey: adminBookKeys.all })
+      // 음악 묶음이면 곡 목록과 곡의 버전 목록이 바뀐다. 묶음의 종류와 관계없이 함께 다시 받는다.
+      void queryClient.invalidateQueries({ queryKey: adminTrackKeys.all })
     },
   })
 

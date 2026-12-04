@@ -108,7 +108,6 @@ function TrackContent({
           음원
         </h2>
         <TrackAudio
-          key={track.audio_url}
           src={track.audio_url}
           label={`${track.title} 음원`}
           onReload={onReload}

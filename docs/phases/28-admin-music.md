@@ -1,13 +1,13 @@
 # Phase 28: 음악 묶음 적재 결과와 관리자의 적재된 음악 보기
 
-- 상태: 승인됨
+- 상태: 완료
 - 선행 phase: [27 TDD 체제](27-tdd.md) (PR [#63](https://github.com/diegesis-labs/FE/pull/63) 머지 뒤 `origin/main`에서 시작)
 - 관련 이슈: [#64](https://github.com/diegesis-labs/FE/issues/64)
 - 짝 BE Epic: Epic 5 음악 (계약 PR [diegesis-labs/BE#25](https://github.com/diegesis-labs/BE/pull/25), `a081d03`으로 머지됨)
 - 브랜치: `feat/64-admin-music`
 - 계획 커밋: `b79d21a`
-- 구현 커밋: (구현 완료 후 커밋 해시)
-- 리뷰 문서: [28-admin-music-review.md](../reviews/28-admin-music-review.md) (리뷰 단계에서 작성)
+- 구현 커밋: `5da2f87`..`bf66d6b` (리뷰 반영 `ed3e9ab`..`0c6185b`, 실제 BE 확인은 BE Epic 5 구현 뒤 리뷰 문서의 후속 절)
+- 리뷰 문서: [28-admin-music-review.md](../reviews/28-admin-music-review.md)
 
 ## 목표
 
@@ -137,30 +137,30 @@ type MusicBundleResult = {
 
 - [x] 1. 이슈(#64)를 만들고 `origin/main`(phase 27 머지 뒤)에서 브랜치를 판다. 이 문서를 승인받아 커밋·푸시
 - [x] 2. RED: 위 테스트 일곱 묶음을 쓰고 실패를 확인해 커밋
-- [ ] 3. `entities/track` 타입과 쿼리, `formatDuration`, `adminRoutes` 곡 경로
-- [ ] 4. 적재 응답 합 타입과 음악 성공 화면, 목 `bundle-music`
-- [ ] 5. `/admin/tracks` 목록(찾기, 순서, 페이지)과 목
-- [ ] 6. 곡 화면, 버전 화면, 구간 듣기, 만료 뒤 다시 받기와 목의 WAV
-- [ ] 7. CSP `media-src`, `docs/architecture.md`
-- [ ] 8. `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`, `pnpm check:process` 통과 후 커밋·푸시
-- [ ] 9. 리뷰 계획 → 리뷰 → 결과
+- [x] 3. `entities/track` 타입과 쿼리, `formatDuration`, `adminRoutes` 곡 경로
+- [x] 4. 적재 응답 합 타입과 음악 성공 화면, 목 `bundle-music`
+- [x] 5. `/admin/tracks` 목록(찾기, 순서, 페이지)과 목
+- [x] 6. 곡 화면, 버전 화면, 구간 듣기, 만료 뒤 다시 받기와 목의 WAV
+- [x] 7. CSP `media-src`, `docs/architecture.md`
+- [x] 8. `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`, `pnpm check:process` 통과 후 커밋·푸시
+- [x] 9. 리뷰 계획 → 리뷰 → 결과
 
 ## 완료 기준
 
-- [ ] `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`가 통과한다.
-- [ ] 목 `bundle-music`으로 올리면 곡 수·새 곡 수·구간 수와 곡 목록이 보이고, 곡 링크가 그 곡의 그 버전 화면으로 간다. 책 묶음 성공 화면은 전과 같다.
-- [ ] `/admin/tracks`에서 찾기·순서·페이지를 바꾸면 주소가 바뀌고, 새로고침·뒤로 가기 뒤에도 같은 목록이 보인다.
-- [ ] 곡 화면에서 음원이 재생되고, 버전 화면에서 "듣기"를 누르면 그 구간의 시작부터 재생돼 끝에서 멈춘다.
-- [ ] 재생 실패 뒤 "음원 주소를 다시 받기"를 누르면 곡 정보를 다시 받아 재생할 수 있다.
-- [ ] 곡이 없을 때, 찾은 곡이 없을 때, 404, 500에서 각각 정해진 문구가 보인다.
-- [ ] 운영 CSP의 `media-src`가 `'self' https://*.r2.cloudflarestorage.com`이고, 다른 지시문은 그대로다.
-- [ ] 키보드만으로 찾기, 순서, 페이지 이동, 구간 듣기를 할 수 있고, 지금 듣는 구간이 글자와 `aria-pressed`로 드러난다.
-- [ ] 화면 색은 의미 토큰만 쓴다.
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`가 통과한다.
+- [x] 목 `bundle-music`으로 올리면 곡 수·새 곡 수·구간 수와 곡 목록이 보이고, 곡 링크가 그 곡의 그 버전 화면으로 간다. 책 묶음 성공 화면은 전과 같다.
+- [x] `/admin/tracks`에서 찾기·순서·페이지를 바꾸면 주소가 바뀌고, 새로고침·뒤로 가기 뒤에도 같은 목록이 보인다.
+- [x] 곡 화면에서 음원이 재생되고, 버전 화면에서 "듣기"를 누르면 그 구간의 시작부터 재생돼 끝에서 멈춘다.
+- [x] 재생 실패 뒤 "음원 주소를 다시 받기"를 누르면 곡 정보를 다시 받아 재생할 수 있다.
+- [x] 곡이 없을 때, 찾은 곡이 없을 때, 404, 500에서 각각 정해진 문구가 보인다.
+- [x] 운영 CSP의 `media-src`가 `'self' https://*.r2.cloudflarestorage.com`이고, 다른 지시문은 그대로다.
+- [x] 키보드만으로 찾기, 순서, 페이지 이동, 구간 듣기를 할 수 있고, 지금 듣는 구간이 글자와 `aria-pressed`로 드러난다.
+- [x] 화면 색은 의미 토큰만 쓴다.
 
 ## 위험과 열린 질문
 
 - 실제 R2 주소로 재생되는지(CSP, CORS)는 BE Epic 5 배포 전에는 확인할 수 없다. 배포 뒤 리뷰 문서의 후속 절에서 확인한다.
-- MSW가 만든 WAV가 `Range` 요청 없이도 브라우저에서 seek되는지 구현 때 확인한다. 안 되면 목에서만 쓰는 짧은 음원 파일을 `public/`에 두는 것으로 바꾸고 이 문서를 고친다.
+- MSW가 만든 WAV가 `Range` 요청 없이도 브라우저에서 seek되는지 구현 때 확인한다. → 되지 않았다. 파일을 두는 대신 목이 `Range`에 206으로 응답하게 고쳤다 (리뷰 발견 사항 4).
 - 음악 묶음 하나의 곡이 수백 개일 수 있다. 성공 화면은 앞 20곡만 보이고 목록 화면으로 넘긴다.
 
 ## 변경 기록
@@ -169,3 +169,4 @@ type MusicBundleResult = {
 - 2026-12-04: 승인, 계획 커밋 기록. `formatDuration` 테스트는 기존 파일 이름(`format-date-time.test.ts`)에 맞춰 새 파일 `format-duration.test.ts`로 둔다
 - 2026-12-04: 계획 변경 - 쿼리의 기본 `staleTime`이 30초라 음악 묶음을 올린 직후 곡 목록이 옛 값으로 보인다. 업로드 성공 때 곡 조회도 무효화하도록 `use-upload-bundle.ts`를 범위에 넣고, 이 파일에 테스트가 없어 테스트를 새로 쓴다
 - 2026-12-04: 계획 변경 - CSP `media-src`에 `'self'`도 넣는다. `media-src`를 따로 두면 `default-src 'self'`가 미디어에 쓰이지 않아, CSP가 붙은 PR 미리보기에서 목 음원(`/mock-audio/`)이 막힌다. 지금도 `default-src`로 허용되는 출처라 허용 범위가 넓어지지 않는다
+- 2026-12-04: 리뷰 완료 (수정 후 통과). 실제 BE와 R2 음원 확인은 BE Epic 5 구현 뒤에 한다

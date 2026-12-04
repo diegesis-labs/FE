@@ -41,7 +41,7 @@
 
 **C. 배포 설정, 목, 문서**
 
-8. `deploy/nginx/snippets/csp.conf`의 `media-src`에 `https://*.r2.cloudflarestorage.com`을 더한다. `connect-src`는 음원을 `fetch`로 받지 않으므로 바꾸지 않는다.
+8. `deploy/nginx/snippets/csp.conf`에 `media-src 'self' https://*.r2.cloudflarestorage.com`을 더한다. `media-src`를 두면 미디어에 `default-src 'self'`가 쓰이지 않으므로, 데모 모드(`fe-pr`, CSP가 붙은 채 목으로 동작)의 목 음원을 위해 `'self'`를 함께 적는다. `connect-src`는 음원을 `fetch`로 받지 않으므로 바꾸지 않는다.
 9. 목: 음악 조회 세 경로, 음악 묶음 성공 시나리오(`bundle-music`), 곡이 없는 시나리오(`empty`). 목의 `audio_url`은 MSW가 만들어 주는 짧은 WAV다 (저장소에 음원 파일을 넣지 않는다).
 10. `docs/architecture.md`의 목 설명과 CSP 설명을 고친다.
 
@@ -153,7 +153,7 @@ type MusicBundleResult = {
 - [ ] 곡 화면에서 음원이 재생되고, 버전 화면에서 "듣기"를 누르면 그 구간의 시작부터 재생돼 끝에서 멈춘다.
 - [ ] 재생 실패 뒤 "음원 주소를 다시 받기"를 누르면 곡 정보를 다시 받아 재생할 수 있다.
 - [ ] 곡이 없을 때, 찾은 곡이 없을 때, 404, 500에서 각각 정해진 문구가 보인다.
-- [ ] 운영 CSP의 `media-src`에 `https://*.r2.cloudflarestorage.com`이 있고, 다른 지시문은 그대로다.
+- [ ] 운영 CSP의 `media-src`가 `'self' https://*.r2.cloudflarestorage.com`이고, 다른 지시문은 그대로다.
 - [ ] 키보드만으로 찾기, 순서, 페이지 이동, 구간 듣기를 할 수 있고, 지금 듣는 구간이 글자와 `aria-pressed`로 드러난다.
 - [ ] 화면 색은 의미 토큰만 쓴다.
 
@@ -168,3 +168,4 @@ type MusicBundleResult = {
 - 2026-12-04: 작성
 - 2026-12-04: 승인, 계획 커밋 기록. `formatDuration` 테스트는 기존 파일 이름(`format-date-time.test.ts`)에 맞춰 새 파일 `format-duration.test.ts`로 둔다
 - 2026-12-04: 계획 변경 - 쿼리의 기본 `staleTime`이 30초라 음악 묶음을 올린 직후 곡 목록이 옛 값으로 보인다. 업로드 성공 때 곡 조회도 무효화하도록 `use-upload-bundle.ts`를 범위에 넣고, 이 파일에 테스트가 없어 테스트를 새로 쓴다
+- 2026-12-04: 계획 변경 - CSP `media-src`에 `'self'`도 넣는다. `media-src`를 따로 두면 `default-src 'self'`가 미디어에 쓰이지 않아, CSP가 붙은 PR 미리보기에서 목 음원(`/mock-audio/`)이 막힌다. 지금도 `default-src`로 허용되는 출처라 허용 범위가 넓어지지 않는다

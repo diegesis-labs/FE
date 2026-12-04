@@ -48,7 +48,8 @@ src/
 ├── features/
 │   └── theme-toggle/         # 사용자 동작 "테마 바꾸기"
 ├── entities/
-│   └── book/                 # 책 타입, 쿼리(목록·정보·챕터), 책 카드
+│   ├── book/                 # 책 타입, 쿼리(목록·정보·챕터), 책 카드
+│   └── track/                # 곡 타입, 관리자 곡 조회 쿼리, 음원 플레이어
 └── shared/
     ├── api/                  # apiClient(fetch 래퍼), ApiError, describeError
     ├── lib/
@@ -95,10 +96,10 @@ export const bookDetailQuery = (bookId: string) =>
 BE가 구현되기 전에는 [MSW](https://mswjs.io)로 BE API 문서 형식 그대로 응답하는 목을 쓴다. 네트워크 단에서 가로채므로 화면 코드는 실제 BE와 똑같이 `apiClient`를 쓴다.
 
 - 켜기: `.env.local`에 `VITE_API_MOCK=true`를 넣고 `pnpm dev`. 빌드도 같은 값으로 정한다: `VITE_API_MOCK=true pnpm build`이면 배포 결과에서도 목이 켜지고(데모 모드, 5장), 값이 없으면 목 코드가 번들에 들어가지 않는다. 목 코드와 데이터는 따로 떨어진 파일(`browser-*.js`, gzip 약 184KB)로 들어가 목이 켜질 때만 받는다.
-- 위치: `src/app/mocks/` (`handlers.ts`, `books.ts`, `fixtures/books.json`, `enable-mocking.ts`). `books.ts`가 견본 본문으로 독자용과 관리자용 책 응답을 만든다. 목은 엔티티 타입을 쓰므로 모든 레이어를 import 할 수 있는 `app`에 둔다.
+- 위치: `src/app/mocks/` (`handlers.ts`, `books.ts`, `tracks.ts`, `fixtures/books.json`, `enable-mocking.ts`). `books.ts`가 견본 본문으로 독자용과 관리자용 책 응답을 만든다. `tracks.ts`는 관리자 음악 조회의 곡 120개(버전이 둘인 곡, 구간이 없는 곡, 검색 제외 곡 포함)를 만들고, 음원 주소 대신 `/mock-audio/<파일>`의 WAV를 요청마다 만든다. WAV는 구간마다 음 높이가 달라 구간 듣기가 맞게 멈추는지 귀로 확인할 수 있다 (Phase 28). 목은 엔티티 타입을 쓰므로 모든 레이어를 import 할 수 있는 `app`에 둔다.
 - 목 데이터: 저작권 보호 기간이 끝난 한국 단편 3편을 위키문헌에서 가져와 3장씩 나눴다. 출처는 `handlers.ts` 머리 주석에 있다.
 - 시나리오: 브라우저 콘솔에서 `localStorage.setItem('diegesis-mock', 'empty' | 'unauthorized' | 'not-allowed' | 'error' | 'chapter-error' | 'broken')` 후 새로고침. `unauthorized`는 모든 경로가 401, `not-allowed`는 403 `NOT_ALLOWED`, `error`는 500이다. `chapter-error`는 챕터 본문만 500이고, `broken`은 책 목록이 형식이 깨진 200을 받아 라우트 에러 화면이 나온다 (Phase 19). 되돌리기는 `localStorage.removeItem('diegesis-mock')`. 없는 책(`/books/nope`)은 404, 챕터 번호가 정수가 아니면 400이다.
-- 관리자 화면(`/admin`, Phase 22): `localStorage.setItem('diegesis-mock-role', 'admin')` 후 새로고침하면 관리자가 된다. 값이 없으면 `user`라서 공개된 데모에는 관리자 링크와 폼이 보이지 않는다. 업로드는 기본이 새 버전, 무시된 필드, 정규화한 벡터이고, 위 `diegesis-mock` 값으로 바꾼다: `bundle-new`(새 책), `bundle-invalid`(422 오류 목록), `bundle-too-large`(`code` 없는 413), `bundle-error`(500), `bundle-offline`(네트워크 에러). 목은 zip을 검증하거나 책 목록을 바꾸지 않는다.
+- 관리자 화면(`/admin`, Phase 22): `localStorage.setItem('diegesis-mock-role', 'admin')` 후 새로고침하면 관리자가 된다. 값이 없으면 `user`라서 공개된 데모에는 관리자 링크와 폼이 보이지 않는다. 업로드는 기본이 새 버전, 무시된 필드, 정규화한 벡터이고, 위 `diegesis-mock` 값으로 바꾼다: `bundle-new`(새 책), `bundle-music`(음악 묶음 23곡, Phase 28), `bundle-invalid`(422 오류 목록), `bundle-too-large`(`code` 없는 413), `bundle-error`(500), `bundle-offline`(네트워크 에러). 목은 zip을 검증하거나 책·곡 목록을 바꾸지 않는다. `empty`에서는 적재된 책과 곡이 모두 없다.
 - 적재된 책 보기(`/admin/books/...`, Phase 25): 책 응답의 `version_no`는 「봄·봄」이 2(버전 1도 있다), 나머지는 1이다. 장면은 견본 본문을 정해진 길이로 묶어 만들어 뜻이 없다. 첫 문장은 장면 밖이고, 챕터 경계를 넘는 장면, 라벨이 모두 있는 장면, `tags`만 있는 장면, `artist`가 `null`인 곡이 있다. 「봄·봄」 버전 1은 장면을 다르게 나눴다. 관리자가 아니면 403 `ADMIN_ONLY`, `empty`면 적재된 책이 없고, `chapter-error`면 관리자 챕터도 500이다.
 - 목 로그인 상태: `localStorage`의 `diegesis-mock-session`이 `out`이면 로그아웃한 상태다(값이 없으면 로그인한 상태). 헤더의 로그아웃이 `out`으로 바꾸고, 로그인 화면의 버튼(`/login/mock`)이 지운다. 실제 로그인 버튼은 화면 이동이라 MSW가 가로채지 못하므로, 목이 켜져 있을 때만 `/login/mock` 라우트가 생긴다.
 - `public/mockServiceWorker.js`는 `msw init`이 만드는 파일이라 고치지 않는다. MSW를 올리면 `pnpm exec msw init public`으로 다시 만든다. `pnpm build` 결과(`dist/`)에는 늘 복사되지만, 목을 끈 컨테이너 이미지에서는 `Dockerfile`이 지운다 (Phase 23).
@@ -217,7 +218,7 @@ GCP Cloud Run에 nginx 컨테이너로 올린다. 도메인은 사지 않고 Clo
   - 헤더: `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`.
   - CSP (`snippets/csp.conf`, [phase 23](phases/23-fe-security-hardening.md)): 화면(`location /`) 응답에만 붙인다. `/api/`와 `/assets/`에는 붙이지 않는다.
     - `index.html`의 인라인 스크립트를 고치면 `csp.conf`의 해시도 바꾼다. 둘이 다르면 `pnpm test:scripts`가 실패한다.
-    - 외부 주소를 새로 쓰면 CSP에도 더한다. 음악 phase에서는 음원(R2) 주소를 `media-src`에 넣고, `fetch`로 받으면 `connect-src`에도 넣는다. Spotify를 쓰면 연동 방식에 필요한 주소를 공식 문서에서 확인해 넣는다.
+    - 외부 주소를 새로 쓰면 CSP에도 더한다. 음원은 `media-src 'self' https://*.r2.cloudflarestorage.com`이다 ([phase 28](phases/28-admin-music.md)). 서명된 주소의 호스트가 Cloudflare 계정마다 정해져 있어서 와일드카드로 적고(BE API.md 4.7절), `'self'`는 데모 모드의 목 음원이다. 음원을 `fetch`로 받게 되면 `connect-src`에도 넣는다. Spotify를 쓰면 연동 방식에 필요한 주소를 공식 문서에서 확인해 넣는다.
     - 개발 서버(`pnpm dev`)에는 CSP가 없다. CSP에 걸리는지는 컨테이너로 확인한다.
   - 접근 로그에 쿼리 문자열을 남기지 않는다 (Google 로그인 결과의 `code`). 다만 Cloud Run 자체 요청 로그에는 남는다 ([phase 15](phases/15-gcp-deploy.md) 위험 7).
   - `/api/`: 환경 변수 `BE_ORIGIN`이 비어 있으면 404 `text/plain`. 있으면 그 출처로 넘긴다 (아래 "BE 연결").

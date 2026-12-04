@@ -118,10 +118,11 @@ function VersionContent({
 
   const onTimeUpdate = () => {
     const element = audioRef.current
-    if (!element || !active) return
-    if (segmentPlaybackAction(active, element.currentTime, 'timeupdate') === 'stop') {
-      element.pause()
-    }
+    // 구간 듣기를 시작하며 옮기는 동안에는 떠나는 위치의 timeupdate가 올 수 있다. 옮기기가 끝난 뒤에 판정한다.
+    if (!element || !active || element.seeking) return
+    const action = segmentPlaybackAction(active, element.currentTime, 'timeupdate')
+    if (action === 'stop') element.pause()
+    if (action === 'release') setActiveId(null)
   }
 
   const onSeeked = () => {
@@ -211,7 +212,6 @@ function VersionContent({
 
         {audio ? (
           <TrackAudio
-            key={audio.src}
             ref={audioRef}
             src={audio.src}
             label={audio.label}

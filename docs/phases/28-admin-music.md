@@ -5,7 +5,7 @@
 - 관련 이슈: [#64](https://github.com/diegesis-labs/FE/issues/64)
 - 짝 BE Epic: Epic 5 음악 (계약 PR [diegesis-labs/BE#25](https://github.com/diegesis-labs/BE/pull/25), `a081d03`으로 머지됨)
 - 브랜치: `feat/64-admin-music`
-- 계획 커밋: (승인 후 이 문서만 커밋·푸시한 해시)
+- 계획 커밋: `b79d21a`
 - 구현 커밋: (구현 완료 후 커밋 해시)
 - 리뷰 문서: [28-admin-music-review.md](../reviews/28-admin-music-review.md) (리뷰 단계에서 작성)
 
@@ -127,14 +127,14 @@ type MusicBundleResult = {
 | 주소의 쿼리 → `{ q, sort, page }`: 기본값, 잘못된 `sort`·`page`(0, 음수, 소수, 글자)는 기본값  | `pages/admin-tracks/model/track-list-params.test.ts`           | 함수가 없다                       |
 | `{ q, sort, page }` → 주소의 쿼리: 기본값은 빼고, `q`가 바뀌면 `page`를 1로                     | 같은 파일                                                      | 함수가 없다                       |
 | 구간 듣기 판정: 끝(`end_ms`)에 닿거나 지나면 멈춤, 구간 밖으로 seek하면 듣기 끝                 | `pages/admin-track-version/model/segment-playback.test.ts`     | 함수가 없다                       |
-| `formatDuration`: 0 → `0:00`, 184000 → `3:04`, 3600000 이상 → `1:00:00`                       | `shared/lib/format/format.test.ts`(기존 파일에 더함)           | 함수가 없다                       |
+| `formatDuration`: 0 → `0:00`, 184000 → `3:04`, 3600000 이상 → `1:00:00`                       | `shared/lib/format/format-duration.test.ts`                    | 함수가 없다                       |
 | 업로드 결과 요약: 음악이면 앞 20곡과 남은 수, 새 곡 수 문구                                      | `pages/admin/model/upload-summary.test.ts`                     | 함수가 없다                       |
 
 - `.tsx`와 `types.ts`, `app/mocks`, `shared/config`는 TDD 대상이 아니다. 화면은 목으로 브라우저에서 확인하고 리뷰 문서에 남긴다.
 
 ## 작업 단계
 
-- [ ] 1. 이슈(#64)를 만들고 `origin/main`(phase 27 머지 뒤)에서 브랜치를 판다. 이 문서를 승인받아 커밋·푸시
+- [x] 1. 이슈(#64)를 만들고 `origin/main`(phase 27 머지 뒤)에서 브랜치를 판다. 이 문서를 승인받아 커밋·푸시
 - [ ] 2. RED: 위 테스트 일곱 묶음을 쓰고 실패를 확인해 커밋
 - [ ] 3. `entities/track` 타입과 쿼리, `formatDuration`, `adminRoutes` 곡 경로
 - [ ] 4. 적재 응답 합 타입과 음악 성공 화면, 목 `bundle-music`
@@ -165,3 +165,4 @@ type MusicBundleResult = {
 ## 변경 기록
 
 - 2026-12-04: 작성
+- 2026-12-04: 승인, 계획 커밋 기록. `formatDuration` 테스트는 기존 파일 이름(`format-date-time.test.ts`)에 맞춰 새 파일 `format-duration.test.ts`로 둔다

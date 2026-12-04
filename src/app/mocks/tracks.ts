@@ -184,6 +184,7 @@ export function trackVersionDetail(
 }
 
 const SAMPLE_RATE = 8000
+const wavCache = new Map<string, ArrayBuffer>()
 const PITCHES = [262, 330, 392, 523, 440, 349]
 
 /**
@@ -193,6 +194,9 @@ const PITCHES = [262, 330, 392, 523, 440, 349]
 export function trackWav(file: string | readonly string[] | undefined): ArrayBuffer | undefined {
   const track = tracks.find((t) => t.file === file)
   if (!track) return undefined
+  // 브라우저는 한 음원을 Range로 여러 번 나눠 받으므로 한 번 만든 것을 다시 쓴다.
+  const cached = wavCache.get(track.file)
+  if (cached) return cached
   const ranges = current(track)?.segments ?? []
   const samples = Math.floor((track.duration_ms / 1000) * SAMPLE_RATE)
   const buffer = new ArrayBuffer(44 + samples)
@@ -218,5 +222,6 @@ export function trackWav(file: string | readonly string[] | undefined): ArrayBuf
     const pitch = index === -1 ? 0 : (PITCHES[index % PITCHES.length] ?? 0)
     view.setUint8(44 + i, 128 + Math.round(12 * Math.sin((2 * Math.PI * pitch * i) / SAMPLE_RATE)))
   }
+  wavCache.set(track.file, buffer)
   return buffer
 }

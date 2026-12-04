@@ -364,11 +364,37 @@ export const handlers = [
   }),
 
   // 서명된 음원 주소 대신 쓰는 목의 음원. 저장소에 음원 파일을 두지 않으려고 요청마다 만든다.
-  http.get(`${MOCK_AUDIO_PATH}/:file`, ({ params }) => {
+  // 브라우저는 `Range`로 나눠 받을 수 있는 음원만 원하는 위치로 옮긴다. R2처럼 206으로 응답한다.
+  http.get(`${MOCK_AUDIO_PATH}/:file`, ({ params, request }) => {
     const wav = trackWav(params.file)
     if (!wav) return new HttpResponse(null, { status: 404 })
-    return HttpResponse.arrayBuffer(wav, {
-      headers: { 'Content-Type': 'audio/wav', 'Content-Length': String(wav.byteLength) },
+    const size = wav.byteLength
+    const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get('Range') ?? '')
+    if (!range) {
+      return HttpResponse.arrayBuffer(wav, {
+        headers: {
+          'Content-Type': 'audio/wav',
+          'Content-Length': String(size),
+          'Accept-Ranges': 'bytes',
+        },
+      })
+    }
+    const start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]))
+    const end = range[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1
+    if (start >= size || start > end) {
+      return new HttpResponse(null, {
+        status: 416,
+        headers: { 'Content-Range': `bytes */${size}` },
+      })
+    }
+    return HttpResponse.arrayBuffer(wav.slice(start, end + 1), {
+      status: 206,
+      headers: {
+        'Content-Type': 'audio/wav',
+        'Content-Length': String(end - start + 1),
+        'Content-Range': `bytes ${start}-${end}/${size}`,
+        'Accept-Ranges': 'bytes',
+      },
     })
   }),
 ]

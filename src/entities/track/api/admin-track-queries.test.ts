@@ -25,9 +25,6 @@ function calledUrl(fetchMock: ReturnType<typeof stubFetch>) {
   return { pathname: url.pathname, query: Object.fromEntries(url.searchParams) }
 }
 
-const fetchQuery = <T>(options: Parameters<QueryClient['fetchQuery']>[0]) =>
-  new QueryClient().fetchQuery(options) as Promise<T>
-
 describe('adminTrackListQuery', () => {
   it('한 페이지는 50곡이다', () => {
     expect(TRACK_PAGE_SIZE).toBe(50)
@@ -35,7 +32,7 @@ describe('adminTrackListQuery', () => {
 
   it('기본값이면 limit과 offset만 보낸다', async () => {
     const fetchMock = stubFetch({ total_count: 0, tracks: [] })
-    await fetchQuery(adminTrackListQuery({ q: '', sort: 'id', page: 1 }))
+    await new QueryClient().fetchQuery(adminTrackListQuery({ q: '', sort: 'id', page: 1 }))
     expect(calledUrl(fetchMock)).toEqual({
       pathname: '/api/admin/tracks',
       query: { limit: '50', offset: '0' },
@@ -44,7 +41,9 @@ describe('adminTrackListQuery', () => {
 
   it('페이지는 offset으로, recent와 공백을 뗀 q를 함께 보낸다', async () => {
     const fetchMock = stubFetch({ total_count: 0, tracks: [] })
-    await fetchQuery(adminTrackListQuery({ q: '  Quiet ', sort: 'recent', page: 3 }))
+    await new QueryClient().fetchQuery(
+      adminTrackListQuery({ q: '  Quiet ', sort: 'recent', page: 3 }),
+    )
     expect(calledUrl(fetchMock).query).toEqual({
       limit: '50',
       offset: '100',
@@ -55,7 +54,7 @@ describe('adminTrackListQuery', () => {
 
   it('공백뿐인 q는 보내지 않는다', async () => {
     const fetchMock = stubFetch({ total_count: 0, tracks: [] })
-    await fetchQuery(adminTrackListQuery({ q: '   ', sort: 'id', page: 1 }))
+    await new QueryClient().fetchQuery(adminTrackListQuery({ q: '   ', sort: 'id', page: 1 }))
     expect(calledUrl(fetchMock).query).not.toHaveProperty('q')
   })
 
@@ -72,7 +71,7 @@ describe('adminTrackListQuery', () => {
 describe('adminTrackDetailQuery', () => {
   it('곡 ID를 인코딩해서 부른다', async () => {
     const fetchMock = stubFetch()
-    await fetchQuery(adminTrackDetailQuery('track/1 a'))
+    await new QueryClient().fetchQuery(adminTrackDetailQuery('track/1 a'))
     expect(calledUrl(fetchMock).pathname).toBe('/api/admin/tracks/track%2F1%20a')
   })
 
@@ -84,7 +83,7 @@ describe('adminTrackDetailQuery', () => {
 describe('adminTrackVersionQuery', () => {
   it('곡 ID와 버전 번호로 부른다', async () => {
     const fetchMock = stubFetch()
-    await fetchQuery(adminTrackVersionQuery('track_0001100', 2))
+    await new QueryClient().fetchQuery(adminTrackVersionQuery('track_0001100', 2))
     expect(calledUrl(fetchMock).pathname).toBe('/api/admin/tracks/track_0001100/versions/2')
   })
 

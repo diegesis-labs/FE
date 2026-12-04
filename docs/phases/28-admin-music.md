@@ -62,7 +62,7 @@
 | 레이어   | 슬라이스              | 세그먼트            | 만들거나 바꿀 것                                                                                           |
 | -------- | --------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------- |
 | entities | `track`               | model, api          | 새 슬라이스. 관리자 조회 타입(`AdminTrackSummary`, `AdminTrackDetail`, `AdminTrackVersionDetail` 등)과 쿼리 |
-| pages    | `admin`               | model, ui           | 응답 합 타입, `UploadSuccess`를 책·음악으로 나누기, "적재된 음악" 링크                                     |
+| pages    | `admin`               | model, api, ui      | 응답 합 타입, `UploadSuccess`를 책·음악으로 나누기, 업로드 뒤 곡 조회 무효화, "적재된 음악" 링크           |
 | pages    | `admin-tracks`        | model, ui           | 새 슬라이스. 목록, 찾기 폼, 순서, 페이지 이동. 주소의 쿼리를 읽고 쓰는 순수 함수                           |
 | pages    | `admin-track`         | ui                  | 새 슬라이스. 곡 정보, 플레이어, 버전 목록                                                                  |
 | pages    | `admin-track-version` | model, ui           | 새 슬라이스. 구간 목록과 구간 듣기. 구간 끝에서 멈출지 판정하는 순수 함수                                  |
@@ -129,13 +129,14 @@ type MusicBundleResult = {
 | 구간 듣기 판정: 끝(`end_ms`)에 닿거나 지나면 멈춤, 구간 밖으로 seek하면 듣기 끝                 | `pages/admin-track-version/model/segment-playback.test.ts`     | 함수가 없다                       |
 | `formatDuration`: 0 → `0:00`, 184000 → `3:04`, 3600000 이상 → `1:00:00`                       | `shared/lib/format/format-duration.test.ts`                    | 함수가 없다                       |
 | 업로드 결과 요약: 음악이면 앞 20곡과 남은 수, 새 곡 수 문구                                      | `pages/admin/model/upload-summary.test.ts`                     | 함수가 없다                       |
+| 업로드에 성공하면 관리자 곡 조회(`['admin', 'tracks']`)도 다시 받는다. 책 쪽 무효화는 그대로 | `pages/admin/api/use-upload-bundle.test.ts`                     | 곡 조회를 무효화하지 않는다       |
 
 - `.tsx`와 `types.ts`, `app/mocks`, `shared/config`는 TDD 대상이 아니다. 화면은 목으로 브라우저에서 확인하고 리뷰 문서에 남긴다.
 
 ## 작업 단계
 
 - [x] 1. 이슈(#64)를 만들고 `origin/main`(phase 27 머지 뒤)에서 브랜치를 판다. 이 문서를 승인받아 커밋·푸시
-- [ ] 2. RED: 위 테스트 일곱 묶음을 쓰고 실패를 확인해 커밋
+- [x] 2. RED: 위 테스트 일곱 묶음을 쓰고 실패를 확인해 커밋
 - [ ] 3. `entities/track` 타입과 쿼리, `formatDuration`, `adminRoutes` 곡 경로
 - [ ] 4. 적재 응답 합 타입과 음악 성공 화면, 목 `bundle-music`
 - [ ] 5. `/admin/tracks` 목록(찾기, 순서, 페이지)과 목
@@ -166,3 +167,4 @@ type MusicBundleResult = {
 
 - 2026-12-04: 작성
 - 2026-12-04: 승인, 계획 커밋 기록. `formatDuration` 테스트는 기존 파일 이름(`format-date-time.test.ts`)에 맞춰 새 파일 `format-duration.test.ts`로 둔다
+- 2026-12-04: 계획 변경 - 쿼리의 기본 `staleTime`이 30초라 음악 묶음을 올린 직후 곡 목록이 옛 값으로 보인다. 업로드 성공 때 곡 조회도 무효화하도록 `use-upload-bundle.ts`를 범위에 넣고, 이 파일에 테스트가 없어 테스트를 새로 쓴다

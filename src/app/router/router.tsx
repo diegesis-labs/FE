@@ -5,6 +5,9 @@ import { AdminPage } from '@/pages/admin'
 import { AdminBookPage } from '@/pages/admin-book'
 import { AdminBookVersionPage } from '@/pages/admin-book-version'
 import { AdminChapterPage } from '@/pages/admin-chapter'
+import { AdminTrackPage } from '@/pages/admin-track'
+import { AdminTrackVersionPage } from '@/pages/admin-track-version'
+import { AdminTracksPage } from '@/pages/admin-tracks'
 import { BookListPage } from '@/pages/book-list'
 import { BookReaderPage } from '@/pages/book-reader'
 import { LoginPage } from '@/pages/login'
@@ -94,6 +97,9 @@ function createRouter() {
               path: 'books/:bookId/versions/:versionNo/chapters/:chapterNo',
               Component: AdminChapterPage,
             },
+            { path: 'tracks', Component: AdminTracksPage },
+            { path: 'tracks/:trackId', Component: AdminTrackPage },
+            { path: 'tracks/:trackId/versions/:versionNo', Component: AdminTrackVersionPage },
           ],
         },
         { path: '*', Component: NotFoundPage },

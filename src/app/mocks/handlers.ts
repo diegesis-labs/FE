@@ -13,6 +13,7 @@ import type {
   BookSummary,
   AdminBookSummary,
 } from '@/entities/book'
+import type { TrackSort } from '@/entities/track'
 import type { Me } from '@/entities/user'
 import type { BundleIssue, BundleUploadResponse } from '@/pages/admin'
 
@@ -29,6 +30,14 @@ import {
   findVersion,
 } from './books'
 import { isMockAdmin, isMockLoggedIn, setMockLoggedIn } from './session'
+import {
+  findTrack,
+  listTracks,
+  MOCK_AUDIO_PATH,
+  trackDetail,
+  trackVersionDetail,
+  trackWav,
+} from './tracks'
 
 /** 목 응답 시나리오. 브라우저 콘솔에서 localStorage.setItem('diegesis-mock', 'empty') 처럼 바꾼다 */
 type Scenario =
@@ -40,6 +49,7 @@ type Scenario =
   | 'chapter-error'
   | 'broken'
   | 'bundle-new'
+  | 'bundle-music'
   | 'bundle-invalid'
   | 'bundle-too-large'
   | 'bundle-error'
@@ -53,6 +63,7 @@ const SCENARIOS: readonly Scenario[] = [
   'chapter-error',
   'broken',
   'bundle-new',
+  'bundle-music',
   'bundle-invalid',
   'bundle-too-large',
   'bundle-error',
@@ -131,6 +142,22 @@ function bundleResponse() {
       return errorResponse(500, 'INTERNAL_ERROR', '서버에서 문제가 생겼습니다.')
     case 'bundle-offline':
       return HttpResponse.error()
+    case 'bundle-music':
+      // 곡이 20개를 넘어 성공 화면에 다 보이지 않는 묶음. 첫 곡은 기존 곡의 새 버전이다.
+      return HttpResponse.json<BundleUploadResponse>({
+        bundle_type: 'music',
+        music: {
+          track_count: 23,
+          new_track_count: 22,
+          segment_count: 118,
+          tracks: Array.from({ length: 23 }, (_, i) => ({
+            id: `track_${String(1100 + i).padStart(7, '0')}`,
+            version_no: i === 0 ? 2 : 1,
+          })),
+        },
+        ignored_fields: [{ file: 'tracks.jsonl', field: 'album' }],
+        normalized_embeddings: [],
+      })
     case 'bundle-new':
       return HttpResponse.json<BundleUploadResponse>({
         bundle_type: 'book',
@@ -282,4 +309,92 @@ export const handlers = [
       return HttpResponse.json(adminChapter(book, version, body))
     },
   ),
+
+  // 관리자의 적재된 음악 조회 (BE docs/API.md 4.12절). `empty` 시나리오에서는 적재된 곡이 없다.
+  http.get(`${API}/admin/tracks`, async ({ request }) => {
+    await delay(LATENCY_MS)
+    const error = adminError()
+    if (error) return error
+
+    const search = new URL(request.url).searchParams
+    const limit = search.get('limit') ?? '50'
+    const offset = search.get('offset') ?? '0'
+    const sort = search.get('sort') ?? 'id'
+    const q = search.get('q') ?? ''
+    if (
+      !/^\d+$/.test(limit) ||
+      !/^\d+$/.test(offset) ||
+      Number(limit) < 1 ||
+      Number(limit) > 200 ||
+      (sort !== 'id' && sort !== 'recent') ||
+      q.length > 100
+    ) {
+      return validationError()
+    }
+    return HttpResponse.json(
+      listTracks(scenario() !== 'empty', {
+        q,
+        sort: sort as TrackSort,
+        limit: Number(limit),
+        offset: Number(offset),
+      }),
+    )
+  }),
+
+  http.get(`${API}/admin/tracks/:trackId`, async ({ params }) => {
+    await delay(LATENCY_MS)
+    const error = adminError()
+    if (error) return error
+
+    const track = scenario() === 'empty' ? undefined : findTrack(params.trackId)
+    if (!track) return errorResponse(404, 'NOT_FOUND', '요청한 곡을 찾을 수 없습니다.')
+    return HttpResponse.json(trackDetail(track))
+  }),
+
+  http.get(`${API}/admin/tracks/:trackId/versions/:versionNo`, async ({ params }) => {
+    await delay(LATENCY_MS)
+    const error = adminError()
+    if (error) return error
+    if (!isInteger(params.versionNo)) return validationError()
+
+    const track = scenario() === 'empty' ? undefined : findTrack(params.trackId)
+    const version = track && trackVersionDetail(track, params.versionNo)
+    if (!version) return errorResponse(404, 'NOT_FOUND', '요청한 버전을 찾을 수 없습니다.')
+    return HttpResponse.json(version)
+  }),
+
+  // 서명된 음원 주소 대신 쓰는 목의 음원. 저장소에 음원 파일을 두지 않으려고 요청마다 만든다.
+  // 브라우저는 `Range`로 나눠 받을 수 있는 음원만 원하는 위치로 옮긴다. R2처럼 206으로 응답한다.
+  http.get(`${MOCK_AUDIO_PATH}/:file`, ({ params, request }) => {
+    const wav = trackWav(params.file)
+    if (!wav) return new HttpResponse(null, { status: 404 })
+    const size = wav.byteLength
+    const range = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get('Range') ?? '')
+    if (!range) {
+      return HttpResponse.arrayBuffer(wav, {
+        headers: {
+          'Content-Type': 'audio/wav',
+          'Content-Length': String(size),
+          'Accept-Ranges': 'bytes',
+        },
+      })
+    }
+    const start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]))
+    const end = range[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1
+    if (start >= size || start > end) {
+      return new HttpResponse(null, {
+        status: 416,
+        headers: { 'Content-Range': `bytes */${size}` },
+      })
+    }
+    return HttpResponse.arrayBuffer(wav.slice(start, end + 1), {
+      status: 206,
+      headers: {
+        'Content-Type': 'audio/wav',
+        'Content-Length': String(end - start + 1),
+        'Content-Range': `bytes ${start}-${end}/${size}`,
+        'Accept-Ranges': 'bytes',
+      },
+    })
+  }),
 ]

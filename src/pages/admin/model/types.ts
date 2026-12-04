@@ -1,4 +1,4 @@
-// BE docs/API.md 4.9절 (BE main 6684fd6). 필드 이름은 BE 형식(snake_case) 그대로 둔다.
+// BE docs/API.md 4.9절 (BE a081d03). 필드 이름은 BE 형식(snake_case) 그대로 둔다.
 
 export type IgnoredField = {
   file: string
@@ -12,19 +12,34 @@ export type NormalizedEmbedding = {
   count: number
 }
 
-/** `POST /api/admin/bundles`의 성공 응답. 음악 묶음은 BE Epic 5 전까지 422로 거부된다. */
-export type BundleUploadResponse = {
-  bundle_type: 'book'
-  book: {
-    id: string
-    /** 1이면 새 책, 2 이상이면 기존 책의 새 버전 */
-    version_no: number
-  }
+type BundleUploadCommon = {
   /** 규격에 없어서 저장하지 않은 필드. 적재는 성공했다 */
   ignored_fields: IgnoredField[]
   /** 길이가 1이 아니어서 BE가 정규화해 저장한 벡터. 적재는 성공했다 */
   normalized_embeddings: NormalizedEmbedding[]
 }
+
+export type BookBundleResult = {
+  id: string
+  /** 1이면 새 책, 2 이상이면 기존 책의 새 버전 */
+  version_no: number
+}
+
+export type MusicBundleResult = {
+  /** 묶음에 들어 있어서 새 버전이 만들어진 곡의 수 */
+  track_count: number
+  /** 그 가운데 처음 적재한 곡의 수 */
+  new_track_count: number
+  /** 이번에 저장한 구간의 수 */
+  segment_count: number
+  /** 이번에 적재한 곡. 곡 ID 오름차순이고 길이는 `track_count`와 같다 */
+  tracks: { id: string; version_no: number }[]
+}
+
+/** `POST /api/admin/bundles`의 성공 응답. `bundle_type`에 따라 `book`이나 `music` 하나만 담는다 */
+export type BundleUploadResponse =
+  | ({ bundle_type: 'book'; book: BookBundleResult } & BundleUploadCommon)
+  | ({ bundle_type: 'music'; music: MusicBundleResult } & BundleUploadCommon)
 
 /** 422 `BUNDLE_INVALID`의 `detail` 항목 */
 export type BundleIssue = {

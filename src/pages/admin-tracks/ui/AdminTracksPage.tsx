@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useId, type SubmitEvent } from 'react'
+import { useId, useState, type SubmitEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 
 import {
@@ -42,13 +42,20 @@ export function AdminTracksPage() {
   // 페이지를 넘기는 동안 앞 페이지를 두어 표가 깜빡이지 않게 한다.
   const tracks = useQuery({ ...adminTrackListQuery(params), placeholderData: keepPreviousData })
 
+  // 입력창은 주소의 q를 따라간다. 뒤로 가기로 주소가 바뀌면 그린 중에 값을 맞춘다 (key로 다시 만들면 포커스를 잃는다).
+  const [draft, setDraft] = useState(params.q)
+  const [shownQ, setShownQ] = useState(params.q)
+  if (shownQ !== params.q) {
+    setShownQ(params.q)
+    setDraft(params.q)
+  }
+
   const go = (change: Partial<TrackListParams>) =>
     void navigate({ search: toTrackListSearch(updateTrackListParams(params, change)) })
 
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const q = new FormData(event.currentTarget).get('q')
-    go({ q: typeof q === 'string' ? q.trim() : '' })
+    go({ q: draft.trim() })
   }
 
   return (
@@ -67,13 +74,12 @@ export function AdminTracksPage() {
             <label htmlFor={`${id}-q`} className="block text-xs">
               곡 ID, 제목, 아티스트로 찾기
             </label>
-            {/* 뒤로 가기로 주소가 바뀌면 입력값도 따라가도록 key를 준다. */}
             <input
-              key={params.q}
               id={`${id}-q`}
               name="q"
               type="search"
-              defaultValue={params.q}
+              value={draft}
+              onChange={(event) => setDraft(event.target.value)}
               maxLength={QUERY_MAX_LENGTH}
               className={`${CONTROL} w-72 max-w-full`}
             />
@@ -157,7 +163,8 @@ function TrackListContent({
     <section aria-label="곡 목록" aria-busy={isUpdating} className="space-y-4">
       <p role="status" className="text-sm text-muted-foreground tabular-nums">
         {params.q === '' ? '모두' : `‘${params.q}’에 맞는 곡`}{' '}
-        {data.total_count.toLocaleString('ko-KR')}곡 · {params.page} / {pages}페이지
+        {data.total_count.toLocaleString('ko-KR')}곡 ·{' '}
+        {params.page > pages ? `${pages}페이지까지 있습니다` : `${params.page} / ${pages}페이지`}
       </p>
 
       {data.tracks.length === 0 ? (
@@ -175,6 +182,7 @@ function TrackListContent({
               <TableHead>아티스트</TableHead>
               <TableHead className="text-end">길이</TableHead>
               <TableHead className="text-end">최신 버전</TableHead>
+              <TableHead className="text-end">버전 수</TableHead>
               <TableHead className="text-end">구간</TableHead>
               <TableHead>마지막 적재</TableHead>
             </TableRow>
@@ -195,12 +203,8 @@ function TrackListContent({
                 <TableCell className="text-end tabular-nums">
                   {formatDuration(track.duration_ms)}
                 </TableCell>
-                <TableCell className="text-end tabular-nums">
-                  {track.current_version_no}
-                  {track.version_count > 1 && (
-                    <span className="text-muted-foreground"> / {track.version_count}개</span>
-                  )}
-                </TableCell>
+                <TableCell className="text-end tabular-nums">{track.current_version_no}</TableCell>
+                <TableCell className="text-end tabular-nums">{track.version_count}</TableCell>
                 <TableCell className="text-end whitespace-nowrap tabular-nums">
                   {track.segment_count === 0 ? (
                     <span className="font-medium text-destructive">0 · 구간 없음</span>
@@ -218,19 +222,35 @@ function TrackListContent({
       )}
 
       {pages > 1 && (
+        // 넘길 수 없는 쪽도 같은 링크로 남겨 둔다. 사라지면 누른 링크의 포커스가 <body>로 떨어진다.
         <nav aria-label="페이지" className="flex flex-wrap items-center gap-3">
-          {params.page > 1 && (
-            <Button asChild variant="outline">
-              <Link to={searchFor({ page: Math.min(params.page - 1, pages) })}>이전 페이지</Link>
-            </Button>
-          )}
-          {params.page < pages && (
-            <Button asChild variant="outline">
-              <Link to={searchFor({ page: params.page + 1 })}>다음 페이지</Link>
-            </Button>
-          )}
+          <PageLink
+            to={searchFor({ page: Math.min(params.page - 1, pages) })}
+            enabled={params.page > 1}
+          >
+            이전 페이지
+          </PageLink>
+          <PageLink to={searchFor({ page: params.page + 1 })} enabled={params.page < pages}>
+            다음 페이지
+          </PageLink>
         </nav>
       )}
     </section>
+  )
+}
+
+function PageLink({ to, enabled, children }: { to: string; enabled: boolean; children: string }) {
+  return (
+    <Button asChild variant="outline">
+      <Link
+        to={to}
+        aria-disabled={!enabled}
+        onClick={(event) => {
+          if (!enabled) event.preventDefault()
+        }}
+      >
+        {children}
+      </Link>
+    </Button>
   )
 }

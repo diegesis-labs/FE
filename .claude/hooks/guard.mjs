@@ -2,14 +2,16 @@
 // 설정: .claude/settings.json. 사람의 터미널 작업에는 걸리지 않는다 (PR 단계는 CI가 본다).
 //
 //   node guard.mjs bash  PreToolUse(Bash)   git·gh 명령 검사
-//   node guard.mjs edit  PreToolUse(Edit)   src/ 수정 전에 진행 중인 phase 문서 확인
+//   node guard.mjs edit  PreToolUse(Edit)   src/ 수정 전에 대응 테스트(TDD 가드)와 진행 중인 phase 문서 확인
 //   node guard.mjs lint  PostToolUse(Edit)  고친 src/ 파일을 ESLint로 검사
 //
 // 판단: deny = 막음, ask = 사용자에게 확인을 받음, 출력 없음 = 평소 권한 흐름대로.
 
 import { execFileSync } from 'node:child_process'
 import { readdirSync, readFileSync } from 'node:fs'
-import { join, relative, sep } from 'node:path'
+import { dirname, join, relative, sep } from 'node:path'
+
+import { expectedTestPath, findTestFor, isTddTarget } from '../../scripts/tdd-target.mjs'
 
 const mode = process.argv[2]
 const input = JSON.parse(readFileSync(0, 'utf8') || '{}')
@@ -143,9 +145,32 @@ function activePhases() {
   })
 }
 
+// TDD 가드 (docs/phases/27-tdd.md): 대응 테스트가 같은 폴더에 없는 TDD 대상 파일은 쓰지 못한다.
+// 예외를 훅이 판단할 수 없는 phase 확인(ask)과 달리 예외가 파일 단위로 정해져 있어서 막는다(deny).
+function checkTdd(rel) {
+  if (!isTddTarget(rel)) return
+  const dir = dirname(rel)
+  let siblings = []
+  try {
+    siblings = readdirSync(join(root, dir)).map((name) => `${dir}/${name}`)
+  } catch {
+    // 폴더가 아직 없음: 새 슬라이스의 첫 파일. 테스트도 없다.
+  }
+  if (findTestFor(rel, siblings)) return
+  decide(
+    'deny',
+    `TDD 가드: ${rel}에 대응하는 테스트가 없습니다. 테스트를 먼저 쓰세요. ` +
+      `기대 위치: ${expectedTestPath(rel)} (같은 폴더의 <이름>.<무엇>.test.ts도 인정). ` +
+      `실패하는 것을 본 뒤 \`test(범위): RED — 설명\`으로 커밋하고 구현합니다 (CLAUDE.md "작업 순서 2"). ` +
+      `이 파일이 TDD 대상이 아니라고 보면 가드를 고치지 말고 사용자에게 알리세요. 예외는 사람이 scripts/tdd-target.mjs에 정합니다.`,
+  )
+}
+
 function checkEdit(filePath) {
   const rel = srcPath(filePath)
   if (!rel) return
+  // deny가 ask보다 먼저다: phase 확인이 ask로 끝나면 승인 뒤 TDD 가드를 보지 않게 된다.
+  checkTdd(rel)
   if (activePhases().length === 0) {
     decide(
       'ask',

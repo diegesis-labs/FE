@@ -27,6 +27,10 @@ pnpm dev               # http://localhost:5173
 | `pnpm lint`                         | ESLint + FSD 규칙 검사(steiger) + 가드레일 자체 검사 |
 | `pnpm typecheck`                    | TypeScript 타입 체크                                 |
 | `pnpm format` / `pnpm format:check` | Prettier 포맷 적용 / 확인                            |
+| `pnpm test` / `pnpm test:watch`     | 제품 코드 테스트 (Vitest) / 파일이 바뀔 때마다       |
+| `pnpm test:scripts`                 | 작업 절차 검사와 Claude Code 훅의 테스트             |
+
+동작을 바꾸는 코드는 테스트를 먼저 쓰고 `test(범위): RED — 설명`으로 커밋한 뒤 구현한다 (CLAUDE.md "작업 순서 2").
 
 ## UI 컴포넌트 추가
 

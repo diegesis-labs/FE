@@ -4,8 +4,6 @@ export const DRAG_START_DISTANCE = 10
 const TURN_DISTANCE_RATIO = 0.2
 /** 이 속도(px/ms)보다 빠르게 튕기면 거리가 짧아도 넘긴다 */
 const TURN_VELOCITY = 0.5
-/** 더 넘길 쪽이 없는 방향으로 끌 때 따라오는 비율 */
-export const EDGE_RESISTANCE = 1 / 3
 
 export type SwipeDecision = 'next' | 'prev' | 'stay'
 

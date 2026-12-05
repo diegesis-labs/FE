@@ -68,7 +68,7 @@ export function PageStage({ reader }: { reader: Reader }) {
       ref={stageRef}
       {...swipe}
       // 가로 끌기는 리더가 받고, 확대는 브라우저에 남긴다. 글 선택은 끄는 동안에만 막는다 (use-swipe).
-      className="relative min-h-0 flex-1 touch-pan-y touch-pinch-zoom overflow-hidden data-[dragging=true]:select-none"
+      className="relative min-h-0 flex-1 touch-pan-y touch-pinch-zoom overflow-clip data-[dragging=true]:select-none"
       data-chapter={position?.chapterNo}
       data-first-sentence={range?.first}
       data-last-sentence={range?.last}

@@ -1,11 +1,11 @@
 # Phase 29: 리더 화면의 스크롤 막기
 
-- 상태: 승인됨
+- 상태: 리뷰 중
 - 선행 phase: 없음 (Phase 28과 독립. `origin/main`에서 시작)
 - 관련 이슈: [#66](https://github.com/diegesis-labs/FE/issues/66)
 - 브랜치: `fix/66-reader-scroll-lock`
-- 계획 커밋: (승인 후 이 문서만 커밋·푸시한 해시)
-- 구현 커밋: (구현 완료 후 커밋 해시)
+- 계획 커밋: `02d5662`
+- 구현 커밋: `04b3214`
 - 리뷰 문서: [29-reader-scroll-lock-review.md](../reviews/29-reader-scroll-lock-review.md) (리뷰 단계에서 작성)
 
 ## 목표
@@ -79,12 +79,12 @@
 
 ## 작업 단계
 
-- [ ] 1. 위 확인 환경에서 지금 동작(1–5번)을 재현해 기록한다
-- [ ] 2. `BookReaderPage` 바깥 틀에 `data-reader`를 달고 `overflow-clip`으로 바꾼다
-- [ ] 3. `PageStage` 무대를 `overflow-clip`으로 바꾼다
-- [ ] 4. `index.css`에 `html:has([data-reader])` 규칙을 더한다
-- [ ] 5. 확인 환경을 다시 돌려 비교한다
-- [ ] 6. `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`
+- [x] 1. 위 확인 환경에서 지금 동작(1–5번)을 재현해 기록한다 (자동화로 볼 수 있는 데스크톱 Chrome만. 결과는 리뷰 문서 1.4)
+- [x] 2. `BookReaderPage` 바깥 틀에 `data-reader`를 달고 `overflow-clip`으로 바꾼다
+- [x] 3. `PageStage` 무대를 `overflow-clip`으로 바꾼다
+- [x] 4. `index.css`에 `html:has([data-reader])` 규칙을 더한다
+- [ ] 5. 확인 환경을 다시 돌려 비교한다 (데스크톱 Chrome은 확인. 실제 트랙패드·모바일 기기는 리뷰에서 사용자 확인)
+- [x] 6. `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`
 
 ## 완료 기준
 

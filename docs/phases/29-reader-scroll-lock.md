@@ -1,11 +1,11 @@
 # Phase 29: 리더 화면의 스크롤 막기
 
-- 상태: 진행 중
+- 상태: 리뷰 중
 - 선행 phase: 없음 (Phase 28과 독립. `origin/main`에서 시작)
 - 관련 이슈: [#66](https://github.com/diegesis-labs/FE/issues/66)
 - 브랜치: `fix/66-reader-scroll-lock`
 - 계획 커밋: `02d5662`
-- 구현 커밋: `04b3214`, 글자 선택 막기 `21cf8c7`
+- 구현 커밋: `04b3214`, 글자 선택 막기 `21cf8c7`, 쪽 넘김 RED `f0ec1a3`·구현 `2a826f0`
 - 리뷰 문서: [29-reader-scroll-lock-review.md](../reviews/29-reader-scroll-lock-review.md) (리뷰 단계에서 작성)
 
 ## 목표
@@ -119,9 +119,9 @@
 - [x] 6. `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`
 - [x] 7. 리더 바깥 틀에 `select-none`과 길게 누르기 메뉴 막기, 무대의 `data-[dragging=true]:select-none` 지우기 (2026-12-05 추가)
 - [x] 8. 데스크톱 Chrome에서 끌기·두 번 누르기 선택이 안 되는 것과 쪽 넘김 끌기를 확인하고 다시 `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`
-- [ ] 9. `use-reader.test.ts`, `use-swipe.test.ts`를 쓰고 RED 커밋 (2026-12-05 추가)
-- [ ] 10. `use-reader.ts`·`use-swipe.ts`·`swipe.ts`·`PageStage.tsx`에서 미끄러짐을 지우고 `NeighborView.tsx`를 지운다. 설계 문서 세 곳을 고친다
-- [ ] 11. 데스크톱 Chrome에서 버튼·키보드·탭·끌기 넘김, 챕터 경계 앞뒤 넘김, 목차 이동, 뒤로 가기를 확인하고 다시 `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`
+- [x] 9. `use-reader.test.ts`, `use-swipe.test.ts`를 쓰고 RED 커밋 (2026-12-05 추가)
+- [x] 10. `use-reader.ts`·`use-swipe.ts`·`swipe.ts`·`PageStage.tsx`에서 미끄러짐을 지우고 `NeighborView.tsx`를 지운다. 설계 문서 세 곳을 고친다
+- [x] 11. 데스크톱 Chrome에서 버튼·키보드·탭·끌기 넘김, 챕터 경계 앞뒤 넘김, 목차 이동, 뒤로 가기를 확인하고 다시 `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`
 
 ## 완료 기준
 

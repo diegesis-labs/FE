@@ -1,11 +1,11 @@
 # Phase 30: 리더 보기 설정 (쪽 보기 버튼, 글자 크기)
 
-- 상태: 진행 중
+- 상태: 리뷰 중
 - 선행 phase: [29 리더 화면의 스크롤 막기](29-reader-scroll-lock.md) ([#66](https://github.com/diegesis-labs/FE/issues/66)) (같은 파일 `BookReaderPage`·`PageStage`를 고친다. 이 문서는 먼저 커밋하고, 코드는 29가 머지된 `origin/main`을 합친 뒤 시작)
 - 관련 이슈: [#67](https://github.com/diegesis-labs/FE/issues/67)
 - 브랜치: `feat/67-reader-view-settings`
 - 계획 커밋: `9e43048`
-- 구현 커밋: (구현 완료 후 커밋 해시)
+- 구현 커밋: RED `4c3bba1` → `b242ce2` (lib), RED `b59676b` → `c114513` (model), `43660ad` (화면)
 - 리뷰 문서: [30-reader-view-settings-review.md](../reviews/30-reader-view-settings-review.md) (리뷰 단계에서 작성)
 
 ## 목표
@@ -137,15 +137,15 @@
 
 ## 작업 단계
 
-- [ ] 1. `lib/view-settings.ts` 테스트 → RED 커밋 → 구현
-- [ ] 2. `lib/geometry.ts` 테스트 고침(spread → pagesPerView, 글자 크기) → RED 커밋 → 구현
-- [ ] 3. `model/use-pagination.ts` 테스트 → RED 커밋 → 쪽 표 조건에 글자 크기
-- [ ] 4. `model/use-view-settings.ts` 테스트 → RED 커밋 → 구현 (저장, 확정 수)
-- [ ] 5. `model/use-reader.test.ts` → RED 커밋 → `SPREAD_QUERY` 제거, 설정 연결, `settingsCommit` 내보내기
-- [ ] 6. `shared/ui/popover` 추가·정리, `ViewSettings.tsx`, 상단 막대에 버튼
-- [ ] 7. `ChapterBody`·`PageStage`에 `--reader-font-size`, `data-settings-commit`
-- [ ] 8. 화면 확인: 한 쪽↔두 쪽, 다섯 단계 글자 크기, 좁은 화면에서 두 쪽 막힘, 새로고침 뒤 설정 유지, 읽던 문장 유지
-- [ ] 9. `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`
+- [x] 1. `lib/view-settings.ts` 테스트 → RED 커밋 → 구현
+- [x] 2. `lib/geometry.ts` 테스트 고침(spread → pagesPerView, 글자 크기) → RED 커밋 → 구현
+- [x] 3. `model/use-pagination.ts` 테스트 → RED 커밋 → 쪽 표 조건에 글자 크기
+- [x] 4. `model/use-view-settings.ts` 테스트 → RED 커밋 → 구현 (저장, 확정 수)
+- [x] 5. `model/use-reader.test.ts` → RED 커밋 → `SPREAD_QUERY` 제거, 설정 연결, `settingsCommit` 내보내기
+- [x] 6. `shared/ui/popover` 추가·정리, `ViewSettings.tsx`, 상단 막대에 버튼
+- [x] 7. `ChapterBody`·`PageStage`에 `--reader-font-size`, `data-settings-commit`
+- [x] 8. 화면 확인: 한 쪽↔두 쪽, 다섯 단계 글자 크기, 좁은 화면에서 두 쪽 막힘, 새로고침 뒤 설정 유지, 읽던 문장 유지
+- [x] 9. `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`
 
 ## 완료 기준
 
@@ -173,3 +173,4 @@
 - 2026-12-05: 작성
 - 2026-12-05: 사용자 검토 반영 — 좁은 화면은 한 쪽, 데스크톱 첫 방문 기본값은 두 쪽, BE 계약 차이는 위치 알림 phase에서 PR로. 상태 `승인됨`
 - 2026-12-06: 계획 변경 — Phase 29(PR #68)가 쪽 넘김 미끄러짐과 이웃 챕터 화면(`NeighborView`)을 지우고 `use-reader.test.ts`를 만들었다. `main`을 합치고 `NeighborView` 관련 항목을 빼고, `use-reader` 테스트는 있는 파일에 더하고, `use-pagination.ts`의 낡은 주석을 고치는 일을 더했다. 상태 `진행 중`
+- 2026-12-06: 진행 — 작업 단계 1·2는 `canShowSpread`가 새 `pageGeometry`를 써서 RED·구현 커밋을 하나로 묶었다. 3–5도 같은 훅 묶음이라 RED 하나, 구현 하나로 묶었다. 상태 `리뷰 중`

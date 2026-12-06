@@ -507,13 +507,13 @@ sequenceDiagram
     participant T as 📜 본문 띠 (DOM)
     participant L as lib/paginate
 
-    R->>R: pageGeometry(무대 너비·높이, 두 쪽 여부, 루트 글자 크기)
-    Note over R: 두 쪽 = 가로 화면이고 1024px 이상<br/>쪽 너비 최대 660px, 높이는 줄 높이(루트 글자 크기 × 1.8)의 배수
+    R->>R: pageGeometry(무대 너비·높이, 쪽 수, 본문 글자 크기)
+    Note over R: 쪽 수 = 보기 설정 (두 쪽인데 쪽 너비가 320px 미만이면 한 쪽)<br/>본문 글자 크기 = 루트 글자 크기 × 글자 크기 단계<br/>쪽 너비 최대 660px, 높이는 줄 높이(본문 글자 크기 × 1.8)의 배수
     R->>Q: useQuery(chapterQuery(bookId, version_no, chapterNo))
     R->>Q: useQueries(앞뒤 2챕터) · 글꼴 조각 미리 받기
     Q-->>R: Chapter
     R->>P: usePagination(chapter, geometry, fontsVersion)
-    P->>P: key = 책 · 버전 · 챕터 · 쪽 너비 · 높이 · 간격 · 글꼴
+    P->>P: key = 책 · 버전 · 챕터 · 쪽 너비 · 높이 · 간격 · 글자 크기 · 글꼴
     Note over T: 쪽 표가 나오기 전에는 invisible
     T->>P: ref 콜백 measureRef(element)<br/>key가 바뀌면 새 콜백이 커밋 직후 불린다
     P->>L: measurePages(track, key, pageStride)
@@ -522,12 +522,14 @@ sequenceDiagram
     L-->>P: PageLayout (pageCount, ranges, startPage)
     P-->>R: layout (key가 같을 때만, 아니면 null)
     R->>L: pageForAnchor(layout, anchor, atEnd)
-    R->>T: translateX(-보이는 화면 × 화면 폭 + --drag-dx)
-    R->>T: data-chapter, data-first-sentence, data-last-sentence
+    R->>T: translateX(-보이는 화면 × 화면 폭), 움직임 없이
+    R->>T: data-chapter, data-first-sentence, data-last-sentence, data-settings-commit
 ```
 
-- 화면 크기, 두 쪽 여부, 글꼴 로딩, 브라우저 글자 크기가 바뀌면 `key`가 바뀌어 다시 잰다. 그 뒤 `pageForAnchor`가 **같은 기준 문장이 보이는 쪽**을 다시 찾으므로 읽던 자리가 유지된다.
+- 화면 크기, 쪽 보기, 글자 크기 단계, 글꼴 로딩, 브라우저 글자 크기가 바뀌면 `key`가 바뀌어 다시 잰다. 그 뒤 `pageForAnchor`가 **같은 기준 문장이 보이는 쪽**을 다시 찾으므로 읽던 자리가 유지된다.
 - 루트 글자 크기는 `shared/lib/dom`의 `useRootFontSize`가 읽는다. 설정이 바뀌면 막대(rem)가 커져 무대 크기가 바뀌고, 다시 렌더할 때 값을 다시 읽는다 (phase 26).
+- **보기 설정**(phase 30, `useViewSettings`): 상단 막대의 `Aa` 버튼 창에서 쪽 보기(한 쪽 | 두 쪽)와 글자 크기(87.5·100·112.5·125·150%)를 고른다. 이 기기의 `localStorage`(`diegesis:reader-view`)에 저장한다. 저장값이 없으면(첫 방문) 그때 창이 데스크톱 크기(가로 화면, 1024px 이상)인지로 정하고 바로 저장해서, 그 뒤로는 창 너비로 바뀌지 않는다 (2026-12-03 회의 D1·D2).
+- **설정 확정 수**(`settingsCommit`, 무대의 `data-settings-commit`): 쪽 보기는 누른 순간, 글자 크기는 창이 닫힐 때(열 때와 크기가 다를 때만) 1 오른다. 위치 알림 phase가 이 값이 바뀌면 다음 화면의 곡을 다시 받는다 (D3·D4).
 - 무대의 `data-*-sentence` 속성은 음악 phase에서 위치 알림(`POST /books/{id}/position`)에 쓸 자리다.
 
 ### 7.4 입력에서 쪽 넘기기까지

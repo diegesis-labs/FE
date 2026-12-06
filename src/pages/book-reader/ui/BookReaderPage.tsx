@@ -71,8 +71,9 @@ function Reader({ book }: { book: BookDetail }) {
   useWindowKeydown((event) => {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
     if (shouldIgnoreKey(event)) return
-    // 목차 서랍이 열려 있으면 서랍이 키보드를 쓴다.
+    // 목차 서랍이나 보기 설정 창이 열려 있으면 그쪽이 키보드를 쓴다.
     if (document.querySelector('[data-reader-toc][data-state="open"]')) return
+    if (reader.viewSettings.open) return
     const dir = keyToDirection(event)
     if (!dir) return
     event.preventDefault()

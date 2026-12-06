@@ -2,8 +2,10 @@
 export const MAX_PAGE_WIDTH = 660
 /** 두 쪽 모드의 가운데 여백(제본선 자리) */
 const SPREAD_GAP = 80
-/** 리더 본문 줄 높이 배수 (`ChapterBody`의 `text-base leading-[1.8]`). 쪽 높이를 줄 높이의 배수로 맞춰 쪽 아래에 반쯤 남는 공간을 줄인다 */
+/** 리더 본문 줄 높이 배수 (`ChapterBody`의 `leading-[1.8]`). 쪽 높이를 줄 높이의 배수로 맞춰 쪽 아래에 반쯤 남는 공간을 줄인다 */
 const LINE_HEIGHT_RATIO = 1.8
+
+export type PagesPerView = 1 | 2
 
 export type PageGeometry = {
   /** 쪽 하나의 너비(px). 0이면 아직 무대 크기를 모름 */
@@ -14,22 +16,25 @@ export type PageGeometry = {
   /** 한 쪽에서 다음 쪽까지의 거리 = 쪽 너비 + 간격 */
   pageStride: number
   /** 한 화면에 보이는 쪽 수 (한 쪽 1, 두 쪽 2) */
-  pagesPerView: number
+  pagesPerView: PagesPerView
+  /** 본문 글자 크기(px). 무대의 `--reader-font-size`가 된다 */
+  fontSize: number
   /** 화면에 보이는 영역의 너비 */
   viewportWidth: number
 }
 
 /**
- * 무대(상단·하단 막대 사이 영역) 크기와 두 쪽 여부로 쪽 크기를 정한다.
- * `rootFontSize`는 문서 루트 글자 크기. 본문이 `text-base`(1rem)라 브라우저 글자 크기 설정을 따른다.
+ * 무대(상단·하단 막대 사이 영역) 크기, 한 화면의 쪽 수, 본문 글자 크기(px)로 쪽 크기를 정한다.
+ * 쪽 수는 사용자가 고른 값이다. 화면 너비로 고르지 않는다 (Phase 30, 2026-12-03 회의 D1).
  */
 export function pageGeometry(
   stageWidth: number,
   stageHeight: number,
-  spread: boolean,
-  rootFontSize: number,
+  pagesPerView: PagesPerView,
+  fontSize: number,
 ): PageGeometry {
-  const lineHeight = rootFontSize * LINE_HEIGHT_RATIO
+  const spread = pagesPerView === 2
+  const lineHeight = fontSize * LINE_HEIGHT_RATIO
   const desktop = stageWidth >= 768
   const padX = desktop ? 40 : 16
   const padY = desktop ? 40 : 24
@@ -40,7 +45,6 @@ export function pageGeometry(
   )
   const rawHeight = Math.max(0, stageHeight - padY * 2)
   const pageHeight = Math.floor(Math.floor(rawHeight / lineHeight) * lineHeight)
-  const pagesPerView = spread ? 2 : 1
 
   return {
     pageWidth: Math.max(0, pageWidth),
@@ -48,6 +52,7 @@ export function pageGeometry(
     gap,
     pageStride: pageWidth + gap,
     pagesPerView,
+    fontSize,
     viewportWidth: spread ? pageWidth * 2 + gap : pageWidth,
   }
 }

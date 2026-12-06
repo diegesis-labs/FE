@@ -9,7 +9,8 @@ import type { Chapter } from '@/entities/book'
  */
 export function ChapterBody({ chapter }: { chapter: Chapter }) {
   return (
-    <div className="space-y-4 text-base leading-[1.8]">
+    // 글자 크기는 본문 띠의 `--reader-font-size`를 물려받는다 (Phase 30). 줄 높이 1.8은 geometry와 맞춘다.
+    <div className="space-y-4 leading-[1.8]">
       {chapter.paragraphs.map((paragraph) => (
         <p key={paragraph.paragraph_idx}>
           {paragraph.sentences.map((sentence, i) => (

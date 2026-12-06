@@ -6,6 +6,7 @@ import { Button } from '@/shared/ui/button'
 
 import type { Reader } from '../model/use-reader'
 import { ChapterToc } from './ChapterToc'
+import { ViewSettings } from './ViewSettings'
 
 export function ReaderTopBar({ reader }: { reader: Reader }) {
   const { book, position } = reader
@@ -26,6 +27,7 @@ export function ReaderTopBar({ reader }: { reader: Reader }) {
         {position && <span className="text-muted-foreground"> · {position.meta.title}</span>}
       </h1>
       <div className="flex justify-end gap-2">
+        <ViewSettings reader={reader} />
         <ChapterToc reader={reader} />
         <ThemeToggle />
       </div>

@@ -1,10 +1,10 @@
 # Phase 30: 리더 보기 설정 (쪽 보기 버튼, 글자 크기)
 
-- 상태: 승인됨
+- 상태: 진행 중
 - 선행 phase: [29 리더 화면의 스크롤 막기](29-reader-scroll-lock.md) ([#66](https://github.com/diegesis-labs/FE/issues/66)) (같은 파일 `BookReaderPage`·`PageStage`를 고친다. 이 문서는 먼저 커밋하고, 코드는 29가 머지된 `origin/main`을 합친 뒤 시작)
 - 관련 이슈: [#67](https://github.com/diegesis-labs/FE/issues/67)
 - 브랜치: `feat/67-reader-view-settings`
-- 계획 커밋: (승인 후 이 문서만 커밋·푸시한 해시)
+- 계획 커밋: `9e43048`
 - 구현 커밋: (구현 완료 후 커밋 해시)
 - 리뷰 문서: [30-reader-view-settings-review.md](../reviews/30-reader-view-settings-review.md) (리뷰 단계에서 작성)
 
@@ -45,7 +45,7 @@
 
 6. 보기 설정 창에 **글자 크기**: `작게(−)` 버튼, 지금 크기 표시(`100%`), `크게(+)` 버튼을 둔다. 슬라이더가 아니라 단계 버튼으로 정한 이유: 한 번 누름이 한 단계라 "얼마나 바꿨는지"가 분명하고, 키보드·낭독기로 다루기 쉽고, 끄는 동안 쪽을 계속 다시 나누지 않는다.
 7. 단계: `87.5%`, `100%`(기본), `112.5%`, `125%`, `150%`. 기준은 브라우저 기본 글자 크기라서 사용자의 브라우저 설정은 계속 따른다. 끝 단계에서는 그쪽 버튼이 `aria-disabled`.
-8. 누를 때마다 본문과 챕터 제목, 이웃 챕터 화면이 같은 비율로 커지고, 쪽 높이를 새 줄 높이에 맞춰 다시 나누고, 읽던 문장이 보이는 화면에 머문다. 고른 값은 이 기기에 저장한다.
+8. 누를 때마다 본문과 챕터 제목이 같은 비율로 커지고, 쪽 높이를 새 줄 높이에 맞춰 다시 나누고, 읽던 문장이 보이는 화면에 머문다. 고른 값은 이 기기에 저장한다.
 
 **C. 확정 시점 (D3, D4)**
 
@@ -58,11 +58,11 @@
 ### 하지 않는 것
 
 - `POST /api/books/{id}/position` 호출, 곡 미리 받기, 재생 (위치 알림 phase).
-- "다음 화면" 범위 계산 (챕터 경계에서는 다음 챕터 첫 화면의 범위라 위치 알림 phase에서 이웃 화면 측정과 함께 만든다).
+- "다음 화면" 범위 계산 (챕터 경계에서는 다음 챕터 첫 화면의 범위라, 그 챕터를 따로 재는 방법과 함께 위치 알림 phase에서 만든다. Phase 29에서 이웃 챕터 화면 `NeighborView`를 지웠다).
 - 줄 간격, 글꼴, 여백, 테마 설정 (테마는 이미 있음).
 - 설정을 서버에 저장해 기기끼리 맞추기.
 - 핀치 줌·브라우저 확대 동작 (그대로 둔다. 브라우저 글자 크기를 키우면 지금처럼 모든 단계가 같이 커진다).
-- 쪽 넘김 방식(버튼, 키보드, 탭, 끌기)과 챕터 경계 미끄러짐.
+- 쪽 넘김 방식(버튼, 키보드, 탭, 끌기). Phase 29에서 미끄러짐 없이 바로 바뀌게 했다.
 
 ## 설계
 
@@ -70,15 +70,15 @@
 
 보기 설정은 리더 화면에서만 쓰므로 `pages/book-reader` 안에 둔다 (CLAUDE.md "어디에 둘지 헷갈릴 때" 5번).
 
-| 레이어 | 슬라이스      | 세그먼트 | 만들거나 바꿀 것                                                                                        |
-| ------ | ------------- | -------- | ------------------------------------------------------------------------------------------------------- |
-| shared | (ui)          | -        | `popover.tsx` (shadcn add. 새 패키지 없음, 이미 있는 `radix-ui`)                                        |
-| pages  | `book-reader` | lib      | `view-settings.ts`: 단계 목록, 다음/이전 단계, 저장값 읽기(잘못된 값은 기본값), 두 쪽 가능 여부         |
-| pages  | `book-reader` | lib      | `geometry.ts`: `pageGeometry`가 `spread` 대신 `pagesPerView`와 본문 글자 크기(px)를 받는다              |
-| pages  | `book-reader` | model    | `use-view-settings.ts`: 쪽 보기·글자 크기 상태, 저장, 창 열림/닫힘에 따른 확정 수(`settingsCommit`)     |
-| pages  | `book-reader` | model    | `use-reader.ts`: `SPREAD_QUERY` 제거, 설정을 geometry에 넘김, `settingsCommit` 내보냄                   |
-| pages  | `book-reader` | model    | `use-pagination.ts`: 쪽 표 조건(`shapeKey`)에 글자 크기를 더함                                          |
-| pages  | `book-reader` | ui       | `ViewSettings.tsx`(새, 보기 설정 버튼과 창), `ReaderTopBar`, `PageStage`, `ChapterBody`, `NeighborView` |
+| 레이어 | 슬라이스      | 세그먼트 | 만들거나 바꿀 것                                                                                    |
+| ------ | ------------- | -------- | --------------------------------------------------------------------------------------------------- |
+| shared | (ui)          | -        | `popover.tsx` (shadcn add. 새 패키지 없음, 이미 있는 `radix-ui`)                                    |
+| pages  | `book-reader` | lib      | `view-settings.ts`: 단계 목록, 다음/이전 단계, 저장값 읽기(잘못된 값은 기본값), 두 쪽 가능 여부     |
+| pages  | `book-reader` | lib      | `geometry.ts`: `pageGeometry`가 `spread` 대신 `pagesPerView`와 본문 글자 크기(px)를 받는다          |
+| pages  | `book-reader` | model    | `use-view-settings.ts`: 쪽 보기·글자 크기 상태, 저장, 창 열림/닫힘에 따른 확정 수(`settingsCommit`) |
+| pages  | `book-reader` | model    | `use-reader.ts`: `SPREAD_QUERY` 제거, 설정을 geometry에 넘김, `settingsCommit` 내보냄               |
+| pages  | `book-reader` | model    | `use-pagination.ts`: 쪽 표 조건(`shapeKey`)에 글자 크기를 더함, 낡은 주석(미끄러짐) 고침            |
+| pages  | `book-reader` | ui       | `ViewSettings.tsx`(새, 보기 설정 버튼과 창), `ReaderTopBar`, `PageStage`, `ChapterBody`             |
 
 ### 글자 크기를 그리는 방법
 
@@ -131,7 +131,7 @@
 | 글자 크기가 바뀌면 쪽 표 조건(`key`)이 바뀜                                        | `model/use-pagination.test.ts`    | `shapeKey`에 글자 크기가 없어 같은 값 |
 | 넓은 가로 화면(`matchMedia` 두 쪽 조건 참)이어도 설정이 한 쪽이면 `pagesPerView` 1 | `model/use-reader.test.ts`        | 지금은 `SPREAD_QUERY`를 따라 2        |
 
-`use-pagination.ts`·`use-reader.ts`는 Phase 27 전에 만들어져 테스트 파일이 없다. 고치는 파일마다 대응 테스트가 있어야 하므로(작업 절차 검사 7) 이번에 `renderHook`(+ `MemoryRouter`, `QueryClientProvider`)으로 바꾸는 동작만 확인하는 테스트를 처음 만든다. 지금 동작 전체를 고정하는 테스트는 쓰지 않는다.
+`use-pagination.ts`는 테스트 파일이 없다. 고치는 파일마다 대응 테스트가 있어야 하므로(작업 절차 검사 7) 이번에 `renderHook`으로 바꾸는 동작만 확인하는 테스트를 처음 만든다. `use-reader.test.ts`는 Phase 29에서 만들었으니(무대 크기·쪽 표를 `vi.mock` 대역으로 줌) 거기에 더한다. 지금 동작 전체를 고정하는 테스트는 쓰지 않는다.
 
 화면(`.tsx`)은 TDD 대상이 아니라 리뷰에서 직접 확인한다: 창 열고 닫기, 키보드만으로 조작, 낭독기 문구, 다시 나눈 뒤 읽던 문장 유지.
 
@@ -143,7 +143,7 @@
 - [ ] 4. `model/use-view-settings.ts` 테스트 → RED 커밋 → 구현 (저장, 확정 수)
 - [ ] 5. `model/use-reader.test.ts` → RED 커밋 → `SPREAD_QUERY` 제거, 설정 연결, `settingsCommit` 내보내기
 - [ ] 6. `shared/ui/popover` 추가·정리, `ViewSettings.tsx`, 상단 막대에 버튼
-- [ ] 7. `ChapterBody`·`NeighborView`·`PageStage`에 `--reader-font-size`, `data-settings-commit`
+- [ ] 7. `ChapterBody`·`PageStage`에 `--reader-font-size`, `data-settings-commit`
 - [ ] 8. 화면 확인: 한 쪽↔두 쪽, 다섯 단계 글자 크기, 좁은 화면에서 두 쪽 막힘, 새로고침 뒤 설정 유지, 읽던 문장 유지
 - [ ] 9. `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`
 
@@ -153,7 +153,7 @@
 - [ ] 창 너비를 1024px 위아래로 바꾸거나 화면을 돌려도 한 쪽/두 쪽이 저절로 바뀌지 않는다 (두 쪽을 담을 수 없을 만큼 좁아지는 경우만 예외).
 - [ ] 보기 설정 창에서 한 쪽/두 쪽을 바꿀 수 있고, 바꾼 뒤에도 바꾸기 전 화면의 첫 문장이 보인다.
 - [ ] 무대 폭 800px 미만에서는 `두 쪽`을 고를 수 없고 이유가 보인다.
-- [ ] 글자 크기 다섯 단계가 본문·제목·이웃 챕터 화면에 같이 적용되고, 바꾼 뒤에도 읽던 문장이 보인다. 쪽 아래에 반 줄이 잘려 보이지 않는다.
+- [ ] 글자 크기 다섯 단계가 본문·제목에 같이 적용되고, 바꾼 뒤에도 읽던 문장이 보인다. 쪽 아래에 반 줄이 잘려 보이지 않는다.
 - [ ] 쪽 보기와 글자 크기가 새로고침 뒤에도 유지된다. 저장값을 지우거나 망가뜨리면 첫 방문처럼 열린다 (데스크톱 크기면 두 쪽, 아니면 한 쪽, 글자 100%).
 - [ ] 첫 방문 뒤 창 너비를 바꾸고 새로고침해도 처음 정한 쪽 보기가 유지된다.
 - [ ] `data-settings-commit`이 쪽 보기를 누를 때 1 오르고, 글자 크기는 창을 닫을 때만 1 오른다 (크기가 처음과 같으면 그대로).
@@ -172,3 +172,4 @@
 
 - 2026-12-05: 작성
 - 2026-12-05: 사용자 검토 반영 — 좁은 화면은 한 쪽, 데스크톱 첫 방문 기본값은 두 쪽, BE 계약 차이는 위치 알림 phase에서 PR로. 상태 `승인됨`
+- 2026-12-06: 계획 변경 — Phase 29(PR #68)가 쪽 넘김 미끄러짐과 이웃 챕터 화면(`NeighborView`)을 지우고 `use-reader.test.ts`를 만들었다. `main`을 합치고 `NeighborView` 관련 항목을 빼고, `use-reader` 테스트는 있는 파일에 더하고, `use-pagination.ts`의 낡은 주석을 고치는 일을 더했다. 상태 `진행 중`

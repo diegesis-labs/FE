@@ -33,7 +33,21 @@ export function ViewSettings({ reader }: { reader: Reader }) {
           <ALargeSmall aria-hidden />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-64 space-y-5" aria-label="보기 설정">
+      <PopoverContent
+        align="end"
+        className="w-64 space-y-5"
+        aria-label="보기 설정"
+        // 창을 열면 고른 쪽 보기에 포커스를 둔다. 그대로 두면 DOM의 첫 칸(`한 쪽`)에 가서,
+        // 두 쪽을 고른 상태에서도 고르지 않은 칸에 포커스가 있다.
+        onOpenAutoFocus={(event) => {
+          const checked = (event.currentTarget as HTMLElement | null)?.querySelector<HTMLElement>(
+            'input[type="radio"]:checked',
+          )
+          if (!checked) return
+          event.preventDefault()
+          checked.focus()
+        }}
+      >
         <fieldset>
           <legend className="mb-2 text-sm font-medium">쪽 보기</legend>
           <div className="grid grid-cols-2 border border-control-border">

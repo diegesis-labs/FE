@@ -1,11 +1,11 @@
 # Phase 30: 리더 보기 설정 (쪽 보기 버튼, 글자 크기)
 
-- 상태: 진행 중
+- 상태: 리뷰 중
 - 선행 phase: [29 리더 화면의 스크롤 막기](29-reader-scroll-lock.md) ([#66](https://github.com/diegesis-labs/FE/issues/66)) (같은 파일 `BookReaderPage`·`PageStage`를 고친다. 이 문서는 먼저 커밋하고, 코드는 29가 머지된 `origin/main`을 합친 뒤 시작)
 - 관련 이슈: [#67](https://github.com/diegesis-labs/FE/issues/67)
 - 브랜치: `feat/67-reader-view-settings`
 - 계획 커밋: `9e43048`
-- 구현 커밋: RED `4c3bba1` → `b242ce2` (lib), RED `b59676b` → `c114513` (model), `43660ad` (화면), 리뷰 수정 `476b1fa`
+- 구현 커밋: RED `4c3bba1` → `b242ce2` (lib), RED `b59676b` → `c114513` (model), `43660ad` (화면), 리뷰 수정 `476b1fa`, 창이 열린 동안 책 막기 `db99d2d`
 - 리뷰 문서: [30-reader-view-settings-review.md](../reviews/30-reader-view-settings-review.md) (리뷰 단계에서 작성)
 
 ## 목표
@@ -153,7 +153,7 @@
 - [x] 7. `ChapterBody`·`PageStage`에 `--reader-font-size`, `data-settings-commit`
 - [x] 8. 화면 확인: 한 쪽↔두 쪽, 다섯 단계 글자 크기, 좁은 화면에서 두 쪽 막힘, 새로고침 뒤 설정 유지, 읽던 문장 유지
 - [x] 9. `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`
-- [ ] 10. 창을 `modal`로 열고 창 뒤에 옅은 막을 깐다. Chrome에서 창이 열린 채 본문 오른쪽 1/3·하단 다음 쪽 버튼·끌기를 해도 창만 닫히고 쪽이 그대로인지 확인 (2026-12-06 추가)
+- [x] 10. 창을 `modal`로 열고 창 뒤에 옅은 막을 깐다. Chrome에서 창이 열린 채 본문 오른쪽 1/3·하단 다음 쪽 버튼·끌기를 해도 창만 닫히고 쪽이 그대로인지 확인 (2026-12-06 추가)
 
 ## 완료 기준
 

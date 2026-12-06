@@ -369,13 +369,12 @@ shadcn/ui 컴포넌트를 쓰되, 아래 규칙에 맞게 `src/shared/ui/`의 �
 | 목록 항목 hover (목차)            | 150ms | `ease-out`    |
 | 이동, 확대 (드로어, 이미지 hover) | 300ms | `ease-in-out` |
 | 사라짐 (드로어 닫힘)              | 200ms | `ease-in`     |
-| 놓은 뒤 미끄러짐 (끌기 끝)        | 300ms | `ease-out`    |
 | 나타남 (페이드인)                 | 400ms | `ease`        |
 
 - 튕기는(bounce) 효과, 큰 회전, 반복 애니메이션은 쓰지 않는다.
 - `prefers-reduced-motion`이 켜져 있으면 이동과 확대를 끈다 (Tailwind `motion-safe:` 접두사 사용). 나타나고 사라지는 것(시트)은 멈춰 있지 않게 흐려짐(`motion-reduce:fade-in-0`·`fade-out-0`)으로 바꾼다.
 - 테마를 바꾸는 순간에는 전환을 모두 끈다. 요소마다 색 전환이 따로 돌면 두 테마가 섞여 보인다 (`shared/lib/theme/ThemeProvider.tsx`).
-- 끌기로 움직이는 것은 미끄러지는 도중에 잡아도 지금 보이는 자리에서 이어서 끈다.
+- 리더의 쪽 넘김에는 움직임이 없다. 틀은 그대로이고 글자만 바로 바뀐다 (Phase 29). 끄는 동안에도 글자는 따라오지 않는다.
 
 ## 6. 로고와 이미지
 

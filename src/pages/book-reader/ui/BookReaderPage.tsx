@@ -15,6 +15,9 @@ import { ReaderTopBar } from './ReaderTopBar'
 /**
  * 책 읽기 화면. 화면 전체를 쓰고 세로 스크롤 없이 쪽을 넘긴다 (Phase 07).
  * 화면이 아주 낮으면(400% 확대 등) 최소 높이 19rem = 막대 2개 + 위아래 여백 + 5줄로 그리고 문서가 세로로 스크롤된다 (Phase 19).
+ * `data-reader`가 있는 동안 문서의 튕김·당겨서 새로고침·가로 쓸기 뒤로 가기를 막는다 (Phase 29, `app/styles/index.css`).
+ * 틀은 `overflow-clip`이라 브라우저도 굴리지 못한다 (포커스 이동, 찾기).
+ * 끌기는 쪽 넘김에만 쓰므로 글자 선택(끌기, 두 번 누르기, 길게 누르기 메뉴)을 막는다 (Phase 29).
  */
 export function BookReaderPage() {
   const { bookId = '' } = useParams()
@@ -22,7 +25,10 @@ export function BookReaderPage() {
   useDocumentTitle(book.data?.title)
 
   return (
-    <div className="flex h-dvh min-h-76 flex-col overflow-hidden bg-background text-foreground">
+    <div
+      data-reader
+      className="flex h-dvh min-h-76 flex-col overflow-clip bg-background text-foreground select-none [-webkit-touch-callout:none]"
+    >
       {book.isPending ? (
         <div className="flex flex-1 flex-col">
           <div aria-hidden className="h-14 border-b" />

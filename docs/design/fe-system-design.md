@@ -22,7 +22,7 @@ Diegesis FE는 테스트 참가자가 Google 계정으로 로그인해 책을 �
 | BE 없이는 MSW 목                                | 개발 서버와 PR 미리보기는 같은 `apiClient`를 쓰고, 네트워크 단에서 목이 받는다. 운영 번들에는 목 코드가 없다.       |
 | 리더 위치는 URL이 기준                          | `?chapter=N&s=M`(보이는 첫 문장 번호). 화면·글자 크기가 바뀌어도 같은 문장으로 돌아온다.                            |
 | 책은 버전이 있다                                | 같은 책을 다시 적재하면 `version_no`가 커진다. 챕터 캐시 키에 버전을 넣어 옛 본문과 새 본문이 섞이지 않는다.        |
-| 제품 레이어에 Effect·타이머 없음                | 쪽 재기는 ref 콜백, 외부 구독은 `shared/lib` 훅, 슬라이드 끝은 `transitionend`로 한다.                              |
+| 제품 레이어에 Effect·타이머 없음                | 쪽 재기는 ref 콜백, 외부 구독은 `shared/lib` 훅으로 한다.                                                           |
 
 ---
 
@@ -449,7 +449,7 @@ classDiagram
 | 부분              | 하는 일                                                                                                           |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------- |
 | `ReaderTopBar`    | 책 목록 버튼, 가운데 제목(양쪽 칸을 같은 너비로 두는 grid), 목차 서랍(`ChapterToc`, `shared/ui/sheet`), 테마 버튼 |
-| `PageStage`       | `<main>` 안의 본문 무대. 본문 띠를 재고, 잘라 보여 주고, 끌기·탭(`useSwipe`)을 받는다. 경계에서는 `NeighborView`  |
+| `PageStage`       | `<main>` 안의 본문 무대. 본문 띠를 재고, 잘라 보여 주고, 끌기·탭(`useSwipe`)을 받는다.                            |
 | `ReaderBottomBar` | 이전·다음 쪽 버튼, 쪽 표시, 늘 있는 쪽 알림 영역(`aria-live`), 책 끝 안내                                         |
 
 순수 계산은 `lib/`(`geometry`, `paginate`, `resolve-position`, `resolve-chapter`, `keyboard`, `swipe`)에, 상태와 React 훅은 `model/`(`use-reader`, `use-pagination`, `use-swipe`)에 둔다.
@@ -537,9 +537,7 @@ flowchart LR
     kb["⌨️ 키보드<br/>→ · PageDown · Space<br/>← · PageUp · Shift+Space"] --> guard{"입력 중 · 수정키 ·<br/>목차 열림 · 버튼 위 Space?"}
     guard -->|"예"| skip["리더가 가로채지 않음"]
     guard -->|"아니오"| can
-    swipe["👆 가로 끌기 · 탭<br/>useSwipe"] --> sel{"글이 선택돼 있었나?<br/>(탭만)"}
-    sel -->|"예"| unsel["선택만 풀고 넘기지 않음"]
-    sel -->|"아니오"| can
+    swipe["👆 가로 끌기 · 탭<br/>useSwipe"] --> can
     btn["🔘 하단 막대<br/>이전 쪽 · 다음 쪽"] --> can
     can{"canPrev / canNext"} -->|"가능"| turn["turn(dir)"]
 
@@ -550,33 +548,30 @@ flowchart LR
     classDef action fill:#90EE90,stroke:#333,stroke-width:2px,color:darkgreen
     classDef muted fill:#F5F5F5,stroke:#333,stroke-width:2px,color:black
     class kb,swipe,btn,toc input
-    class guard,can,sel decision
+    class guard,can decision
     class turn,goto action
-    class skip,unsel muted
+    class skip muted
 ```
 
-- **끌기**(`useSwipe`, Pointer 이벤트): 가로로 10px 넘게(세로보다 많이) 움직이면 끌기다. 끄는 동안에만 무대에 `data-dragging`을 붙여 글 선택을 막고, 그 밖에는 본문을 선택할 수 있다. 끄는 동안에는 띠의 CSS 변수(`--drag-dx`)만 바꿔서 다시 렌더하지 않는다.
-- **미끄러지는 도중 잡기**: 끌기를 시작할 때 띠가 지금 보이는 위치와 도착 위치의 차이를 시작값으로 둔다. 놓으면 `ease-out`으로 도착 위치(또는 넘긴 쪽)로 미끄러진다. 놓은 자리가 이미 도착 위치라 미끄러질 일이 없으면 끊긴 미끄러짐의 끝(`onSlideEnd`)을 바로 알린다 (phase 21).
+- **끌기**(`useSwipe`, Pointer 이벤트): 가로로 10px 넘게(세로보다 많이) 움직이면 끌기다. 끄는 동안 글자는 움직이지 않는다. 놓을 때 보이는 너비의 20%를 넘게 끌었거나 끈 방향으로 빠르게 튕겼으면 넘긴다 (phase 29. 그전에는 띠가 손가락을 따라왔다).
+- **글 선택**: 리더 전체가 `select-none`이라 끌기와 글 선택이 겹치지 않는다 (phase 29).
 - **끝 쪽 버튼**은 `disabled`가 아니라 `aria-disabled`라 포커스가 남는다 (phase 20).
 
 ### 7.5 쪽 넘김 상태
 
-`turn(dir)`은 같은 챕터 안이면 띠만 옮기고, 챕터 경계면 이웃 챕터의 맞닿은 화면(`NeighborView`)까지 같은 띠로 밀어낸 뒤 챕터를 바꾼다.
+`turn(dir)`은 같은 챕터 안이면 띠를 다음 화면 자리로 옮기고, 챕터 경계면 바로 이웃 챕터로 위치를 바꾼다. 어느 쪽이든 움직임 없이 바로 바뀐다 (phase 29. 그전에는 띠가 300ms 미끄러지고 챕터 경계에서는 이웃 챕터 화면까지 밀려 들어왔다).
 
 ```mermaid
 stateDiagram-v2
     direction LR
-    state "대기" as Idle
-    state "같은 챕터 안 미끄러짐" as Slide
-    state "밀려 나가는 중 (leaving)" as Leaving
+    state "화면 n (챕터 c)" as View
+    state "화면 n±1 (챕터 c)" as Next
+    state "이웃 챕터 첫·마지막 화면" as Neighbor
 
-    [*] --> Idle
-    Idle --> Slide: turn, 대상 화면이 챕터 안
-    Slide --> Idle: transitionend
-    Idle --> Leaving: turn, 챕터 경계, 이웃 챕터 있음
-    Leaving --> Idle: onSlideEnd → enterChapter (새 URL, 새 챕터 띠가 제자리)
-    Leaving --> Idle: 뒤로 가기 등으로 위치가 바뀜 (상태의 at이 맞지 않음)
-    Idle --> Idle: 움직임 줄이기 켬, 또는 목차 이동 (바로 바꿈)
+    [*] --> View
+    View --> Next: turn, 대상 화면이 챕터 안 (?s replace)
+    View --> Neighbor: turn, 챕터 경계, 이웃 챕터 있음 (?chapter&s push)
+    View --> View: turn, 책의 처음·끝 (아무것도 하지 않음)
 ```
 
 | 전이                 | URL 변화                                    |
@@ -585,11 +580,10 @@ stateDiagram-v2
 | 챕터 경계 넘김       | 새 `?chapter&s`를 `push` (뒤로 가기 가능)   |
 | 목차에서 이동        | 새 `?chapter&s`를 `push`                    |
 
-- 앞뒤 2챕터는 늘 미리 받는다. 바로 옆 챕터는 경계에서 미리 그릴 화면이기도 하다.
+- 앞뒤 2챕터와 그 글꼴 조각은 늘 미리 받는다. 챕터 경계에서 바로 넘어갈 때 빈 화면이나 다른 글꼴이 보이지 않게 하려는 것이다.
 - 다음 챕터로 가면 그 챕터 첫 문장, 이전 챕터로 가면 마지막 문장을 기준으로 삼아 마지막 쪽이 열린다.
-- `leaving` 동안에는 `turn`을 무시한다. 미끄러짐이 끝나야(`transitionend`, 또는 위 "미끄러지는 도중 잡기"의 바로 알림) 챕터를 바꾼다.
-- 슬라이드 상태에는 유효한 위치(`at`)가 붙어 있어서, 그 사이 위치가 바뀌면 없던 것으로 본다.
-- 움직임 줄이기(`prefers-reduced-motion`)면 미끄러짐 없이 바로 바꾼다. 목차 시트는 미끄러지지 않고 흐려진다.
+- 넘긴 쪽 번호(`turned`)는 같은 쪽 표·같은 기준 문장인 동안만 쓴다. 기준 문장이 앞 쪽에서 이어지는 문장이면 그 문장으로 찾은 쪽이 넘긴 쪽보다 한 쪽 앞이기 때문이다.
+- 움직임 줄이기(`prefers-reduced-motion`)와 관계없이 쪽 넘김에는 움직임이 없다. 목차 시트는 움직임 줄이기면 미끄러지지 않고 흐려진다.
 
 ---
 

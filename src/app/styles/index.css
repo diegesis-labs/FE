@@ -179,4 +179,10 @@
   a {
     @apply underline underline-offset-2;
   }
+  /* 리더가 떠 있는 동안 문서 끝의 튕김, 당겨서 새로고침, 트랙패드 가로 쓸기 뒤로 가기를 막는다 (Phase 29).
+     스크롤 자체는 막지 않아서 400% 확대의 세로 스크롤(Phase 19)은 남는다. */
+  html:has([data-reader]),
+  html:has([data-reader]) body {
+    overscroll-behavior: none;
+  }
 }

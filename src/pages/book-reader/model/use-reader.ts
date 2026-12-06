@@ -41,7 +41,7 @@ export function useReader(book: BookDetail) {
   const fontsVersion = useFontsVersion()
   const stage = useElementSize<HTMLDivElement>()
   const rootFontSize = useRootFontSize()
-  const geometry = pageGeometry(stage.width, stage.height, spread, rootFontSize)
+  const geometry = pageGeometry(stage.width, stage.height, spread ? 2 : 1, rootFontSize)
 
   const position = resolvePosition(book, searchParams)
   const chapter = useQuery({

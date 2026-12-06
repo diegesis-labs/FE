@@ -1,0 +1,109 @@
+import { cn } from 'cn'
+import { ALargeSmall, Minus, Plus } from 'lucide-react'
+import { useId } from 'react'
+
+import { Button } from '@/shared/ui/button'
+import { Popover, PopoverContent, PopoverTrigger } from '@/shared/ui/popover'
+
+import type { PagesPerView } from '../lib/geometry'
+import { FONT_SCALES } from '../lib/view-settings'
+import type { Reader } from '../model/use-reader'
+
+const PAGE_VIEWS: { value: PagesPerView; label: string }[] = [
+  { value: 1, label: '한 쪽' },
+  { value: 2, label: '두 쪽' },
+]
+
+/**
+ * 보기 설정 버튼과 창: 쪽 보기(한 쪽 | 두 쪽), 글자 크기(다섯 단계) (Phase 30).
+ * 쪽 보기는 누르는 즉시, 글자 크기는 창을 닫을 때 확정된다 (`useViewSettings`).
+ * 두 쪽을 담을 수 없는 무대에서는 `두 쪽`을 고를 수 없고 이유를 보인다. 저장된 값은 그대로 둔다.
+ */
+export function ViewSettings({ reader }: { reader: Reader }) {
+  const { viewSettings, canSpread } = reader
+  const { settings, open, setOpen, setPagesPerView, stepFont } = viewSettings
+  const id = useId()
+  const atSmallest = settings.fontScale === FONT_SCALES[0]
+  const atLargest = settings.fontScale === FONT_SCALES[FONT_SCALES.length - 1]
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button variant="ghost" size="icon" aria-label="보기 설정">
+          <ALargeSmall aria-hidden />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-64 space-y-5" aria-label="보기 설정">
+        <fieldset>
+          <legend className="mb-2 text-sm font-medium">쪽 보기</legend>
+          <div className="grid grid-cols-2 border border-control-border">
+            {PAGE_VIEWS.map(({ value, label }) => {
+              const unavailable = value === 2 && !canSpread
+              return (
+                <label
+                  key={value}
+                  className={cn(
+                    'flex h-10 cursor-pointer items-center justify-center text-sm transition-colors duration-250 ease-out hover:bg-accent hover:text-accent-foreground has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:outline-2 has-focus-visible:outline-offset-2',
+                    unavailable && 'cursor-default text-foreground/50 hover:bg-transparent',
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name={`${id}-pages`}
+                    value={value}
+                    checked={settings.pagesPerView === value}
+                    aria-disabled={unavailable || undefined}
+                    aria-describedby={unavailable ? `${id}-narrow` : undefined}
+                    onChange={() => {
+                      if (!unavailable) setPagesPerView(value)
+                    }}
+                    className="sr-only"
+                  />
+                  {label}
+                </label>
+              )
+            })}
+          </div>
+          {!canSpread && (
+            <p id={`${id}-narrow`} className="mt-2 text-xs text-muted-foreground">
+              화면이 좁아 두 쪽으로 볼 수 없습니다.
+            </p>
+          )}
+        </fieldset>
+        <div role="group" aria-labelledby={`${id}-font`}>
+          <p id={`${id}-font`} className="mb-2 text-sm font-medium">
+            글자 크기
+          </p>
+          <div className="flex items-center justify-between border border-control-border">
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="글자 작게"
+              aria-disabled={atSmallest}
+              onClick={() => {
+                if (!atSmallest) stepFont(-1)
+              }}
+            >
+              <Minus aria-hidden />
+            </Button>
+            <output aria-live="polite" className="font-typewriter text-sm">
+              <span className="sr-only">글자 크기 </span>
+              {settings.fontScale * 100}%
+            </output>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label="글자 크게"
+              aria-disabled={atLargest}
+              onClick={() => {
+                if (!atLargest) stepFont(1)
+              }}
+            >
+              <Plus aria-hidden />
+            </Button>
+          </div>
+        </div>
+      </PopoverContent>
+    </Popover>
+  )
+}

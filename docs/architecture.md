@@ -168,7 +168,7 @@ BE [docs/API.md](https://github.com/diegesis-labs/BE/blob/main/docs/API.md) 1절
 
 `/books/:bookId`는 일반 레이아웃(`RootLayout`) 밖의 라우트다. 자세한 설계는 [phase 07](phases/07-book-reader.md).
 
-- 챕터 글을 CSS 다단으로 쪽(단) 너비만큼씩 이어 놓고, 보이는 영역이 한 쪽 또는 두 쪽(가로 1024px 이상)만 잘라 보여 준다. 쪽을 넘기면 띠를 `translateX`로 움직임 없이 옮겨, 틀은 그대로이고 글자만 바뀐다 (Phase 29).
+- 챕터 글을 CSS 다단으로 쪽(단) 너비만큼씩 이어 놓고, 보이는 영역이 한 쪽 또는 두 쪽만 잘라 보여 준다. 한 쪽/두 쪽과 글자 크기는 사용자가 "보기 설정"에서 고르고 이 기기에 저장한다 (Phase 30). 쪽을 넘기면 띠를 `translateX`로 움직임 없이 옮겨, 틀은 그대로이고 글자만 바뀐다 (Phase 29).
 - 위치는 URL `?chapter=N&s=M`(보이는 첫 문장 번호)이 기준이다. 화면 크기가 바뀌어도 같은 문장이 보이는 쪽으로 돌아온다.
 - 화면에 보이는 문장 범위는 무대 요소의 `data-chapter`·`data-first-sentence`·`data-last-sentence`에 있다. 음악 phase에서 위치 알림(`POST /books/{id}/position`)에 쓴다.
 - 제품 레이어에서 Effect를 쓰지 않으려고, 쪽 재기는 ref 콜백에서, 크기·미디어 쿼리·글꼴은 `shared/lib/dom`의 구독 훅으로 처리한다.

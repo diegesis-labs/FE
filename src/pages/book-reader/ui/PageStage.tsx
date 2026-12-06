@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { Link } from 'react-router'
 
 import { BookVersionChangedError } from '@/entities/book'
@@ -28,6 +29,7 @@ export function PageStage({ reader }: { reader: Reader }) {
     canPrev,
     canNext,
     turn,
+    viewSettings,
   } = reader
   const swipe = useSwipe({
     viewportWidth: geometry.viewportWidth,
@@ -48,6 +50,9 @@ export function PageStage({ reader }: { reader: Reader }) {
       data-chapter={position?.chapterNo}
       data-first-sentence={range?.first}
       data-last-sentence={range?.last}
+      // 보기 설정 확정 수. 위치 알림 phase가 이 값이 바뀌면 다음 화면의 곡을 다시 받는다 (Phase 30).
+      data-settings-commit={viewSettings.settingsCommit}
+      style={{ '--reader-font-size': `${geometry.fontSize}px` } as CSSProperties}
     >
       {showError ? (
         // 에러 안내는 쪽 높이에 맞춘 본문 틀 밖, 무대 전체에서 스크롤되게 둔다. 쪽이 몇 줄뿐이어도 버튼에 닿는다 (Phase 19).
@@ -81,10 +86,13 @@ export function PageStage({ reader }: { reader: Reader }) {
             ) : (
               <div
                 ref={measureRef}
-                className={cn(!layout && 'invisible')}
+                className={cn('text-(length:--reader-font-size)', !layout && 'invisible')}
                 style={{ ...columnTrackStyle(geometry), transform: `translateX(${-offset}px)` }}
               >
-                <h2 className="mb-8 font-display text-2xl leading-snug">{chapter.data.title}</h2>
+                {/* 제목은 본문 글자 크기의 1.5배라 글자 크기 설정을 같이 따른다 */}
+                <h2 className="mb-8 font-display text-[1.5em] leading-snug">
+                  {chapter.data.title}
+                </h2>
                 <ChapterBody chapter={chapter.data} />
               </div>
             )}

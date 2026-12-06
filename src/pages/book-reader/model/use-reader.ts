@@ -6,7 +6,6 @@ import { type BookDetail, chapterQuery } from '@/entities/book'
 import {
   useElementSize,
   useFontsVersion,
-  useMediaQuery,
   usePreloadGlyphs,
   useRootFontSize,
 } from '@/shared/lib/dom'
@@ -14,10 +13,10 @@ import {
 import { pageGeometry } from '../lib/geometry'
 import { pageForAnchor, visibleRange } from '../lib/paginate'
 import { positionParams, resolvePosition } from '../lib/resolve-position'
+import { canShowSpread } from '../lib/view-settings'
 import { usePagination } from './use-pagination'
+import { useViewSettings } from './use-view-settings'
 
-/** 두 쪽 펼침: 가로 화면이고 폭 1024px 이상 */
-const SPREAD_QUERY = '(min-width: 1024px) and (orientation: landscape)'
 /** 지금 챕터 앞뒤로 미리 받아 둘 챕터 수 (2026-11-24 FE·BE 회의 E4: 2챕터 정도 미리 받기) */
 const PRELOAD_CHAPTERS = 2
 
@@ -37,11 +36,16 @@ type TurnedPage = {
 /** 리더의 상태와 동작. 위치는 URL(`?chapter&s`)이 기준이다 */
 export function useReader(book: BookDetail) {
   const [searchParams, setSearchParams] = useSearchParams()
-  const spread = useMediaQuery(SPREAD_QUERY)
+  const viewSettings = useViewSettings()
   const fontsVersion = useFontsVersion()
   const stage = useElementSize<HTMLDivElement>()
   const rootFontSize = useRootFontSize()
-  const geometry = pageGeometry(stage.width, stage.height, spread ? 2 : 1, rootFontSize)
+  // 쪽 보기는 사용자가 고른 값을 따른다. 두 쪽을 담을 수 없는 무대에서만 한 쪽으로 그린다 (저장값은 그대로).
+  const canSpread = canShowSpread(stage.width)
+  const pagesPerView = viewSettings.settings.pagesPerView === 2 && canSpread ? 2 : 1
+  // 본문 글자 크기 = 브라우저 기본 글자 크기 × 고른 단계. 브라우저 글자 크기 설정은 계속 따른다.
+  const fontSize = rootFontSize * viewSettings.settings.fontScale
+  const geometry = pageGeometry(stage.width, stage.height, pagesPerView, fontSize)
 
   const position = resolvePosition(book, searchParams)
   const chapter = useQuery({
@@ -131,7 +135,8 @@ export function useReader(book: BookDetail) {
     stageRef: stage.ref,
     geometry,
     fontsVersion,
-    spread,
+    viewSettings,
+    canSpread,
     measureRef,
     layout,
     page: firstPage,

@@ -1,11 +1,11 @@
 # Phase 31: 운영 주소 하나로 모으기
 
-- 상태: 승인됨
+- 상태: 리뷰 중
 - 선행 phase: 없음 (`origin/main`에서 시작)
 - 관련 이슈: [#70](https://github.com/diegesis-labs/FE/issues/70)
 - 브랜치: `fix/70-canonical-host`
-- 계획 커밋: (승인 후 이 문서만 커밋·푸시한 해시)
-- 구현 커밋: (구현 완료 후 커밋 해시)
+- 계획 커밋: `39c8c34`
+- 구현 커밋: `4c1d028`, 문서 `5e1e150`
 - 리뷰 문서: [31-canonical-host-review.md](../reviews/31-canonical-host-review.md) (리뷰 단계에서 작성)
 
 ## 목표
@@ -105,10 +105,10 @@ TDD 대상(`src/`의 `.ts`)을 바꾸지 않는다. 동작은 컨테이너를 �
 
 ## 작업 단계
 
-- [ ] 1. `41-canonical-host.sh`와 nginx 템플릿, Dockerfile
-- [ ] 2. 로컬 컨테이너로 위 표의 앞 다섯 줄 확인
-- [ ] 3. README, architecture.md 고치기
-- [ ] 4. `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`
+- [x] 1. `41-canonical-host.sh`와 nginx 템플릿, Dockerfile
+- [x] 2. 로컬 컨테이너로 위 표의 앞 다섯 줄 확인
+- [x] 3. README, architecture.md 고치기
+- [x] 4. `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`
 - [ ] 5. 머지·배포 뒤 `gcloud run services update diegesis-fe --update-env-vars=CANONICAL_ORIGIN=…,ALIAS_HOSTS=…` (사용자 확인 후)
 - [ ] 6. 운영에서 A로 들어가 B로 가는지, 로그인이 한 번에 되는지 확인
 
@@ -131,3 +131,4 @@ TDD 대상(`src/`의 `.ts`)을 바꾸지 않는다. 동작은 컨테이너를 �
 ## 변경 기록
 
 - 2026-12-08: 작성
+- 2026-12-08: 구현 중 nginx 템플릿 맨 앞에 `map_hash_bucket_size 128;`을 더했다. Cloud Run 호스트 이름(약 50자)이 기본 버킷(64)에 들어가지 않아 nginx가 뜨지 않았다. 계획의 동작은 바뀌지 않는다.

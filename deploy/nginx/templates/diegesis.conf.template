@@ -1,6 +1,10 @@
 # Diegesis FE nginx 설정 (Phase 15). 컨테이너가 뜰 때 envsubst가 ${PORT}를 채워 /etc/nginx/conf.d/diegesis.conf로 만든다.
 # nginx 변수($uri 등)는 환경 변수가 아니므로 envsubst가 건드리지 않는다.
 
+# map 해시의 버킷 크기. 아래 운영 주소 map의 Cloud Run 호스트 이름(약 50자)이 기본값(64)에 들어가지 않아
+# nginx가 뜨지 않는다 (Phase 31). 첫 map보다 앞에 있어야 한다.
+map_hash_bucket_size 128;
+
 # 접근 로그에 쿼리 문자열을 남기지 않는다. Google 로그인 결과(code, state)가 쿼리로 오기 때문이다.
 # $uri는 try_files 뒤에 /index.html로 바뀌므로, 브라우저가 요청한 경로에서 ? 앞만 잘라 쓴다.
 map $request_uri $diegesis_log_path {
@@ -15,10 +19,23 @@ map $http_x_forwarded_proto $diegesis_forwarded_proto {
     ""      $scheme;
 }
 
+# 다른 주소(ALIAS_HOSTS)로 온 요청이면 운영 주소(CANONICAL_ORIGIN), 아니면 빈 값 (Phase 31).
+# 항목은 41-canonical-host.sh가 만든다. 환경 변수가 없으면 파일이 비어 언제나 빈 값이다.
+map $host $diegesis_canonical_origin {
+    default "";
+    include /etc/nginx/canonical-hosts.conf;
+}
+
 server {
     listen ${PORT};
     server_name _;
     root /usr/share/nginx/html;
+
+    # 다른 주소로 들어오면 /api/를 포함한 모든 경로를 같은 경로·쿼리 그대로 운영 주소로 보낸다.
+    # 302: 301은 브라우저가 오래 기억해서, 나중에 운영 주소를 바꾸면 리디렉션이 맞물려 돌 수 있다.
+    if ($diegesis_canonical_origin) {
+        return 302 $diegesis_canonical_origin$request_uri;
+    }
 
     access_log /var/log/nginx/access.log diegesis;
     server_tokens off;

@@ -27,6 +27,7 @@ RUN rm /etc/nginx/conf.d/default.conf && rm -rf /usr/share/nginx/html/*
 COPY deploy/nginx/templates/ /etc/nginx/templates/
 COPY deploy/nginx/snippets/ /etc/nginx/snippets/
 COPY --chmod=755 deploy/nginx/40-api-upstream.sh /docker-entrypoint.d/40-api-upstream.sh
+COPY --chmod=755 deploy/nginx/41-canonical-host.sh /docker-entrypoint.d/41-canonical-host.sh
 COPY --from=build /app/dist /usr/share/nginx/html
 # Cloud Run이 PORT를 넣는다 (기본 8080). 템플릿의 ${PORT}에 들어간다.
 ENV PORT=8080

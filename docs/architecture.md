@@ -188,10 +188,10 @@ BE [docs/API.md](https://github.com/diegesis-labs/BE/blob/main/docs/API.md) 1절
 
 GCP Cloud Run에 nginx 컨테이너로 올린다. 도메인은 사지 않고 Cloud Run 기본 주소를 운영 주소로 쓴다.
 
-운영 주소: <https://diegesis-fe-872555598631.asia-northeast3.run.app>
+운영 주소: <https://diegesis-fe-fcfmer236q-du.a.run.app>
 
 - HTTPS 인증서는 구글이 발급하고 갱신한다. DNS 설정이 없다.
-- 같은 서비스에 예전 형식의 주소(`https://diegesis-fe-fcfmer236q-du.a.run.app`)도 열려 있다. 문서, OAuth, 테스트 참가자에게는 위의 주소 하나만 쓴다. 두 주소는 출처가 달라서 로그인 쿠키를 나눠 쓰지 않는다.
+- 같은 서비스에 다른 형식의 주소(`https://diegesis-fe-872555598631.asia-northeast3.run.app`)도 열려 있다. Cloud Run은 둘 중 하나만 끌 수 없다. 운영 주소는 BE `FRONTEND_URL`과 같아야 한다 (Google 로그인의 돌아올 주소, 상태를 바꾸는 요청의 `Origin` 확인, 음원 버킷 CORS가 모두 이 값을 따른다. BE INFRA.md 3.5절). 그래서 nginx가 다른 주소로 온 요청을 같은 경로·쿼리 그대로 운영 주소로 `302` 보낸다 (아래 "컨테이너", [phase 31](phases/31-canonical-host.md)). 두 주소는 출처가 달라서 로그인 쿠키를 나눠 쓰지 않는다.
 - 주소에 프로젝트 번호가 들어간다. 프로젝트나 서비스를 다시 만들면 주소가 바뀐다 ([phase 15](phases/15-gcp-deploy.md) 위험 1).
 
 ### 구성
@@ -222,6 +222,7 @@ GCP Cloud Run에 nginx 컨테이너로 올린다. 도메인은 사지 않고 Clo
     - 개발 서버(`pnpm dev`)에는 CSP가 없다. CSP에 걸리는지는 컨테이너로 확인한다.
   - 접근 로그에 쿼리 문자열을 남기지 않는다 (Google 로그인 결과의 `code`). 다만 Cloud Run 자체 요청 로그에는 남는다 ([phase 15](phases/15-gcp-deploy.md) 위험 7).
   - `/api/`: 환경 변수 `BE_ORIGIN`이 비어 있으면 404 `text/plain`. 있으면 그 출처로 넘긴다 (아래 "BE 연결").
+  - 운영 주소로 모으기 ([phase 31](phases/31-canonical-host.md), `41-canonical-host.sh`): 요청의 `Host`가 환경 변수 `ALIAS_HOSTS`(공백으로 여럿)에 있으면 `/api/`를 포함한 모든 경로를 `CANONICAL_ORIGIN`의 같은 경로·쿼리로 `302` 보낸다. 정확히 같은 호스트만 보내므로 PR 미리보기(`pr-<번호>---…`)는 그대로다. 둘 다 비어 있으면 보내지 않는다 (로컬, 데모 모드). 하나만 있거나, 스킴이 없거나, 경로가 있거나, 운영 호스트가 `ALIAS_HOSTS`에도 있으면 컨테이너가 뜨지 않는다. `302`인 이유: `301`은 브라우저가 오래 기억해서 나중에 운영 주소를 바꾸면 리디렉션이 맞물려 돌 수 있다.
 - 로컬에서 돌려 보기:
 
   ```bash
@@ -236,12 +237,12 @@ GCP Cloud Run에 nginx 컨테이너로 올린다. 도메인은 사지 않고 Clo
 `cloudbuild.yaml`이 빌드 → 이미지 올리기 → Cloud Run 배포를 한다. 트리거는 `fe-build` 서비스 계정으로 돈다.
 
 - **`main`에 머지**: `fe-main`이 머지 커밋을 빌드해서 트래픽 없이 리비전을 만들고, production 트래픽 100%를 그 리비전으로 옮긴다. 리비전 이름은 `diegesis-fe-<커밋 7자리>-<빌드 ID 6자리>`다.
-- **PR**: `fe-pr`이 같은 빌드를 트래픽 없이 배포하고 `pr-<번호>` 태그를 붙인다. 주소: `https://pr-<번호>---diegesis-fe-872555598631.asia-northeast3.run.app`. 조직 밖 사람의 PR은 `/gcbrun` 댓글 승인 뒤에만 돈다.
+- **PR**: `fe-pr`이 같은 빌드를 트래픽 없이 배포하고 `pr-<번호>` 태그를 붙인다. 주소: `https://pr-<번호>---diegesis-fe-fcfmer236q-du.a.run.app` (다른 형식 `pr-<번호>---diegesis-fe-872555598631.asia-northeast3.run.app`도 열린다). 조직 밖 사람의 PR은 `/gcbrun` 댓글 승인 뒤에만 돈다.
   - PR 미리보기는 공개 주소다 (Vercel Preview와 달리 로그인 보호가 없다).
   - 트래픽은 "가장 최근 리비전"이 아니라 이름으로 옮긴다. `main` 배포 도중에 PR 빌드가 리비전을 만들어도 production이 PR 코드로 바뀌지 않는다.
   - PR 빌드는 PR 브랜치의 `cloudbuild.yaml`로 돌고 `fe-build` 권한을 쓴다. 그래서 PR 코드가 production 서비스의 설정이나 트래픽을 바꿀 수 있다. 조직 밖 사람의 PR에 `/gcbrun`을 달기 전에 `cloudbuild.yaml`과 `Dockerfile`의 변경을 먼저 읽는다.
 - **빌드 시점 값**: `VITE_API_MOCK`은 대체 변수 `_VITE_API_MOCK`으로 정한다. 트리거 값은 `fe-main`이 `false`(실제 BE), `fe-pr`이 `true`(데모 모드)다. 값을 주지 않으면 `cloudbuild.yaml`의 기본값 `false`를 쓰므로, 손으로 배포해도 목이 켜지지 않는다 (Phase 23).
-- **실행 시점 값**: `BE_ORIGIN`은 Cloud Run 서비스의 환경 변수다. 배포가 이 값을 지우지 않는다.
+- **실행 시점 값**: `BE_ORIGIN`, `CANONICAL_ORIGIN`, `ALIAS_HOSTS`는 Cloud Run 서비스의 환경 변수다. 배포가 이 값을 지우지 않는다.
 - **CI와의 관계**: GitHub Actions에는 배포 비밀값이 없다. Cloud Build의 결과는 PR에 `fe-pr (diegesis-front)`로 보이지만 필수 검사가 아니다 (필수는 `check` 하나).
 - **손으로 배포**(트리거가 안 될 때): 작업 트리가 깨끗한 상태에서
 
@@ -328,7 +329,13 @@ BE INFRA.md의 구성 A(FE와 BE가 한 주소를 함께 씀)로 붙였다. ngin
    gcloud run services update diegesis-fe --region=asia-northeast3 --update-env-vars=BE_ORIGIN=https://<BE 주소>
    ```
 
-2. BE 쪽 설정: `FRONTEND_URL`은 위 운영 주소, Google OAuth의 돌아올 주소는 `<운영 주소>/api/auth/google/callback`.
+2. BE 쪽 설정: `FRONTEND_URL`은 위 운영 주소, Google OAuth의 돌아올 주소는 `<운영 주소>/api/auth/google/callback`. FE의 `CANONICAL_ORIGIN`도 같은 값이고, 다른 주소는 `ALIAS_HOSTS`에 둔다. 운영 주소를 바꾸면 BE `FRONTEND_URL`, Google 돌아올 주소, 음원 버킷 CORS, 이 두 값을 함께 바꾼다.
+
+   ```bash
+   gcloud run services update diegesis-fe --region=asia-northeast3 \
+     --update-env-vars=CANONICAL_ORIGIN=https://diegesis-fe-fcfmer236q-du.a.run.app,ALIAS_HOSTS=diegesis-fe-872555598631.asia-northeast3.run.app
+   ```
+
 3. 데모 모드: `fe-main` 트리거의 `_VITE_API_MOCK`은 `false`다 (위 "배포 흐름"). 예전 데모를 연 브라우저에 남은 MSW 서비스 워커는 운영 화면을 다시 열 때 해제된다 (3장 "목 API", Phase 23).
 
 ### Vercel (쓰지 않음)

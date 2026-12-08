@@ -7,12 +7,16 @@
 # 둘 다 비어 있으면 아무것도 보내지 않는다 (로컬, 데모 모드). 값이 잘못되면 컨테이너가 뜨지 않게 실패한다.
 # 조용히 잘못 보내거나 무한 리디렉션되는 것보다 배포 실패가 낫다.
 set -eu
+# ALIAS_HOSTS를 공백으로 나눌 때 *, ? 같은 글자가 파일 이름으로 펼쳐지지 않게 한다.
+set -f
 
 out=/etc/nginx/canonical-hosts.conf
 me=$(basename "$0")
 
 canonical="${CANONICAL_ORIGIN:-}"
-aliases="${ALIAS_HOSTS:-}"
+# 공백만 있는 값은 빈 값으로 본다. 앞뒤와 사이의 공백을 한 칸으로 줄인다.
+set -- ${ALIAS_HOSTS:-}
+aliases="$*"
 
 if [ -z "$canonical" ] && [ -z "$aliases" ]; then
   : > "$out"

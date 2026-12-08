@@ -1,12 +1,12 @@
 # Phase 31: 운영 주소 하나로 모으기
 
-- 상태: 리뷰 중
+- 상태: 완료
 - 선행 phase: 없음 (`origin/main`에서 시작)
 - 관련 이슈: [#70](https://github.com/diegesis-labs/FE/issues/70)
 - 브랜치: `fix/70-canonical-host`
 - 계획 커밋: `39c8c34`
 - 구현 커밋: `4c1d028`, 문서 `5e1e150`
-- 리뷰 문서: [31-canonical-host-review.md](../reviews/31-canonical-host-review.md) (리뷰 단계에서 작성)
+- 리뷰 문서: [31-canonical-host-review.md](../reviews/31-canonical-host-review.md)
 
 ## 목표
 
@@ -109,18 +109,18 @@ TDD 대상(`src/`의 `.ts`)을 바꾸지 않는다. 동작은 컨테이너를 �
 - [x] 2. 로컬 컨테이너로 위 표의 앞 다섯 줄 확인
 - [x] 3. README, architecture.md 고치기
 - [x] 4. `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`
-- [ ] 5. 머지·배포 뒤 `gcloud run services update diegesis-fe --update-env-vars=CANONICAL_ORIGIN=…,ALIAS_HOSTS=…` (사용자 확인 후)
-- [ ] 6. 운영에서 A로 들어가 B로 가는지, 로그인이 한 번에 되는지 확인
+- [x] 5. 머지·배포 뒤 `gcloud run services update diegesis-fe --update-env-vars=CANONICAL_ORIGIN=…,ALIAS_HOSTS=…` (사용자 확인 후)
+- [x] 6. 운영에서 A로 들어가 B로 가는지, 로그인이 한 번에 되는지 확인
 
 ## 완료 기준
 
-- [ ] `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`가 통과한다.
-- [ ] 로컬 컨테이너에서 다른 주소로 온 요청이 운영 주소의 같은 경로·쿼리로 302된다. `/api/`도 같다.
-- [ ] 운영 주소, `localhost`, 목록에 없는 호스트는 그대로 200이다.
-- [ ] 환경 변수가 없으면 지금과 같이 동작한다.
-- [ ] 잘못된 값이면 컨테이너가 뜨지 않는다.
-- [ ] README와 architecture.md의 운영 주소가 BE `FRONTEND_URL`(B)과 같다.
-- [ ] 운영에서 A로 들어가면 B로 가고, A에서 시작한 로그인이 한 번에 된다.
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`가 통과한다.
+- [x] 로컬 컨테이너에서 다른 주소로 온 요청이 운영 주소의 같은 경로·쿼리로 302된다. `/api/`도 같다.
+- [x] 운영 주소, `localhost`, 목록에 없는 호스트는 그대로 200이다.
+- [x] 환경 변수가 없으면 지금과 같이 동작한다.
+- [x] 잘못된 값이면 컨테이너가 뜨지 않는다.
+- [x] README와 architecture.md의 운영 주소가 BE `FRONTEND_URL`(B)과 같다.
+- [x] 운영에서 A로 들어가면 B로 가고, A에서 시작한 로그인이 한 번에 된다.
 
 ## 위험과 열린 질문
 
@@ -132,3 +132,4 @@ TDD 대상(`src/`의 `.ts`)을 바꾸지 않는다. 동작은 컨테이너를 �
 
 - 2026-12-08: 작성
 - 2026-12-08: 구현 중 nginx 템플릿 맨 앞에 `map_hash_bucket_size 128;`을 더했다. Cloud Run 호스트 이름(약 50자)이 기본 버킷(64)에 들어가지 않아 nginx가 뜨지 않았다. 계획의 동작은 바뀌지 않는다.
+- 2026-12-08: 머지(#71) 뒤 운영에 환경 변수를 넣었다. `services update`가 만든 새 리비전은 트래픽을 받지 못했다. 배포가 트래픽을 리비전 이름으로 고정하기 때문이다. 그래서 `update-traffic`으로 옮겼다. architecture.md 5장의 환경 변수 바꾸는 법에 이 단계를 더했다. 운영 확인을 마치고 상태를 `완료`로 바꿨다 (리뷰 문서 5절).

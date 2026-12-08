@@ -243,6 +243,7 @@ GCP Cloud Run에 nginx 컨테이너로 올린다. 도메인은 사지 않고 Clo
   - PR 빌드는 PR 브랜치의 `cloudbuild.yaml`로 돌고 `fe-build` 권한을 쓴다. 그래서 PR 코드가 production 서비스의 설정이나 트래픽을 바꿀 수 있다. 조직 밖 사람의 PR에 `/gcbrun`을 달기 전에 `cloudbuild.yaml`과 `Dockerfile`의 변경을 먼저 읽는다.
 - **빌드 시점 값**: `VITE_API_MOCK`은 대체 변수 `_VITE_API_MOCK`으로 정한다. 트리거 값은 `fe-main`이 `false`(실제 BE), `fe-pr`이 `true`(데모 모드)다. 값을 주지 않으면 `cloudbuild.yaml`의 기본값 `false`를 쓰므로, 손으로 배포해도 목이 켜지지 않는다 (Phase 23).
 - **실행 시점 값**: `BE_ORIGIN`, `CANONICAL_ORIGIN`, `ALIAS_HOSTS`는 Cloud Run 서비스의 환경 변수다. 배포가 이 값을 지우지 않는다.
+  - 값을 바꾸면 `gcloud run services update`가 새 리비전을 만들지만, 트래픽은 넘어가지 않는다. 트래픽을 리비전 이름으로 고정하기 때문이다 (위 PR 항목). gcloud가 "100% 서빙"이라고 출력해도 실제로는 0%다. 바꾼 뒤에는 꼭 `update-traffic`으로 새 리비전에 트래픽을 옮긴다 (아래 "BE 연결", phase 31).
 - **CI와의 관계**: GitHub Actions에는 배포 비밀값이 없다. Cloud Build의 결과는 PR에 `fe-pr (diegesis-front)`로 보이지만 필수 검사가 아니다 (필수는 `check` 하나).
 - **손으로 배포**(트리거가 안 될 때): 작업 트리가 깨끗한 상태에서
 
@@ -327,6 +328,8 @@ BE INFRA.md의 구성 A(FE와 BE가 한 주소를 함께 씀)로 붙였다. ngin
 
    ```bash
    gcloud run services update diegesis-fe --region=asia-northeast3 --update-env-vars=BE_ORIGIN=https://<BE 주소>
+   # 위 출력의 "Revision [diegesis-fe-000NN-xxx]"로 트래픽을 옮긴다. 이 단계를 빼면 운영은 예전 값 그대로다.
+   gcloud run services update-traffic diegesis-fe --region=asia-northeast3 --to-revisions=<새 리비전 이름>=100
    ```
 
 2. BE 쪽 설정: `FRONTEND_URL`은 위 운영 주소, Google OAuth의 돌아올 주소는 `<운영 주소>/api/auth/google/callback`. FE의 `CANONICAL_ORIGIN`도 같은 값이고, 다른 주소는 `ALIAS_HOSTS`에 둔다. 운영 주소를 바꾸면 BE `FRONTEND_URL`, Google 돌아올 주소, 음원 버킷 CORS, 이 두 값을 함께 바꾼다.
@@ -334,7 +337,10 @@ BE INFRA.md의 구성 A(FE와 BE가 한 주소를 함께 씀)로 붙였다. ngin
    ```bash
    gcloud run services update diegesis-fe --region=asia-northeast3 \
      --update-env-vars=CANONICAL_ORIGIN=https://diegesis-fe-fcfmer236q-du.a.run.app,ALIAS_HOSTS=diegesis-fe-872555598631.asia-northeast3.run.app
+   gcloud run services update-traffic diegesis-fe --region=asia-northeast3 --to-revisions=<새 리비전 이름>=100
    ```
+
+   옮긴 뒤 `curl -sI https://diegesis-fe-872555598631.asia-northeast3.run.app/login`이 `302`와 `location: https://diegesis-fe-fcfmer236q-du.a.run.app/login`을 주는지 확인한다.
 
 3. 데모 모드: `fe-main` 트리거의 `_VITE_API_MOCK`은 `false`다 (위 "배포 흐름"). 예전 데모를 연 브라우저에 남은 MSW 서비스 워커는 운영 화면을 다시 열 때 해제된다 (3장 "목 API", Phase 23).
 

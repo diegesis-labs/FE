@@ -1,11 +1,11 @@
 # Phase 32: 공식 로고 넣기 (파비콘, 헤더 워드마크, 홈 화면 아이콘)
 
-- 상태: 승인됨
+- 상태: 진행 중
 - 선행 phase: 없음 (`origin/main`에서 시작)
 - 관련 이슈: [#74](https://github.com/diegesis-labs/FE/issues/74)
 - 브랜치: `feat/74-brand-logo`
-- 계획 커밋: (승인 후 이 문서만 커밋·푸시한 해시)
-- 구현 커밋: (구현 완료 후 커밋 해시)
+- 계획 커밋: `fdbbfb9`, 계획 변경 `6ded754`
+- 구현 커밋: `f631998` (파일), RED `c96bb35` → `27bf408` (크리스마스 아이콘), `92f167f` (워드마크), 문서 `f68cf0f`
 - 리뷰 문서: [32-brand-logo-review.md](../reviews/32-brand-logo-review.md) (리뷰 단계에서 작성)
 
 ## 목표
@@ -98,13 +98,13 @@
 
 ## 작업 단계
 
-- [ ] 1. 원본 PNG 네 개를 `docs/design/logo/`에 넣고, `public/`에 웹용 파일을 만든다. `favicon.svg`를 지운다.
-- [ ] 2. `index.html`에 파비콘과 `apple-touch-icon`을 넣는다.
-- [ ] 3. `season-icon` 테스트를 쓰고 실패를 확인해 RED 커밋한다.
-- [ ] 4. `season-icon`을 구현하고 `main.tsx`에서 부른다.
-- [ ] 5. 헤더와 로그인 화면의 글자를 워드마크 이미지로 바꾼다.
-- [ ] 6. 디자인 시스템 6장·8장·결정 기록을 고친다.
-- [ ] 7. `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`를 통과시키고, 라이트·다크에서 헤더와 로그인 화면, 탭 아이콘을 눈으로 확인한다.
+- [x] 1. 원본 PNG 네 개를 `docs/design/logo/`에 넣고, `public/`에 웹용 파일을 만든다. `favicon.svg`를 지운다.
+- [x] 2. `index.html`에 파비콘과 `apple-touch-icon`을 넣는다.
+- [x] 3. `season-icon` 테스트를 쓰고 실패를 확인해 RED 커밋한다.
+- [x] 4. `season-icon`을 구현하고 `main.tsx`에서 부른다.
+- [x] 5. 헤더와 로그인 화면의 글자를 워드마크 이미지로 바꾼다.
+- [x] 6. 디자인 시스템 6장·8장·결정 기록을 고친다.
+- [ ] 7. `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`를 통과시키고, 라이트·다크에서 헤더와 로그인 화면, 탭 아이콘을 눈으로 확인한다. (검사와 워드마크 확인은 끝. 탭 아이콘은 확인용 브라우저의 확장 프로그램이 탭 아이콘을 덮어써서 리뷰에서 다른 브라우저로 본다)
 
 ## 완료 기준
 

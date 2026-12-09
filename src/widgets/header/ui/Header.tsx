@@ -12,9 +12,22 @@ export function Header() {
   return (
     <header className="border-b">
       <div className="mx-auto flex h-14 max-w-300 items-center justify-between px-4 md:px-10">
-        {/* 로고가 없으므로 서비스명을 제목 서체로 쓴 워드마크를 쓴다. */}
-        <Link to="/" className="font-display text-xl no-underline">
-          Diegesis
+        {/* 공식 워드마크 (Phase 32). 테마에 맞는 한 장만 보인다. 숨긴 쪽은 display: none이라 이름이 한 번만 읽힌다. */}
+        <Link to="/" className="no-underline">
+          <img
+            src="/wordmark-light.webp"
+            alt="Diegesis"
+            width={505}
+            height={192}
+            className="block h-7 w-auto dark:hidden"
+          />
+          <img
+            src="/wordmark-dark.webp"
+            alt="Diegesis"
+            width={505}
+            height={192}
+            className="hidden h-7 w-auto dark:block"
+          />
         </Link>
         <div className="flex items-center gap-1">
           {me.data?.role === 'admin' && (

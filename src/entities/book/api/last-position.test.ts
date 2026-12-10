@@ -21,9 +21,6 @@ function save(client: QueryClient, bookId: string, position: ReadingPosition) {
   return new MutationObserver(client, lastPositionMutation(bookId)).mutate(position)
 }
 
-/** 마이크로태스크와 다음 태스크까지 흘려보낸다 */
-const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
-
 afterEach(() => {
   vi.unstubAllGlobals()
 })
@@ -81,7 +78,10 @@ describe('lastPositionMutation', () => {
 
     const first = save(client, 'book-1', { chapter_no: 1, first_sentence_idx: 10 })
     const second = save(client, 'book-1', { chapter_no: 1, first_sentence_idx: 20 })
-    await flush()
+    await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1))
+    // 뒤의 저장은 보내지 않고 앞 요청을 기다린다
+    const [, waiting] = client.getMutationCache().getAll()
+    expect(waiting?.state).toMatchObject({ status: 'pending', isPaused: true })
     expect(fetchMock).toHaveBeenCalledTimes(1)
 
     finishFirst(noContent())

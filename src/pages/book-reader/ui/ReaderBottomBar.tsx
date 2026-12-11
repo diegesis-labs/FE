@@ -58,12 +58,16 @@ function MusicButton({ music }: { music: SceneMusic }) {
 function MusicCredit({ music }: { music: SceneMusic }) {
   const state = music.music
   // 끝난 지정 곡(finished)은 소리가 없으므로 곡이 없는 것처럼 비운다 (Phase 34 E-18).
-  const track =
-    state.status === 'idle' || state.status === 'finished' ? null : state.candidate.track
+  const candidate = state.status === 'idle' || state.status === 'finished' ? null : state.candidate
+  const track = candidate?.track ?? null
+  const name = track ? [track.title, track.artist].filter(Boolean).join(' · ') : ''
+  // 지정 곡은 Spotify가 재생한다. 출처와 그 곡의 Spotify 주소를 보인다 (D-69, Phase 34 E-17).
+  const spotifyId =
+    candidate?.selection_reason === 'designated' ? candidate.track.spotify_track_id : null
   const credit = track ? (track.attribution ?? track.title) : ''
   // 곡이 바뀔 때만 문장이 바뀌어 한 번 읽힌다. 일시정지·막힘은 같은 곡이라 다시 읽지 않는다.
   const nowPlaying = track
-    ? `지금 음악: ${[track.title, track.artist].filter(Boolean).join(', ')}`
+    ? `지금 음악: ${[track.title, track.artist].filter(Boolean).join(', ')}${spotifyId ? ', Spotify' : ''}`
     : ''
 
   return (
@@ -71,7 +75,23 @@ function MusicCredit({ music }: { music: SceneMusic }) {
       <p aria-live="polite" className="sr-only">
         {nowPlaying}
       </p>
-      {track && (
+      {track && spotifyId && (
+        <p className="flex min-w-0 items-center justify-center gap-1 text-xs text-muted-foreground">
+          <span className="truncate" title={name}>
+            {name}
+          </span>
+          <span className="shrink-0">· Spotify ·</span>
+          <a
+            href={`https://open.spotify.com/track/${spotifyId}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="shrink-0 text-foreground underline underline-offset-2"
+          >
+            Spotify에서 열기
+          </a>
+        </p>
+      )}
+      {track && !spotifyId && (
         <p className="truncate text-xs text-muted-foreground" title={credit}>
           {credit}
         </p>

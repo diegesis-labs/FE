@@ -37,7 +37,8 @@ const MUSIC_LABEL = { playing: '음악 일시정지', paused: '음악 재생', b
  */
 function MusicButton({ music }: { music: SceneMusic }) {
   const state = music.music
-  if (state.status === 'idle') return <div aria-hidden className="size-10 shrink-0" />
+  if (state.status === 'idle' || state.status === 'finished')
+    return <div aria-hidden className="size-10 shrink-0" />
   return (
     <Button
       variant="ghost"
@@ -56,7 +57,9 @@ function MusicButton({ music }: { music: SceneMusic }) {
  */
 function MusicCredit({ music }: { music: SceneMusic }) {
   const state = music.music
-  const track = state.status === 'idle' ? null : state.candidate.track
+  // 끝난 지정 곡(finished)은 소리가 없으므로 곡이 없는 것처럼 비운다 (Phase 34 E-18).
+  const track =
+    state.status === 'idle' || state.status === 'finished' ? null : state.candidate.track
   const credit = track ? (track.attribution ?? track.title) : ''
   // 곡이 바뀔 때만 문장이 바뀌어 한 번 읽힌다. 일시정지·막힘은 같은 곡이라 다시 읽지 않는다.
   const nowPlaying = track

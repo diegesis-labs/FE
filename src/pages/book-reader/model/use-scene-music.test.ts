@@ -15,12 +15,13 @@ const audio = vi.hoisted(() => ({
   target: null as SegmentTarget | null,
   handlers: null as AudioHandlers | null,
   play: vi.fn(),
+  unlock: vi.fn(),
 }))
 vi.mock('@/shared/lib/audio', () => ({
   useSegmentAudio: (target: SegmentTarget | null, handlers: AudioHandlers) => {
     audio.target = target
     audio.handlers = handlers
-    return { play: audio.play }
+    return { play: audio.play, unlock: audio.unlock }
   },
 }))
 
@@ -105,6 +106,7 @@ beforeEach(() => {
   audio.handlers = null
   spotify.options = null
   spotify.activate.mockClear()
+  audio.unlock.mockClear()
   spotifyConnected = false
   respond = (body) =>
     body.current_recommendation_id
@@ -477,11 +479,12 @@ describe('useSceneMusic — Spotify 지정 곡 (Phase 34)', () => {
     expect(result.current.music.status).toBe('playing')
   })
 
-  it('activate는 Spotify 재생기를 깨운다 (넘김 처리기에서 부른다)', async () => {
+  it('activate는 Spotify 재생기와 우리 오디오를 깨운다 (넘김 처리기에서 부른다)', async () => {
     const { result } = await opened()
 
     act(() => result.current.activate())
 
     expect(spotify.activate).toHaveBeenCalledTimes(1)
+    expect(audio.unlock).toHaveBeenCalledTimes(1)
   })
 })

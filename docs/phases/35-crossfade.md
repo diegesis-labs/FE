@@ -1,11 +1,11 @@
 # Phase 35: 우리 음원의 크로스페이드와 구간 끝 페이드아웃
 
-- 상태: 승인됨
+- 상태: 진행 중
 - 선행 phase: [34 Spotify 연결과 지정 곡 재생](34-spotify-playback.md) (PR [#81](https://github.com/diegesis-labs/FE/pull/81)). 같은 파일 `use-scene-music`을 고친다. 브랜치는 34 브랜치에서 따고, #81이 머지되면 `origin/main`을 합친 뒤 PR을 연다.
 - 관련 이슈: [#78](https://github.com/diegesis-labs/FE/issues/78) (우리 음원 재생)
 - 브랜치: `feat/78-crossfade`
-- 계획 커밋: (승인 후 이 문서만 커밋·푸시한 해시)
-- 구현 커밋: (구현 완료 후 커밋 해시)
+- 계획 커밋: `4bf2006`
+- 구현 커밋: `d96ff20` (RED `4e9a4bc`, 문서 `f17d900`)
 - 리뷰 문서: [35-crossfade-review.md](../reviews/35-crossfade-review.md) (리뷰 단계에서 작성)
 
 ## 목표
@@ -103,12 +103,12 @@ jsdom에는 `AudioContext`가 없어서, 테스트에서 가짜 `AudioContext`(�
 
 ## 작업 단계
 
-- [ ] 1. 이 문서 승인 뒤 커밋·푸시
-- [ ] 2. 위 테스트를 쓰고 실패를 확인해 RED 커밋
-- [ ] 3. `shared/lib/audio`: 요소 두 개, `fade.ts`(연결, 곡선 예약), 크로스페이드, 구간 끝 페이드아웃, `unlock`
-- [ ] 4. `use-scene-music`: `activate`에 `unlock`
-- [ ] 5. `docs/architecture.md` 크로스페이드 항목
-- [ ] 6. 목 API로 화면 확인: 장면 1→3처럼 우리 음원이 바뀌는 넘김에서 두 요소가 함께 재생되다 앞 곡이 멈추는지, 장면 2(지정 곡)로 넘어갈 때 앞 곡이 바로 멈추는지
+- [x] 1. 이 문서 승인 뒤 커밋·푸시
+- [x] 2. 위 테스트를 쓰고 실패를 확인해 RED 커밋
+- [x] 3. `shared/lib/audio`: 요소 두 개, `fade.ts`(연결, 곡선 예약), 크로스페이드, 구간 끝 페이드아웃, `unlock`
+- [x] 4. `use-scene-music`: `activate`에 `unlock`
+- [x] 5. `docs/architecture.md` 크로스페이드 항목
+- [x] 6. 목 API로 화면 확인: 장면 1→3처럼 우리 음원이 바뀌는 넘김에서 두 요소가 함께 재생되다 앞 곡이 멈추는지, 장면 2(지정 곡)로 넘어갈 때 앞 곡이 바로 멈추는지
 - [ ] 7. 실제 소리 확인(사용자): Chrome·Safari에서 크로스페이드와 구간 끝 페이드아웃이 들리는지, iPhone에서 소리가 나는지
 
 ## 완료 기준

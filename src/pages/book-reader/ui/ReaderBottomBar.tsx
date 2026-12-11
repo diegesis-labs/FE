@@ -1,10 +1,11 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
 import { Button } from '@/shared/ui/button'
 
 import type { Reader } from '../model/use-reader'
+import type { SceneMusic } from '../model/use-scene-music'
 
 /** 쪽수: 한 쪽 "3", 두 쪽 "3–4" (마지막 펼침에 쪽이 하나뿐이면 한 숫자) */
 function pageLabel(firstPage: number, perView: number, pageCount: number) {
@@ -26,6 +27,54 @@ function useChapterIntro(chapterNo: number | undefined, pageKey: string | null) 
     setIntro({ chapterNo, pageKey })
   }
   return pageKey !== null && intro.chapterNo === chapterNo && intro.pageKey === pageKey
+}
+
+const MUSIC_LABEL = { playing: '음악 일시정지', paused: '음악 재생', blocked: '음악 켜기' } as const
+
+/**
+ * 곡 버튼 (Phase 33 D). 가운데 글(쪽수·저작자 표기) 바로 왼쪽의 40px 아이콘 버튼이다. 곡이 없으면 같은 폭의 빈 자리만 둔다.
+ * 막힘·재생·일시정지가 같은 버튼 하나라, 상태가 바뀌어도 누른 버튼의 포커스가 남는다.
+ */
+function MusicButton({ music }: { music: SceneMusic }) {
+  const state = music.music
+  if (state.status === 'idle') return <div aria-hidden className="size-10 shrink-0" />
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label={MUSIC_LABEL[state.status]}
+      onClick={state.status === 'blocked' ? music.enable : music.toggle}
+    >
+      {state.status === 'playing' ? <Pause aria-hidden /> : <Play aria-hidden />}
+    </Button>
+  )
+}
+
+/**
+ * 쪽수 아래의 저작자 표기 한 줄 (4.7절). 줄의 높이(16px)는 곡이 없어도 늘 비워 둔다.
+ * 하단 막대 높이가 바뀌면 본문 쪽이 다시 나뉘기 때문이다.
+ */
+function MusicCredit({ music }: { music: SceneMusic }) {
+  const state = music.music
+  const track = state.status === 'idle' ? null : state.candidate.track
+  const credit = track ? (track.attribution ?? track.title) : ''
+  // 곡이 바뀔 때만 문장이 바뀌어 한 번 읽힌다. 일시정지·막힘은 같은 곡이라 다시 읽지 않는다.
+  const nowPlaying = track
+    ? `지금 음악: ${[track.title, track.artist].filter(Boolean).join(', ')}`
+    : ''
+
+  return (
+    <div className="h-4 w-full min-w-0">
+      <p aria-live="polite" className="sr-only">
+        {nowPlaying}
+      </p>
+      {track && (
+        <p className="truncate text-xs text-muted-foreground" title={credit}>
+          {credit}
+        </p>
+      )}
+    </div>
+  )
 }
 
 export function ReaderBottomBar({ reader }: { reader: Reader }) {
@@ -61,23 +110,29 @@ export function ReaderBottomBar({ reader }: { reader: Reader }) {
       >
         <ChevronLeft aria-hidden />
       </Button>
-      <div className="flex min-w-0 flex-col items-center text-center">
-        <p aria-live="polite" className="font-typewriter text-xs text-muted-foreground">
-          {label && layout && (
-            <span aria-hidden>
-              {label} / {layout.pageCount}
-            </span>
-          )}
-          <span className="sr-only">{announcement}</span>
-        </p>
-        {atBookEnd && (
-          <p className="text-xs">
-            마지막 쪽입니다 ·{' '}
-            <Link to="/" className="underline underline-offset-2">
-              책 목록으로
-            </Link>
+      {/* 곡 버튼, 가운데 글, 같은 폭의 빈 자리. 버튼이 저작자 표기 옆에 붙고 쪽수는 늘 막대 가운데에 온다. */}
+      <div className="flex min-w-0 flex-1 items-center justify-center gap-1">
+        <MusicButton music={reader.music} />
+        <div className="flex min-w-0 flex-col items-center text-center">
+          <p aria-live="polite" className="font-typewriter text-xs text-muted-foreground">
+            {label && layout && (
+              <span aria-hidden>
+                {label} / {layout.pageCount}
+              </span>
+            )}
+            <span className="sr-only">{announcement}</span>
           </p>
-        )}
+          <MusicCredit music={reader.music} />
+          {atBookEnd && (
+            <p className="text-xs">
+              마지막 쪽입니다 ·{' '}
+              <Link to="/" className="underline underline-offset-2">
+                책 목록으로
+              </Link>
+            </p>
+          )}
+        </div>
+        <div aria-hidden className="size-10 shrink-0" />
       </div>
       <Button
         variant="ghost"

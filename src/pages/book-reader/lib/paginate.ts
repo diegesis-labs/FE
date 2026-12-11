@@ -84,6 +84,19 @@ export function visibleRange(
   }
 }
 
+/**
+ * 다음 화면(한 화면 뒤)의 문장 범위. 위치 알림으로 미리 받을 때 쓴다 (Phase 33).
+ * 챕터의 마지막 화면이면 null. 다음 화면은 다른 챕터라 이 쪽 표로는 알 수 없다.
+ */
+export function nextViewRange(
+  layout: PageLayout,
+  firstPage: number,
+  pagesPerView: number,
+): PageRange | null {
+  const next = firstPage + pagesPerView
+  return next < layout.pageCount ? visibleRange(layout, next, pagesPerView) : null
+}
+
 /** 본문 띠 안의 문장 span들을 재서 쪽 표를 만든다 (DOM을 읽음) */
 export function measurePages(track: HTMLElement, key: string, pageStride: number): PageLayout {
   const origin = track.getBoundingClientRect().left

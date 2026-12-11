@@ -56,7 +56,7 @@ Spotify를 연결한 Premium 사용자는 본문에 직접 언급된 곡(지정 
 
 **E. 하단 막대**
 
-17. 지정 곡을 재생하는 동안 곡 줄에 "제목 · 아티스트"와 출처 `Spotify`, 그 곡의 Spotify 주소(`https://open.spotify.com/track/{id}`)로 가는 링크 `Spotify에서 열기`(새 탭, `rel="noopener noreferrer"`)를 보인다(D-69). 재생/일시정지 버튼과 막대 높이 56px은 Phase 33과 같다.
+17. 지정 곡을 재생하는 동안 곡 줄에 "제목 · 아티스트"와 그 곡의 Spotify 주소(`https://open.spotify.com/track/{id}`)로 가는 링크 `Spotify에서 열기`(새 탭, `rel="noopener noreferrer"`)를 보이고, 출처는 Spotify 전체 로고(아이콘과 글자)로 밝힌다(D-69, Spotify 디자인 가이드). 로고는 폭 70px(가이드의 최소), 다크 테마는 흰 로고·라이트 테마는 검은 로고(가이드가 허용하는 색만, 바꿔 칠하지 않음)이고, 곡 줄 오른쪽 빈 자리를 지정 곡 동안 넓혀 둔다. 쪽수가 가운데에 오도록 왼쪽 곡 버튼 자리도 같이 넓힌다. 재생/일시정지 버튼과 막대 높이 56px은 Phase 33과 같다.
 18. `finished`(끝난 지정 곡)는 곡이 없는 것처럼 버튼과 표기를 비운다. 알림 문장도 지운다.
 
 **F. 자동 재생**
@@ -91,6 +91,7 @@ Spotify를 연결한 Premium 사용자는 본문에 직접 언급된 곡(지정 
 | shared   | —                     | lib      | `spotify/load-sdk.ts`(스크립트 한 번), `spotify/use-spotify-player.ts`(기기·이벤트·재생·멈춤·activate), (Web API `PUT`은 `shared/api/spotify-play.ts`) |
 | entities | `spotify`(새)         | api      | `spotifyTokenQuery`(200 → 토큰, 404 → `null`), `connectSpotify`, `disconnectSpotifyMutation`, 쿼리 키                                                  |
 | shared   | —                     | lib      | `router/use-take-search-param.ts`: 주소의 쿼리 값을 한 번 읽고 `replace`로 지운다 (B-6, 제품 레이어는 Effect를 쓸 수 없음)                             |
+| shared   | —                     | assets   | `spotify/full-logo-white.svg`, `full-logo-black.svg`: Spotify 디자인 가이드의 전체 로고("Download Full Logo" zip의 RGB SVG 두 개를 고치지 않고 넣음)   |
 | features | `spotify-connect`(새) | ui, lib  | `SpotifyMenu`(헤더 버튼과 창), `SpotifyResultNotice`(홈 안내), `lib/result.ts`(쿼리 값 → 안내 종류)                                                    |
 | widgets  | `header`              | ui       | `SpotifyMenu`를 테마 버튼 앞에                                                                                                                         |
 | pages    | `book-list`           | ui       | 목록 위에 `SpotifyResultNotice`                                                                                                                        |
@@ -228,3 +229,4 @@ Phase 33의 `MusicState`에 지정 곡을 더한다.
 - 2026-12-11: 계획 변경 — 6단계 시작 전. 홈 안내가 읽은 `spotify` 쿼리를 지우려면 렌더 뒤에 주소를 바꿔야 하는데 `features`에서는 Effect를 쓸 수 없다. `shared/lib/router/use-take-search-param.ts`(값을 한 번 읽고 `replace`로 지움)를 더하고 테스트 계획에 넣는다. B-4의 `account_error` 문구는 재생기가 `initialization_error`·SDK 실패도 같은 "쓸 수 없음"으로 알리므로 "Spotify Premium 계정이 아니거나 이 브라우저에서 재생할 수 없어 지정 곡을 재생할 수 없습니다. 연결은 그대로 두었습니다."로 넓힌다. 1~5단계 체크
 - 2026-12-11: 10단계 화면 확인 중 `spotify-free`에서 지정 곡이 소리 없이 남는 것을 찾았다. 토큰을 확인한 뒤 도착 응답이 오기 전에 `account_error`가 오면, 응답을 적용할 때 지난 "쓸 수 있음" 값을 썼다. 적용하는 순간에 다시 보게 고쳤다(RED `a135820` → `b64774e`). 6~10·12단계 체크. 11단계(실제 Spotify)는 사용자 확인을 기다린다.
 - 2026-12-11: 리뷰([34-spotify-playback-review.md](../reviews/34-spotify-playback-review.md)). 발견 5건 가운데 4건 고침(`d5e418e`, `7ca4d08` → `0cbce0d`). 완료 기준 가운데 실제 Spotify 확인(사용자)과 로고 결정(리뷰 발견 1)이 남아 상태는 `진행 중`이다.
+- 2026-12-11: 계획 변경 — 리뷰 발견 1. Spotify 디자인 가이드가 재생 중인 Spotify 콘텐츠의 출처를 로고로 밝히라고 해서(파트너 통합은 전체 로고, 최소 70px), 사용자 결정으로 글자 `Spotify` 대신 공식 전체 로고를 넣는다(E-17). 로고 zip(약 5.5MB)은 사용자 허락을 받고 받았고, 흰색·검은색 RGB SVG 두 개만 `shared/assets/spotify`에 넣는다. 링크 문구는 가이드가 영어 문구만 적고 번역을 말하지 않아 우리 문구 규칙대로 `Spotify에서 열기`를 유지한다.

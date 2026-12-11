@@ -121,7 +121,7 @@ BE [docs/API.md](https://github.com/diegesis-labs/BE/blob/main/docs/API.md) 1절
 - [x] 헬스체크: `GET /api/health` → `{ "status": "ok" }`.
 - [ ] BE API.md 5절에 남은 것. 음악 phase에서 정한다.
   - [x] 곡 구간 끝 처리: 구간이 끝나면 멈추고 다음 후보를 잇지 않는다(4.7절 재생 규칙 3). 그 뒤 `current_recommendation_id`를 `null`로 보내 다음 넘김에 새 후보를 받는다 (Phase 33).
-  - [x] 크로스페이드: 4.7절은 우리 음원끼리 허용하지만 Phase 33은 하지 않는다. 앞 곡을 멈춘 뒤 다음 곡을 시작한다.
+  - [x] 크로스페이드: 우리 음원끼리는 3초 동안 크로스페이드하고, 구간 끝 3초 동안 서서히 줄인다 (Phase 35). Spotify 곡과는 잇지 않고 앞 곡을 멈춘 뒤 다음 곡을 시작한다(4.7절 재생 규칙 4번). 음량은 Web Audio의 게인으로 바꾸므로 오디오 요소는 `crossOrigin="anonymous"`로 받는다(음원 저장소의 CORS 규칙, BE INFRA.md 3.3절). Web Audio는 쪽 넘김·목차·`음악 켜기`의 처리기 안에서 처음 잇는다.
   - [ ] 위치 알림 묶기: 넘길 때마다 미리 받기가 한 건 나간다. 실제 BE에서 응답 시간과 요청 수를 잰 뒤 정한다 (Phase 33 위험 2·3).
   - [ ] 설정 화면 위치, 허용 목록 밖 계정 화면: 음악과 별개라 그 화면의 phase에서 정한다.
 
@@ -181,7 +181,7 @@ BE [docs/API.md](https://github.com/diegesis-labs/BE/blob/main/docs/API.md) 1절
 - 위치는 URL `?chapter=N&s=M`(보이는 첫 문장 번호)이 기준이다. 화면 크기가 바뀌어도 같은 문장이 보이는 쪽으로 돌아온다.
 - 화면에 보이는 문장 범위는 무대 요소의 `data-chapter`·`data-first-sentence`·`data-last-sentence`에 있다. 음악 phase에서 위치 알림(`POST /books/{id}/position`)에 쓴다.
 - 제품 레이어에서 Effect를 쓰지 않으려고, 쪽 재기는 ref 콜백에서, 크기·미디어 쿼리·글꼴은 `shared/lib/dom`의 구독 훅으로 처리한다.
-- 장면 음악(Phase 33): 위치 알림은 정한 순간에만 보낸다. 챕터 안에서 넘김(`turn`), 쪽 표를 새로 잰 순간(`usePagination`의 `onMeasured`: 책 열기·챕터 이동은 도착, 같은 챕터면 다음 화면만 다시 미리 받기), 보기 설정 창이 닫힘, 구간 끝·음원 실패. 다음 화면은 미리 받아 두고 넘기면 그 응답을 쓴다. 판단은 `pages/book-reader/model/use-scene-music.ts`, 재생 규칙은 `lib/scene-music.ts`, 소리는 `shared/lib/audio`의 `useSegmentAudio`. 지정 곡(Phase 34)은 Spotify를 연결했을 때만 `shared/lib/spotify`의 `useSpotifyPlayer`(Web Playback SDK)로 재생한다. 토큰은 `entities/spotify`의 쿼리 캐시(메모리)에만 두고, 재생 요청은 `fetch`를 쓸 수 있는 `shared/api/spotify-play.ts`가 보낸다. 끝난 지정 곡은 다음 `play`까지 ID를 계속 보낸다(D-73). Spotify 재생기는 넘김·목차 처리기에서 `activate`로 깨운다. 쪽을 넘기거나 챕터를 옮기면 `PUT last-position`으로 읽은 위치를 저장한다(같은 책은 차례대로, 책 정보 캐시도 고친다).
+- 장면 음악(Phase 33): 위치 알림은 정한 순간에만 보낸다. 챕터 안에서 넘김(`turn`), 쪽 표를 새로 잰 순간(`usePagination`의 `onMeasured`: 책 열기·챕터 이동은 도착, 같은 챕터면 다음 화면만 다시 미리 받기), 보기 설정 창이 닫힘, 구간 끝·음원 실패. 다음 화면은 미리 받아 두고 넘기면 그 응답을 쓴다. 판단은 `pages/book-reader/model/use-scene-music.ts`, 재생 규칙은 `lib/scene-music.ts`, 소리는 `shared/lib/audio`의 `useSegmentAudio`. 지정 곡(Phase 34)은 Spotify를 연결했을 때만 `shared/lib/spotify`의 `useSpotifyPlayer`(Web Playback SDK)로 재생한다. 토큰은 `entities/spotify`의 쿼리 캐시(메모리)에만 두고, 재생 요청은 `fetch`를 쓸 수 있는 `shared/api/spotify-play.ts`가 보낸다. 끝난 지정 곡은 다음 `play`까지 ID를 계속 보낸다(D-73). Spotify 재생기와 우리 오디오의 Web Audio(크로스페이드, Phase 35)는 넘김·목차 처리기에서 `activate`로 깨운다. `useSegmentAudio`는 오디오 요소 두 개를 번갈아 쓰고, 음량 곡선은 `shared/lib/audio/fade.ts`가 예약한다. 쪽을 넘기거나 챕터를 옮기면 `PUT last-position`으로 읽은 위치를 저장한다(같은 책은 차례대로, 책 정보 캐시도 고친다).
 
 ## 4. 의존성 보안 (공급망 공격 대비)
 

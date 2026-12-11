@@ -12,15 +12,19 @@ export async function enableMocking() {
   const { worker } = await import('./browser')
   // 목 핸들러가 없는 요청(폰트, 다른 API 등)은 실제 네트워크로 보낸다.
   await worker.start({ onUnhandledFrame: 'bypass' })
+  // Web Playback SDK 대신 가짜 재생기를 둔다 (Phase 34).
+  const { installFakeSpotifySdk } = await import('./spotify')
+  installFakeSpotifySdk()
 }
 
 // session.ts, handlers.ts, books.ts가 쓰는 키. 목 코드가 운영 번들에 들어가지 않게 import 하지 않고 적는다.
-// books.ts의 읽은 위치(Phase 33)도 여기에 둔다.
+// books.ts의 읽은 위치(Phase 33), spotify.ts의 연결 상태(Phase 34)도 여기에 둔다.
 const MOCK_STORAGE_KEYS = [
   'diegesis-mock',
   'diegesis-mock-session',
   'diegesis-mock-role',
   'diegesis-mock-last-position',
+  'diegesis-mock-spotify',
 ]
 const MOCK_WORKER_PATH = '/mockServiceWorker.js'
 

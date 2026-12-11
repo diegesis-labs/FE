@@ -1,11 +1,11 @@
 # Phase 33: 위치 알림과 음악 재생
 
-- 상태: 승인됨
+- 상태: 리뷰 중
 - 선행 phase: 없음 ([30 리더 보기 설정](30-reader-view-settings.md)의 "위치 알림 phase에 넘길 것"을 이어받는다)
 - 관련 이슈: [#78](https://github.com/diegesis-labs/FE/issues/78) (BE [Epic 6 #29](https://github.com/diegesis-labs/BE/issues/29))
 - 브랜치: `feat/78-position-music`
-- 계획 커밋: (승인 후 이 문서만 커밋·푸시한 해시)
-- 구현 커밋: (구현 완료 후 커밋 해시)
+- 계획 커밋: `dd1d92f`, 계획 변경 `17ef04f`
+- 구현 커밋: RED `ab70fbc` → `3a8b3c7` (recommendation), RED `028b356` → `1246df3`·`a068e3f` (읽은 위치), RED `9be082a` → `8ce1240` (audio), RED `6ff1123` → `313cd8e` (lib), RED `fdb445a` → `3abd64e` (model), `3e3115a` (목), `3387dc7` (화면), `4a42e23` (architecture), 화면 확인 수정 `d4610e8`
 - 리뷰 문서: [33-position-music-review.md](../reviews/33-position-music-review.md) (리뷰 단계에서 작성)
 
 ## 목표
@@ -220,16 +220,16 @@ Phase 30의 "위치 알림 phase에 넘길 것" 표대로 한다. 위치 알림�
 
 ## 작업 단계
 
-- [ ] 1. `entities/recommendation` 타입, `api/position` 테스트 → RED 커밋 → 구현
-- [ ] 2. `entities/book/api/last-position` 테스트 → RED 커밋 → 구현
-- [ ] 3. `shared/lib/audio/use-segment-audio` 테스트 → RED 커밋 → 구현
-- [ ] 4. `lib/paginate`의 `nextViewRange`, `lib/scene-music` 테스트 → RED 커밋 → 구현
-- [ ] 5. `model/use-scene-music`, `use-reader`의 읽은 위치 저장 테스트 → RED 커밋 → 구현
-- [ ] 6. 목 API(`position.ts`, 핸들러, 시나리오, 정리 키)
-- [ ] 7. `ReaderBottomBar`에 곡 한 줄, 재생/일시정지, 음악 켜기, 낭독기 알림
-- [ ] 8. `docs/architecture.md` 목 API 절, BE와 합의할 것 체크
-- [ ] 9. 화면 확인(목): 넘기면 곡이 나옴, 같은 장면은 이어짐, 구간 끝에서 멈춤, 다음 넘김에 다시 나옴, 보기 설정 바꿔도 곡 그대로, 장면 2에서 지정 곡 건너뜀, 새로고침·다시 열기에 읽은 위치 유지
-- [ ] 10. `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`
+- [x] 1. `entities/recommendation` 타입, `api/position` 테스트 → RED 커밋 → 구현
+- [x] 2. `entities/book/api/last-position` 테스트 → RED 커밋 → 구현
+- [x] 3. `shared/lib/audio/use-segment-audio` 테스트 → RED 커밋 → 구현
+- [x] 4. `lib/paginate`의 `nextViewRange`, `lib/scene-music` 테스트 → RED 커밋 → 구현
+- [x] 5. `model/use-scene-music`, `use-reader`의 읽은 위치 저장 테스트 → RED 커밋 → 구현
+- [x] 6. 목 API(`position.ts`, 핸들러, 시나리오, 정리 키)
+- [x] 7. `ReaderBottomBar`에 곡 한 줄, 재생/일시정지, 음악 켜기, 낭독기 알림
+- [x] 8. `docs/architecture.md` 목 API 절, BE와 합의할 것 체크
+- [x] 9. 화면 확인(목): 넘기면 곡이 나옴, 같은 장면은 이어짐, 구간 끝에서 멈춤, 다음 넘김에 다시 나옴, 보기 설정 바꿔도 곡 그대로, 장면 2에서 지정 곡 건너뜀, 새로고침·다시 열기에 읽은 위치 유지
+- [x] 10. `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`
 
 ## 완료 기준
 
@@ -260,3 +260,4 @@ Phase 30의 "위치 알림 phase에 넘길 것" 표대로 한다. 위치 알림�
 - 2026-12-10: 작성
 - 2026-12-10: 사용자 검토 반영 — 위치 알림을 TanStack Query 쿼리(키가 바뀌면 저절로 다시 받기)로 다루던 설계를 버리고, Phase 30에 넘긴 표대로 정한 순간(넘김, 설정 확정, 구간 끝 등)에만 보내는 요청으로 바꿈. 상태 `승인됨`
 - 2026-12-11: 계획 변경 — 5단계 설계 중. 쪽 보기 버튼도 보기 설정 창 안에 있어서 설정 확정 순간을 `settingsCommit` 대신 "창이 닫힘"으로 잡는다. 챕터가 바뀐 화면(책 열기, 챕터 경계, 목차, 뒤로 가기)과 창 크기 변경은 `use-pagination`이 쪽 표를 잰 순간(`onMeasured`)으로 받는다. 테스트 계획에 `use-pagination`, `use-reader`의 음악 연결, 주소 만료·음악 켜기를 더함
+- 2026-12-11: 진행 — 작업 단계 1–10 끝. 2단계 순서 테스트는 타이머 대신 mutation 상태로 고침(`a068e3f`). 9단계 화면 확인(Brave, 목)에서 `음악 켜기`를 누르면 버튼이 바뀌며 포커스가 `body`로 떨어져서, 막힘·재생·일시정지를 버튼 하나로 두게 고침(`d4610e8`). Safari·iOS·실제 BE는 리뷰에서 다룬다. 상태 `리뷰 중`

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { buildPageLayout, pageForAnchor, visibleRange } from './paginate'
+import { buildPageLayout, nextViewRange, pageForAnchor, visibleRange } from './paginate'
 
 // 쪽 너비 + 간격 = 100px. 쪽 n은 가로 n × 100부터 시작한다.
 const STRIDE = 100
@@ -135,5 +135,33 @@ describe('visibleRange', () => {
 
   it('마지막 쪽에서 두 쪽 보기면 있는 쪽까지만', () => {
     expect(visibleRange(layout, 2, 2)).toEqual({ first: 6, last: 6 })
+  })
+})
+
+describe('nextViewRange', () => {
+  // 쪽 0: 0~2, 쪽 1: 3~5, 쪽 2: 6
+  const layout = buildPageLayout(
+    'k',
+    [
+      { idx: 0, left: 0 },
+      { idx: 2, left: 0 },
+      { idx: 3, left: 100 },
+      { idx: 5, left: 100 },
+      { idx: 6, left: 200 },
+    ],
+    STRIDE,
+  )
+
+  it('한 쪽 보기는 다음 쪽의 범위', () => {
+    expect(nextViewRange(layout, 0, 1)).toEqual({ first: 3, last: 5 })
+  })
+
+  it('두 쪽 보기는 다음 펼침의 범위. 마지막 펼침에 쪽이 하나뿐이면 그 쪽까지', () => {
+    expect(nextViewRange(layout, 0, 2)).toEqual({ first: 6, last: 6 })
+  })
+
+  it('챕터의 마지막 화면이면 null (다음 화면은 다른 챕터)', () => {
+    expect(nextViewRange(layout, 2, 1)).toBeNull()
+    expect(nextViewRange(layout, 2, 2)).toBeNull()
   })
 })

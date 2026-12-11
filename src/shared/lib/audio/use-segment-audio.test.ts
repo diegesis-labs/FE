@@ -379,6 +379,44 @@ describe('useSegmentAudio 크로스페이드 (Web Audio 연결 뒤)', () => {
     expect(deck(1).hasAttribute('src')).toBe(false)
   })
 
+  it('다음 곡을 불러오는 동안에도 앞 곡은 구간 끝 3초 전부터 줄고, 끝에서 알리지 않고 멈춘다', () => {
+    const { rerender, handlers } = playing()
+    rerender(next('b'))
+
+    deck(0).currentTime = 93
+    fire(deck(0), 'timeupdate')
+    expect(gain(0).curves).toEqual([{ from: 1, to: 0, duration: 3 }])
+
+    deck(0).currentTime = 96
+    fire(deck(0), 'timeupdate')
+    expect(paused(deck(0))).toBe(true)
+    expect(deck(0).hasAttribute('src')).toBe(false)
+    expect(handlers.onEnded).not.toHaveBeenCalled()
+    expect(deck(1).getAttribute('src')).toBe('https://example.com/b.mp3')
+  })
+
+  it('크로스페이드를 시작할 때 앞 곡의 구간 끝이 3초 안이면 그 안에 줄인다', () => {
+    const { rerender } = playing()
+    deck(0).currentTime = 94.5
+    rerender(next('b'))
+    fire(deck(1), 'playing')
+
+    expect(gain(0).curves.at(-1)).toEqual({ from: 1, to: 0, duration: 1.5 })
+    expect(gain(1).curves.at(-1)).toEqual({ from: 0, to: 1, duration: 3 })
+  })
+
+  it('줄어드는 앞 곡이 구간 끝에 닿으면 바로 멈춘다', () => {
+    const { rerender } = playing()
+    rerender(next('b'))
+    fire(deck(1), 'playing')
+    vi.mocked(HTMLMediaElement.prototype.pause).mockClear()
+
+    deck(0).currentTime = 96
+    fire(deck(0), 'timeupdate')
+    expect(paused(deck(0))).toBe(true)
+    expect(deck(0).hasAttribute('src')).toBe(false)
+  })
+
   it('구간 끝 3초 전부터 음량을 0으로 줄이고, 끝에서 멈춘 뒤 한 번 알린다', () => {
     const { handlers } = playing()
     deck(0).currentTime = 90

@@ -1,11 +1,11 @@
 # Phase 33: 위치 알림과 음악 재생
 
-- 상태: 진행 중
+- 상태: 리뷰 중
 - 선행 phase: 없음 ([30 리더 보기 설정](30-reader-view-settings.md)의 "위치 알림 phase에 넘길 것"을 이어받는다)
 - 관련 이슈: [#78](https://github.com/diegesis-labs/FE/issues/78) (BE [Epic 6 #29](https://github.com/diegesis-labs/BE/issues/29))
 - 브랜치: `feat/78-position-music`
 - 계획 커밋: `dd1d92f`, 계획 변경 `17ef04f`
-- 구현 커밋: RED `ab70fbc` → `3a8b3c7` (recommendation), RED `028b356` → `1246df3`·`a068e3f` (읽은 위치), RED `9be082a` → `8ce1240` (audio), RED `6ff1123` → `313cd8e` (lib), RED `fdb445a` → `3abd64e` (model), `3e3115a` (목), `3387dc7` (화면), `4a42e23` (architecture), 화면 확인 수정 `d4610e8`
+- 구현 커밋: RED `ab70fbc` → `3a8b3c7` (recommendation), RED `028b356` → `1246df3`·`a068e3f` (읽은 위치), RED `9be082a` → `8ce1240` (audio), RED `6ff1123` → `313cd8e` (lib), RED `fdb445a` → `3abd64e` (model), `3e3115a` (목), `3387dc7` (화면), `4a42e23` (architecture), 화면 확인 수정 `d4610e8`, 40px 곡 버튼 `2fcac8d`
 - 리뷰 문서: [33-position-music-review.md](../reviews/33-position-music-review.md) (리뷰 단계에서 작성)
 
 ## 목표
@@ -262,3 +262,4 @@ Phase 30의 "위치 알림 phase에 넘길 것" 표대로 한다. 위치 알림�
 - 2026-12-11: 계획 변경 — 5단계 설계 중. 쪽 보기 버튼도 보기 설정 창 안에 있어서 설정 확정 순간을 `settingsCommit` 대신 "창이 닫힘"으로 잡는다. 챕터가 바뀐 화면(책 열기, 챕터 경계, 목차, 뒤로 가기)과 창 크기 변경은 `use-pagination`이 쪽 표를 잰 순간(`onMeasured`)으로 받는다. 테스트 계획에 `use-pagination`, `use-reader`의 음악 연결, 주소 만료·음악 켜기를 더함
 - 2026-12-11: 진행 — 작업 단계 1–10 끝. 2단계 순서 테스트는 타이머 대신 mutation 상태로 고침(`a068e3f`). 9단계 화면 확인(Brave, 목)에서 `음악 켜기`를 누르면 버튼이 바뀌며 포커스가 `body`로 떨어져서, 막힘·재생·일시정지를 버튼 하나로 두게 고침(`d4610e8`). Safari·iOS·실제 BE는 리뷰에서 다룬다. 상태 `리뷰 중`
 - 2026-12-11: 계획 변경 — 사용자 결정. 곡 줄 버튼을 하단 막대 높이에 맞춘 24px 대신 디자인 시스템 4.1의 40×40px 아이콘 버튼으로 한다. 버튼을 쪽수 아래 줄에서 빼서 `이전 쪽` 옆에 두고(맞은편에 같은 폭의 빈 자리), 쪽수 아래에는 저작자 표기만 남긴다. `음악 켜기`도 같은 아이콘 버튼(재생 아이콘, 이름 `음악 켜기`)이다. 가운데 글 순서를 구현대로 쪽수 → 저작자 표기 → 마지막 쪽 안내로 고침. 상태 `진행 중`
+- 2026-12-11: 진행 — 곡 버튼을 40px로 옮김(`2fcac8d`). Brave(목)에서 재생·일시정지·`음악 켜기`가 모두 40×40px·아이콘 20px, 쪽수가 막대 가운데, 마지막 쪽에서 세 줄(48px)이 들어가 하단 막대 56px 그대로인 것 확인. 상태 `리뷰 중`

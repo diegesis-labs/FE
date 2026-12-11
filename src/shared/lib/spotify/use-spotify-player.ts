@@ -69,9 +69,14 @@ export function useSpotifyPlayer(options: SpotifyPlayerOptions) {
         player = new sdk.Player({
           name: 'Diegesis',
           getOAuthToken: (callback) => {
-            void getToken().then((token) => {
-              if (token) callback(token)
-            })
+            // 토큰이 없으면(연결이 끊김, 확인 실패) SDK가 기다리기만 하므로 쓸 수 없다고 알린다.
+            void getToken()
+              .catch(() => null)
+              .then((token) => {
+                if (cancelled) return
+                if (token) callback(token)
+                else onUnusable()
+              })
           },
         })
         player.addListener('ready', ({ device_id }: { device_id: string }) =>

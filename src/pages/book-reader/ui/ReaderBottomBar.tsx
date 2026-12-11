@@ -32,7 +32,7 @@ function useChapterIntro(chapterNo: number | undefined, pageKey: string | null) 
 const MUSIC_LABEL = { playing: '음악 일시정지', paused: '음악 재생', blocked: '음악 켜기' } as const
 
 /**
- * 곡 버튼 (Phase 33 D). `이전 쪽` 옆의 40px 아이콘 버튼이다. 곡이 없으면 같은 폭의 빈 자리만 둔다.
+ * 곡 버튼 (Phase 33 D). 가운데 글(쪽수·저작자 표기) 바로 왼쪽의 40px 아이콘 버튼이다. 곡이 없으면 같은 폭의 빈 자리만 둔다.
  * 막힘·재생·일시정지가 같은 버튼 하나라, 상태가 바뀌어도 누른 버튼의 포커스가 남는다.
  */
 function MusicButton({ music }: { music: SceneMusic }) {
@@ -110,28 +110,30 @@ export function ReaderBottomBar({ reader }: { reader: Reader }) {
       >
         <ChevronLeft aria-hidden />
       </Button>
-      <MusicButton music={reader.music} />
-      <div className="flex min-w-0 flex-1 flex-col items-center text-center">
-        <p aria-live="polite" className="font-typewriter text-xs text-muted-foreground">
-          {label && layout && (
-            <span aria-hidden>
-              {label} / {layout.pageCount}
-            </span>
-          )}
-          <span className="sr-only">{announcement}</span>
-        </p>
-        <MusicCredit music={reader.music} />
-        {atBookEnd && (
-          <p className="text-xs">
-            마지막 쪽입니다 ·{' '}
-            <Link to="/" className="underline underline-offset-2">
-              책 목록으로
-            </Link>
+      {/* 곡 버튼, 가운데 글, 같은 폭의 빈 자리. 버튼이 저작자 표기 옆에 붙고 쪽수는 늘 막대 가운데에 온다. */}
+      <div className="flex min-w-0 flex-1 items-center justify-center gap-1">
+        <MusicButton music={reader.music} />
+        <div className="flex min-w-0 flex-col items-center text-center">
+          <p aria-live="polite" className="font-typewriter text-xs text-muted-foreground">
+            {label && layout && (
+              <span aria-hidden>
+                {label} / {layout.pageCount}
+              </span>
+            )}
+            <span className="sr-only">{announcement}</span>
           </p>
-        )}
+          <MusicCredit music={reader.music} />
+          {atBookEnd && (
+            <p className="text-xs">
+              마지막 쪽입니다 ·{' '}
+              <Link to="/" className="underline underline-offset-2">
+                책 목록으로
+              </Link>
+            </p>
+          )}
+        </div>
+        <div aria-hidden className="size-10 shrink-0" />
       </div>
-      {/* 곡 버튼과 같은 폭. 쪽수가 늘 막대 가운데에 온다. */}
-      <div aria-hidden className="size-10 shrink-0" />
       <Button
         variant="ghost"
         size="icon"

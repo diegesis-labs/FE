@@ -199,17 +199,17 @@ Phase 33의 `MusicState`에 지정 곡을 더한다.
 
 ## 완료 기준
 
-- [ ] `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`가 통과한다.
-- [ ] (목) 헤더 창에서 연결하면 홈에 "연결했습니다"가 뜨고, 새로고침하면 사라진다. 끊으면 창이 "연결 안 됨"이 된다.
-- [ ] (목) `not_registered`·`failed`·`spotify-free`에서 각 안내가 뜬다. `denied`는 아무것도 뜨지 않는다.
-- [ ] (목) 연결한 채 장면 2에 가면 첫 `designated`가 Spotify로 재생되고, 우리 음원은 나오지 않는다. 곡 줄에 `Spotify`와 `Spotify에서 열기`가 보인다.
-- [ ] (목) 지정 곡이 끝나면 곡 줄이 비고, 같은 장면에서 넘기면 끝난 곡의 ID를 보내 `keep`을 받는다. 다른 장면으로 가면 그 장면의 곡이 나온다.
-- [ ] (목) 연결하지 않았거나 `spotify-free`·`spotify-unavailable`이면 장면 2에서 `embedding`이 재생된다. 네트워크에 SDK 스크립트 요청이 연결하지 않은 사용자에게는 없다.
-- [ ] (목) `spotify-autoplay`에서 `음악 켜기`가 보이고 누르면 재생된다.
-- [ ] 리더를 떠나면 Spotify 곡이 멈춘다. 토큰이 `localStorage`·`sessionStorage`에 없다.
-- [ ] 배포 CSP에 `sdk.scdn.co`(script, frame)와 `api.spotify.com`(connect)이 있다.
+- [x] `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`가 통과한다.
+- [x] (목) 헤더 창에서 연결하면 홈에 "연결했습니다"가 뜨고, 새로고침하면 사라진다. 끊으면 창이 "연결 안 됨"이 된다.
+- [x] (목) `not_registered`·`failed`·`spotify-free`에서 각 안내가 뜬다. `denied`는 아무것도 뜨지 않는다.
+- [x] (목) 연결한 채 장면 2에 가면 첫 `designated`가 Spotify로 재생되고, 우리 음원은 나오지 않는다. 곡 줄에 `Spotify`와 `Spotify에서 열기`가 보인다.
+- [x] (목) 지정 곡이 끝나면 곡 줄이 비고, 같은 장면에서 넘기면 끝난 곡의 ID를 보내 `keep`을 받는다. 다른 장면으로 가면 그 장면의 곡이 나온다.
+- [x] (목) 연결하지 않았거나 `spotify-free`·`spotify-unavailable`이면 장면 2에서 `embedding`이 재생된다. 네트워크에 SDK 스크립트 요청이 연결하지 않은 사용자에게는 없다.
+- [x] (목) `spotify-autoplay`에서 `음악 켜기`가 보이고 누르면 재생된다.
+- [x] 리더를 떠나면 Spotify 곡이 멈춘다. 토큰이 `localStorage`·`sessionStorage`에 없다.
+- [x] 배포 CSP에 `sdk.scdn.co`(script, frame)와 `api.spotify.com`(connect)이 있다.
 - [ ] (실제) 등록된 Premium 계정으로 연결하고 지정 곡이 있는 장면에서 그 곡이 Spotify로 처음부터 재생되고 끝나면 멈춘다. (사용자 확인)
-- [ ] 색은 의미 토큰만, 문구는 한국어다.
+- [x] 색은 의미 토큰만, 문구는 한국어다.
 
 ## 위험과 열린 질문
 
@@ -227,3 +227,4 @@ Phase 33의 `MusicState`에 지정 곡을 더한다.
 - 2026-12-11: 계획 변경 — 3단계 구현 중. Spotify Web API 재생 요청(`play-track`)을 `shared/lib/spotify`가 아니라 `shared/api/spotify-play.ts`에 둔다. `fetch`는 `shared/api`에서만 쓸 수 있다(가드레일). 테스트도 옮겨 RED를 다시 커밋했다(`981cf95`). 상태 `진행 중`
 - 2026-12-11: 계획 변경 — 6단계 시작 전. 홈 안내가 읽은 `spotify` 쿼리를 지우려면 렌더 뒤에 주소를 바꿔야 하는데 `features`에서는 Effect를 쓸 수 없다. `shared/lib/router/use-take-search-param.ts`(값을 한 번 읽고 `replace`로 지움)를 더하고 테스트 계획에 넣는다. B-4의 `account_error` 문구는 재생기가 `initialization_error`·SDK 실패도 같은 "쓸 수 없음"으로 알리므로 "Spotify Premium 계정이 아니거나 이 브라우저에서 재생할 수 없어 지정 곡을 재생할 수 없습니다. 연결은 그대로 두었습니다."로 넓힌다. 1~5단계 체크
 - 2026-12-11: 10단계 화면 확인 중 `spotify-free`에서 지정 곡이 소리 없이 남는 것을 찾았다. 토큰을 확인한 뒤 도착 응답이 오기 전에 `account_error`가 오면, 응답을 적용할 때 지난 "쓸 수 있음" 값을 썼다. 적용하는 순간에 다시 보게 고쳤다(RED `a135820` → `b64774e`). 6~10·12단계 체크. 11단계(실제 Spotify)는 사용자 확인을 기다린다.
+- 2026-12-11: 리뷰([34-spotify-playback-review.md](../reviews/34-spotify-playback-review.md)). 발견 5건 가운데 4건 고침(`d5e418e`, `7ca4d08` → `0cbce0d`). 완료 기준 가운데 실제 Spotify 확인(사용자)과 로고 결정(리뷰 발견 1)이 남아 상태는 `진행 중`이다.

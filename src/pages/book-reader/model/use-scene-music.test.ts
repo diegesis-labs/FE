@@ -440,6 +440,21 @@ describe('useSceneMusic — Spotify 지정 곡 (Phase 34)', () => {
     expect(audio.target).toMatchObject({ playing: true })
   })
 
+  it('도착 응답을 기다리는 사이 Spotify를 쓸 수 없게 되면, 그 응답에서 지정 곡을 고르지 않는다', async () => {
+    spotifyConnected = true
+    hold = true
+    const { result, playingId } = setup()
+
+    act(() => result.current.measured(V0))
+    await vi.waitFor(() => expect(held).toHaveLength(1))
+    await vi.waitFor(() => expect(player().enabled).toBe(true))
+    act(() => player().onUnusable())
+    held[0]?.resolve()
+
+    await vi.waitFor(() => expect(playingId()).toBe('e0'))
+    expect(player().target).toBeNull()
+  })
+
   it('우리 음원을 재생하는 중에 온 Spotify 재생 오류는 무시한다', async () => {
     const { playingId } = await opened()
 

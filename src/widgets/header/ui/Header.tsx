@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 
 import { meQuery } from '@/entities/user'
 import { LogoutButton } from '@/features/logout'
+import { SpotifyMenu } from '@/features/spotify-connect'
 import { ThemeToggle } from '@/features/theme-toggle'
 import { Button } from '@/shared/ui/button'
 
@@ -22,6 +23,7 @@ export function Header() {
               <Link to="/admin">관리자</Link>
             </Button>
           )}
+          <SpotifyMenu />
           <LogoutButton />
           <ThemeToggle />
         </div>

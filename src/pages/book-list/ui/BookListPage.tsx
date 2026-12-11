@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { BookCard, BookCardSkeleton, bookListQuery } from '@/entities/book'
+import { SpotifyResultNotice } from '@/features/spotify-connect'
 import { useDocumentTitle } from '@/shared/lib/dom'
 import { ErrorState } from '@/shared/ui/error-state'
 
@@ -16,6 +17,7 @@ export function BookListPage() {
         <h1 className="font-display text-3xl leading-tight md:text-4xl">오늘 읽을 책</h1>
         <p className="text-muted-foreground">읽고 싶은 책을 고르면 바로 펼쳐집니다.</p>
       </header>
+      <SpotifyResultNotice />
       <BookList />
     </section>
   )

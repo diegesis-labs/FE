@@ -104,9 +104,10 @@ BE가 구현되기 전에는 [MSW](https://mswjs.io)로 BE API 문서 형식 그
 - 관리자 화면(`/admin`, Phase 22): `localStorage.setItem('diegesis-mock-role', 'admin')` 후 새로고침하면 관리자가 된다. 값이 없으면 `user`라서 공개된 데모에는 관리자 링크와 폼이 보이지 않는다. 업로드는 기본이 새 버전, 무시된 필드, 정규화한 벡터이고, 위 `diegesis-mock` 값으로 바꾼다: `bundle-new`(새 책), `bundle-music`(음악 묶음 23곡, Phase 28), `bundle-invalid`(422 오류 목록), `bundle-too-large`(`code` 없는 413), `bundle-error`(500), `bundle-offline`(네트워크 에러). 목은 zip을 검증하거나 책·곡 목록을 바꾸지 않는다. `empty`에서는 적재된 책과 곡이 모두 없다.
 - 적재된 책 보기(`/admin/books/...`, Phase 25): 책 응답의 `version_no`는 「봄·봄」이 2(버전 1도 있다), 나머지는 1이다. 장면은 견본 본문을 정해진 길이로 묶어 만들어 뜻이 없다. 첫 문장은 장면 밖이고, 챕터 경계를 넘는 장면, 라벨이 모두 있는 장면, `tags`만 있는 장면, `artist`가 `null`인 곡이 있다. 「봄·봄」 버전 1은 장면을 다르게 나눴다. 관리자가 아니면 403 `ADMIN_ONLY`, `empty`면 적재된 책이 없고, `chapter-error`면 관리자 챕터도 500이다.
 - 위치 알림과 읽은 위치(Phase 33, `position.ts`): `POST /books/{id}/position`은 관리자 조회와 같은 장면(최신 버전)에서 BE와 같은 순서로 장면 하나를 고르고(언급된 곡이 있는 장면 → 범위에서 문장을 가장 많이 차지한 장면 → 먼저 나온 장면), 재생 중인 ID가 그 장면의 후보이거나 장면이 없으면 `keep`, 아니면 `play`를 준다. 후보는 장면마다 목 곡의 구간 3개(`/mock-audio/<파일>`)이고, 언급된 곡이 있는 장면(장면 2)은 형태만 맞춘 Spotify ID의 `designated` 후보 2개를 맨 앞에 둔다. 선곡 기록은 메모리에 있어 새로고침하면 사라진다. `PUT /books/{id}/last-position`은 `localStorage`의 `diegesis-mock-last-position`에 저장하고, 책 정보의 `last_position`이 이 값을 먼저 쓴다(없으면 「봄·봄」만 2장을 읽던 중). 둘 다 4.7절의 400, 404 규칙을 따른다. 시나리오: `position-error`(위치 알림만 500), `position-empty`(언제나 빈 후보 목록).
+- Spotify(Phase 34, `spotify.ts`): 연결 상태는 `localStorage`의 `diegesis-mock-spotify`다. 헤더 창의 `Spotify 연결`은 연결을 바로 켜고 `/?spotify=connected`로 보낸다(실제로는 Spotify 동의 화면과 BE 콜백을 거친다). 목이 켜지면 가짜 `window.Spotify.Player`를 둬서 SDK 스크립트를 받지 않는다. 가짜 재생기는 소리 없이, MSW가 받는 `api.spotify.com`의 재생 요청 뒤 30초가 지나면 끝 상태를 보낸다. 지정 곡은 장면 2(언급된 곡이 있는 장면)에 있다. 시나리오: `spotify-free`(Premium 아님, `account_error`), `spotify-autoplay`(첫 재생이 `autoplay_failed`), `spotify-unavailable`(재생 요청 403).
 - 목 로그인 상태: `localStorage`의 `diegesis-mock-session`이 `out`이면 로그아웃한 상태다(값이 없으면 로그인한 상태). 헤더의 로그아웃이 `out`으로 바꾸고, 로그인 화면의 버튼(`/login/mock`)이 지운다. 실제 로그인 버튼은 화면 이동이라 MSW가 가로채지 못하므로, 목이 켜져 있을 때만 `/login/mock` 라우트가 생긴다.
 - `public/mockServiceWorker.js`는 `msw init`이 만드는 파일이라 고치지 않는다. MSW를 올리면 `pnpm exec msw init public`으로 다시 만든다. `pnpm build` 결과(`dist/`)에는 늘 복사되지만, 목을 끈 컨테이너 이미지에서는 `Dockerfile`이 지운다 (Phase 23).
-- 목을 끈 배포 빌드는 화면을 열 때 예전 목의 서비스 워커와 `diegesis-mock`, `diegesis-mock-session`, `diegesis-mock-role`, `diegesis-mock-last-position` 값을 지운다 (`enable-mocking.ts`, Phase 23). 개발 서버에서는 지우지 않는다. 목이 쓰는 키를 새로 만들면 이 목록에도 더한다.
+- 목을 끈 배포 빌드는 화면을 열 때 예전 목의 서비스 워커와 `diegesis-mock`, `diegesis-mock-session`, `diegesis-mock-role`, `diegesis-mock-last-position`, `diegesis-mock-spotify` 값을 지운다 (`enable-mocking.ts`, Phase 23). 개발 서버에서는 지우지 않는다. 목이 쓰는 키를 새로 만들면 이 목록에도 더한다.
 - BE에 새 엔드포인트가 생기면 화면을 만들기 전에 목 핸들러부터 추가한다.
 
 ### BE와 합의할 것
@@ -158,6 +159,7 @@ BE [docs/API.md](https://github.com/diegesis-labs/BE/blob/main/docs/API.md) 1절
 
 3. **FE 띄우기** (둘 중 하나. 둘 다 5173을 쓴다. 다른 포트면 Google 돌아올 주소와 BE `FRONTEND_URL`이 맞지 않는다)
    - 개발 서버: `VITE_API_MOCK=false pnpm dev --strictPort`. BE 포트가 8080이 아니면 `API_PROXY_TARGET=http://localhost:8081`도 붙인다. 셸에서 준 값이 `.env.local`보다 우선한다.
+   - 실제 Spotify로 지정 곡을 들어 보려면 `http://127.0.0.1:5173`으로 연다(BE API.md 4.13절). Spotify가 돌아올 주소로 `localhost`를 받지 않아서, BE의 Spotify 돌아올 주소와 `FRONTEND_URL`도 `127.0.0.1`이어야 한다. 쿠키는 호스트마다 따로라 `127.0.0.1`에서 다시 로그인한다(Google 돌아올 주소에도 `127.0.0.1`이 있어야 한다). 등록된 Premium 계정만 재생할 수 있다.
    - 컨테이너(운영과 같은 nginx):
 
      ```bash
@@ -179,7 +181,7 @@ BE [docs/API.md](https://github.com/diegesis-labs/BE/blob/main/docs/API.md) 1절
 - 위치는 URL `?chapter=N&s=M`(보이는 첫 문장 번호)이 기준이다. 화면 크기가 바뀌어도 같은 문장이 보이는 쪽으로 돌아온다.
 - 화면에 보이는 문장 범위는 무대 요소의 `data-chapter`·`data-first-sentence`·`data-last-sentence`에 있다. 음악 phase에서 위치 알림(`POST /books/{id}/position`)에 쓴다.
 - 제품 레이어에서 Effect를 쓰지 않으려고, 쪽 재기는 ref 콜백에서, 크기·미디어 쿼리·글꼴은 `shared/lib/dom`의 구독 훅으로 처리한다.
-- 장면 음악(Phase 33): 위치 알림은 정한 순간에만 보낸다. 챕터 안에서 넘김(`turn`), 쪽 표를 새로 잰 순간(`usePagination`의 `onMeasured`: 책 열기·챕터 이동은 도착, 같은 챕터면 다음 화면만 다시 미리 받기), 보기 설정 창이 닫힘, 구간 끝·음원 실패. 다음 화면은 미리 받아 두고 넘기면 그 응답을 쓴다. 판단은 `pages/book-reader/model/use-scene-music.ts`, 재생 규칙은 `lib/scene-music.ts`, 소리는 `shared/lib/audio`의 `useSegmentAudio`. 쪽을 넘기거나 챕터를 옮기면 `PUT last-position`으로 읽은 위치를 저장한다(같은 책은 차례대로, 책 정보 캐시도 고친다).
+- 장면 음악(Phase 33): 위치 알림은 정한 순간에만 보낸다. 챕터 안에서 넘김(`turn`), 쪽 표를 새로 잰 순간(`usePagination`의 `onMeasured`: 책 열기·챕터 이동은 도착, 같은 챕터면 다음 화면만 다시 미리 받기), 보기 설정 창이 닫힘, 구간 끝·음원 실패. 다음 화면은 미리 받아 두고 넘기면 그 응답을 쓴다. 판단은 `pages/book-reader/model/use-scene-music.ts`, 재생 규칙은 `lib/scene-music.ts`, 소리는 `shared/lib/audio`의 `useSegmentAudio`. 지정 곡(Phase 34)은 Spotify를 연결했을 때만 `shared/lib/spotify`의 `useSpotifyPlayer`(Web Playback SDK)로 재생한다. 토큰은 `entities/spotify`의 쿼리 캐시(메모리)에만 두고, 재생 요청은 `fetch`를 쓸 수 있는 `shared/api/spotify-play.ts`가 보낸다. 끝난 지정 곡은 다음 `play`까지 ID를 계속 보낸다(D-73). Spotify 재생기는 넘김·목차 처리기에서 `activate`로 깨운다. 쪽을 넘기거나 챕터를 옮기면 `PUT last-position`으로 읽은 위치를 저장한다(같은 책은 차례대로, 책 정보 캐시도 고친다).
 
 ## 4. 의존성 보안 (공급망 공격 대비)
 
@@ -226,7 +228,7 @@ GCP Cloud Run에 nginx 컨테이너로 올린다. 도메인은 사지 않고 Clo
   - 헤더: `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`.
   - CSP (`snippets/csp.conf`, [phase 23](phases/23-fe-security-hardening.md)): 화면(`location /`) 응답에만 붙인다. `/api/`와 `/assets/`에는 붙이지 않는다.
     - `index.html`의 인라인 스크립트를 고치면 `csp.conf`의 해시도 바꾼다. 둘이 다르면 `pnpm test:scripts`가 실패한다.
-    - 외부 주소를 새로 쓰면 CSP에도 더한다. 음원은 `media-src 'self' https://*.r2.cloudflarestorage.com`이다 ([phase 28](phases/28-admin-music.md)). 서명된 주소의 호스트가 Cloudflare 계정마다 정해져 있어서 와일드카드로 적고(BE API.md 4.7절), `'self'`는 데모 모드의 목 음원이다. 음원을 `fetch`로 받게 되면 `connect-src`에도 넣는다. Spotify를 쓰면 연동 방식에 필요한 주소를 공식 문서에서 확인해 넣는다.
+    - 외부 주소를 새로 쓰면 CSP에도 더한다. 음원은 `media-src 'self' https://*.r2.cloudflarestorage.com`이다 ([phase 28](phases/28-admin-music.md)). 서명된 주소의 호스트가 Cloudflare 계정마다 정해져 있어서 와일드카드로 적고(BE API.md 4.7절), `'self'`는 데모 모드의 목 음원이다. 음원을 `fetch`로 받게 되면 `connect-src`에도 넣는다. Spotify([phase 34](phases/34-spotify-playback.md))는 Web Playback SDK 스크립트와 그 재생 iframe이 `https://sdk.scdn.co`(`script-src`, `frame-src`), 재생 요청이 `https://api.spotify.com`(`connect-src`)이다. 소리는 iframe 안에서 나므로 `media-src`는 그대로다.
     - 개발 서버(`pnpm dev`)에는 CSP가 없다. CSP에 걸리는지는 컨테이너로 확인한다.
   - 접근 로그에 쿼리 문자열을 남기지 않는다 (Google 로그인 결과의 `code`). 다만 Cloud Run 자체 요청 로그에는 남는다 ([phase 15](phases/15-gcp-deploy.md) 위험 7).
   - `/api/`: 환경 변수 `BE_ORIGIN`이 비어 있으면 404 `text/plain`. 있으면 그 출처로 넘긴다 (아래 "BE 연결").

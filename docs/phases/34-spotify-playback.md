@@ -1,6 +1,6 @@
 # Phase 34: Spotify 연결과 지정 곡 재생
 
-- 상태: 승인됨
+- 상태: 진행 중
 - 선행 phase: [33 위치 알림과 음악 재생](33-position-music.md) ([#78](https://github.com/diegesis-labs/FE/issues/78), PR [#80](https://github.com/diegesis-labs/FE/pull/80)). 같은 파일 `scene-music`·`use-scene-music`·`ReaderBottomBar`를 고친다. 이 문서는 먼저 커밋하고, 코드는 33이 머지된 `origin/main`을 합친 뒤 시작한다.
 - 관련 이슈: [#79](https://github.com/diegesis-labs/FE/issues/79) (BE [Epic 6 #29](https://github.com/diegesis-labs/BE/issues/29), BE PR #30 머지)
 - 브랜치: `feat/79-spotify-playback`
@@ -86,18 +86,18 @@ Spotify를 연결한 Premium 사용자는 본문에 직접 언급된 곡(지정 
 
 ### FSD 배치
 
-| 레이어   | 슬라이스              | 세그먼트 | 만들거나 바꿀 것                                                                                                                               |
-| -------- | --------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| shared   | —                     | lib      | `spotify/load-sdk.ts`(스크립트 한 번), `spotify/use-spotify-player.ts`(기기·이벤트·재생·멈춤·activate), `spotify/play-track.ts`(Web API `PUT`) |
-| entities | `spotify`(새)         | api      | `spotifyTokenQuery`(200 → 토큰, 404 → `null`), `connectSpotify`, `disconnectSpotifyMutation`, 쿼리 키                                          |
-| features | `spotify-connect`(새) | ui, lib  | `SpotifyMenu`(헤더 버튼과 창), `SpotifyResultNotice`(홈 안내), `lib/result.ts`(쿼리 값 → 안내 종류)                                            |
-| widgets  | `header`              | ui       | `SpotifyMenu`를 테마 버튼 앞에                                                                                                                 |
-| pages    | `book-list`           | ui       | 목록 위에 `SpotifyResultNotice`                                                                                                                |
-| pages    | `book-reader`         | lib      | `scene-music.ts`: `designated` 고르기, `finished`, 같은 곡 이어 재생, 재생 실패 넘기기                                                         |
-| pages    | `book-reader`         | model    | `use-scene-music.ts`: 두 재생기(우리 음원, Spotify)를 하나만 켜기, `activate`, `use-reader.ts`: 넘김에서 `activate`                            |
-| pages    | `book-reader`         | ui       | `ReaderBottomBar.tsx`: 출처 `Spotify`와 `Spotify에서 열기`                                                                                     |
-| app      | —                     | mocks    | `spotify.ts`(연결 상태, 가짜 SDK), 핸들러, 시나리오, 정리 키                                                                                   |
-| (배포)   | —                     | —        | `deploy/nginx/snippets/csp.conf`                                                                                                               |
+| 레이어   | 슬라이스              | 세그먼트 | 만들거나 바꿀 것                                                                                                                                       |
+| -------- | --------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| shared   | —                     | lib      | `spotify/load-sdk.ts`(스크립트 한 번), `spotify/use-spotify-player.ts`(기기·이벤트·재생·멈춤·activate), (Web API `PUT`은 `shared/api/spotify-play.ts`) |
+| entities | `spotify`(새)         | api      | `spotifyTokenQuery`(200 → 토큰, 404 → `null`), `connectSpotify`, `disconnectSpotifyMutation`, 쿼리 키                                                  |
+| features | `spotify-connect`(새) | ui, lib  | `SpotifyMenu`(헤더 버튼과 창), `SpotifyResultNotice`(홈 안내), `lib/result.ts`(쿼리 값 → 안내 종류)                                                    |
+| widgets  | `header`              | ui       | `SpotifyMenu`를 테마 버튼 앞에                                                                                                                         |
+| pages    | `book-list`           | ui       | 목록 위에 `SpotifyResultNotice`                                                                                                                        |
+| pages    | `book-reader`         | lib      | `scene-music.ts`: `designated` 고르기, `finished`, 같은 곡 이어 재생, 재생 실패 넘기기                                                                 |
+| pages    | `book-reader`         | model    | `use-scene-music.ts`: 두 재생기(우리 음원, Spotify)를 하나만 켜기, `activate`, `use-reader.ts`: 넘김에서 `activate`                                    |
+| pages    | `book-reader`         | ui       | `ReaderBottomBar.tsx`: 출처 `Spotify`와 `Spotify에서 열기`                                                                                             |
+| app      | —                     | mocks    | `spotify.ts`(연결 상태, 가짜 SDK), 핸들러, 시나리오, 정리 키                                                                                           |
+| (배포)   | —                     | —        | `deploy/nginx/snippets/csp.conf`                                                                                                                       |
 
 - 결과 안내와 메뉴는 연결이라는 사용자 동작이라 `features`에 둔다. 연결 상태와 토큰은 리더도 쓰므로 `entities/spotify`에 둔다.
 - `shared/lib/spotify`는 비즈니스를 모르는 SDK 감싸기다. 토큰은 함수로 받는다.
@@ -172,7 +172,7 @@ Phase 33의 `MusicState`에 지정 곡을 더한다.
 | 연결: `authorization_url`로 화면을 옮긴다. 끊기: `DELETE` 뒤 토큰 캐시를 지운다                                                                                          | `entities/spotify/api/connection.test.ts`         | 파일 없음           |
 | 결과 쿼리 → 안내 종류 (`connected`·`not_registered`·`failed`·`denied`·모르는 값)                                                                                         | `features/spotify-connect/lib/result.test.ts`     | 파일 없음           |
 | SDK 스크립트는 한 번만 넣는다. 이미 `window.Spotify`가 있으면 넣지 않는다                                                                                                | `shared/lib/spotify/load-sdk.test.ts`             | 파일 없음           |
-| 재생 요청: 본문과 `device_id`, `204` 성공, `403` 재생 불가, `401`이면 토큰을 다시 받아 한 번 더                                                                          | `shared/lib/spotify/play-track.test.ts`           | 파일 없음           |
+| 재생 요청: 본문과 `device_id`, `204` 성공, `403` 재생 불가, `401`이면 토큰을 다시 받아 한 번 더                                                                          | `shared/api/spotify-play.test.ts`                 | 파일 없음           |
 | 재생기: `ready`의 기기로 재생, 같은 곡이면 다시 재생하지 않음, 끝 상태 판단, 우리가 멈춘 것은 끝이 아님, `autoplay_failed`·`account_error` 알림, 언마운트에 `disconnect` | `shared/lib/spotify/use-spotify-player.test.ts`   | 파일 없음           |
 | 리더: Spotify를 쓸 수 있으면 지정 곡을 Spotify로, 그동안 우리 음원은 멈춤. 지정 곡이 끝나면 같은 ID로 다음 요청을 보냄                                                   | `pages/book-reader/model/use-scene-music.test.ts` | 연결 없음           |
 | 리더: 넘김에서 `activate`를 부른다                                                                                                                                       | `pages/book-reader/model/use-reader.test.ts`      | 부르지 않음         |
@@ -222,3 +222,4 @@ Phase 33의 `MusicState`에 지정 곡을 더한다.
 
 - 2026-12-11: 작성
 - 2026-12-11: 사용자 검토 — 연결 버튼은 홈 헤더의 `Spotify` 창, 출처 표시는 글자 `Spotify`(로고는 리뷰에서 확인), 실제 Spotify 확인은 사용자가 한다. 상태 `승인됨`
+- 2026-12-11: 계획 변경 — 3단계 구현 중. Spotify Web API 재생 요청(`play-track`)을 `shared/lib/spotify`가 아니라 `shared/api/spotify-play.ts`에 둔다. `fetch`는 `shared/api`에서만 쓸 수 있다(가드레일). 테스트도 옮겨 RED를 다시 커밋했다(`981cf95`). 상태 `진행 중`

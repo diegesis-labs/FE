@@ -156,7 +156,9 @@ export function useSceneMusic(bookId: string, settingsOpen: boolean) {
     void Promise.all([response, spotifyUsable()]).then(([result, spotify]) => {
       if (!isMounted() || ticket !== arrivalRef.current) return
       arrivalPendingRef.current = false
-      if (result) commit(applyResponse(musicRef.current, result, Math.random, spotify))
+      // 토큰을 확인한 뒤 응답이 오기 전에 쓸 수 없게 됐을 수 있어서(account_error 등) 적용하는 순간에 다시 본다.
+      const usable = spotify && !spotifyUnusableRef.current
+      if (result) commit(applyResponse(musicRef.current, result, Math.random, usable))
       prefetchNext()
     })
   }

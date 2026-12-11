@@ -45,7 +45,13 @@ test('index.html의 인라인 스크립트 해시가 CSP의 해시와 같다', (
   )
 })
 
-test('script-src는 우리 파일과 해시만 허용한다', () => {
+/**
+ * 우리 파일·해시 밖에서 허용하는 스크립트 주소. 하나씩 이유와 phase를 적는다.
+ * - https://sdk.scdn.co: Spotify Web Playback SDK (phase 34). Spotify가 직접 올리는 주소라 누구나 파일을 올릴 수 있는 CDN이 아니다.
+ */
+const ALLOWED_SCRIPT_HOSTS = ['https://sdk.scdn.co']
+
+test('script-src는 우리 파일과 해시, 정한 주소만 허용한다', () => {
   const others = sources.filter((s) => s !== "'self'" && !s.startsWith("'sha256-"))
-  assert.deepEqual(others, [])
+  assert.deepEqual(others.toSorted(), ALLOWED_SCRIPT_HOSTS.toSorted())
 })

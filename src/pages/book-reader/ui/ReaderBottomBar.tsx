@@ -87,7 +87,7 @@ function MusicCredit({ music }: { music: SceneMusic }) {
             rel="noopener noreferrer"
             className="shrink-0 text-foreground underline underline-offset-2"
           >
-            Spotify에서 열기
+            Spotify에서 열기<span className="sr-only"> (새 탭)</span>
           </a>
         </p>
       )}

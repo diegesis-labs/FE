@@ -14,13 +14,17 @@ const noop = () => {}
 /**
  * Spotify 연결을 마치고 돌아온 홈(`/?spotify=…`)의 안내 (Phase 34 B).
  * 쿼리는 읽은 뒤 주소에서 지운다. 새로고침에 다시 뜨지 않는다.
+ * 닫으면 누른 버튼이 사라지므로 `onClosed`에서 포커스를 옮긴다(보통 페이지 제목).
  */
-export function SpotifyResultNotice() {
+export function SpotifyResultNotice({ onClosed }: { onClosed?: () => void }) {
   const result = readSpotifyResult(useTakeSearchParam('spotify'))
   const [closed, setClosed] = useState(false)
   if (result === null || closed) return null
 
-  const close = () => setClosed(true)
+  const close = () => {
+    setClosed(true)
+    onClosed?.()
+  }
   if (result === 'connected') return <ConnectedNotice onClose={close} />
   return (
     <Notice role="alert" onClose={close}>

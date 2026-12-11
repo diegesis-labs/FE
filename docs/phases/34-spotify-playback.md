@@ -86,20 +86,20 @@ Spotify를 연결한 Premium 사용자는 본문에 직접 언급된 곡(지정 
 
 ### FSD 배치
 
-| 레이어   | 슬라이스              | 세그먼트 | 만들거나 바꿀 것                                                                                                                                       |
-| -------- | --------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| shared   | —                     | lib      | `spotify/load-sdk.ts`(스크립트 한 번), `spotify/use-spotify-player.ts`(기기·이벤트·재생·멈춤·activate), (Web API `PUT`은 `shared/api/spotify-play.ts`) |
-| entities | `spotify`(새)         | api      | `spotifyTokenQuery`(200 → 토큰, 404 → `null`), `connectSpotify`, `disconnectSpotifyMutation`, 쿼리 키                                                  |
-| shared   | —                     | lib      | `router/use-take-search-param.ts`: 주소의 쿼리 값을 한 번 읽고 `replace`로 지운다 (B-6, 제품 레이어는 Effect를 쓸 수 없음)                             |
-| shared   | —                     | assets   | `spotify/full-logo-white.svg`, `full-logo-black.svg`: Spotify 디자인 가이드의 전체 로고("Download Full Logo" zip의 RGB SVG 두 개를 고치지 않고 넣음)   |
-| features | `spotify-connect`(새) | ui, lib  | `SpotifyMenu`(헤더 버튼과 창), `SpotifyResultNotice`(홈 안내), `lib/result.ts`(쿼리 값 → 안내 종류)                                                    |
-| widgets  | `header`              | ui       | `SpotifyMenu`를 테마 버튼 앞에                                                                                                                         |
-| pages    | `book-list`           | ui       | 목록 위에 `SpotifyResultNotice`                                                                                                                        |
-| pages    | `book-reader`         | lib      | `scene-music.ts`: `designated` 고르기, `finished`, 같은 곡 이어 재생, 재생 실패 넘기기                                                                 |
-| pages    | `book-reader`         | model    | `use-scene-music.ts`: 두 재생기(우리 음원, Spotify)를 하나만 켜기, `activate`, `use-reader.ts`: 넘김에서 `activate`                                    |
-| pages    | `book-reader`         | ui       | `ReaderBottomBar.tsx`: 출처 `Spotify`와 `Spotify에서 열기`                                                                                             |
-| app      | —                     | mocks    | `spotify.ts`(연결 상태, 가짜 SDK), 핸들러, 시나리오, 정리 키                                                                                           |
-| (배포)   | —                     | —        | `deploy/nginx/snippets/csp.conf`                                                                                                                       |
+| 레이어   | 슬라이스              | 세그먼트 | 만들거나 바꿀 것                                                                                                                                                                                  |
+| -------- | --------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| shared   | —                     | lib      | `spotify/load-sdk.ts`(스크립트 한 번), `spotify/use-spotify-player.ts`(기기·이벤트·재생·멈춤·activate), (Web API `PUT`은 `shared/api/spotify-play.ts`)                                            |
+| entities | `spotify`(새)         | api      | `spotifyTokenQuery`(200 → 토큰, 404 → `null`), `connectSpotify`, `disconnectSpotifyMutation`, 쿼리 키                                                                                             |
+| shared   | —                     | lib      | `router/use-take-search-param.ts`: 주소의 쿼리 값을 한 번 읽고 `replace`로 지운다 (B-6, 제품 레이어는 Effect를 쓸 수 없음)                                                                        |
+| shared   | —                     | brand    | `spotify-full-logo-on-dark.svg`(흰 로고), `spotify-full-logo-on-light.svg`(검은 로고), `index.ts`: Spotify 디자인 가이드의 전체 로고("Download Full Logo" zip의 RGB SVG 두 개를 고치지 않고 넣음) |
+| features | `spotify-connect`(새) | ui, lib  | `SpotifyMenu`(헤더 버튼과 창), `SpotifyResultNotice`(홈 안내), `lib/result.ts`(쿼리 값 → 안내 종류)                                                                                               |
+| widgets  | `header`              | ui       | `SpotifyMenu`를 테마 버튼 앞에                                                                                                                                                                    |
+| pages    | `book-list`           | ui       | 목록 위에 `SpotifyResultNotice`                                                                                                                                                                   |
+| pages    | `book-reader`         | lib      | `scene-music.ts`: `designated` 고르기, `finished`, 같은 곡 이어 재생, 재생 실패 넘기기                                                                                                            |
+| pages    | `book-reader`         | model    | `use-scene-music.ts`: 두 재생기(우리 음원, Spotify)를 하나만 켜기, `activate`, `use-reader.ts`: 넘김에서 `activate`                                                                               |
+| pages    | `book-reader`         | ui       | `ReaderBottomBar.tsx`: 출처 `Spotify`와 `Spotify에서 열기`                                                                                                                                        |
+| app      | —                     | mocks    | `spotify.ts`(연결 상태, 가짜 SDK), 핸들러, 시나리오, 정리 키                                                                                                                                      |
+| (배포)   | —                     | —        | `deploy/nginx/snippets/csp.conf`                                                                                                                                                                  |
 
 - 결과 안내와 메뉴는 연결이라는 사용자 동작이라 `features`에 둔다. 연결 상태와 토큰은 리더도 쓰므로 `entities/spotify`에 둔다.
 - `shared/lib/spotify`는 비즈니스를 모르는 SDK 감싸기다. 토큰은 함수로 받는다.
@@ -230,3 +230,4 @@ Phase 33의 `MusicState`에 지정 곡을 더한다.
 - 2026-12-11: 10단계 화면 확인 중 `spotify-free`에서 지정 곡이 소리 없이 남는 것을 찾았다. 토큰을 확인한 뒤 도착 응답이 오기 전에 `account_error`가 오면, 응답을 적용할 때 지난 "쓸 수 있음" 값을 썼다. 적용하는 순간에 다시 보게 고쳤다(RED `a135820` → `b64774e`). 6~10·12단계 체크. 11단계(실제 Spotify)는 사용자 확인을 기다린다.
 - 2026-12-11: 리뷰([34-spotify-playback-review.md](../reviews/34-spotify-playback-review.md)). 발견 5건 가운데 4건 고침(`d5e418e`, `7ca4d08` → `0cbce0d`). 완료 기준 가운데 실제 Spotify 확인(사용자)과 로고 결정(리뷰 발견 1)이 남아 상태는 `진행 중`이다.
 - 2026-12-11: 계획 변경 — 리뷰 발견 1. Spotify 디자인 가이드가 재생 중인 Spotify 콘텐츠의 출처를 로고로 밝히라고 해서(파트너 통합은 전체 로고, 최소 70px), 사용자 결정으로 글자 `Spotify` 대신 공식 전체 로고를 넣는다(E-17). 로고 zip(약 5.5MB)은 사용자 허락을 받고 받았고, 흰색·검은색 RGB SVG 두 개만 `shared/assets/spotify`에 넣는다. 링크 문구는 가이드가 영어 문구만 적고 번역을 말하지 않아 우리 문구 규칙대로 `Spotify에서 열기`를 유지한다.
+- 2026-12-11: 계획 변경 — 로고를 넣으며 바꾼 것. (1) Steiger가 `assets` 세그먼트를 받지 않고 린트가 파일 이름의 `black`·`white`를 색 클래스로 읽어, 로고를 `shared/brand`에 배경 기준 이름(`on-dark`·`on-light`)으로 두고 `index.ts`로 내보낸다. 파일 내용은 받은 그대로다. (2) 390px 폭에서 곡 이름이 0px로 줄고 링크 글자가 로고와 겹쳐서, 곡 줄의 `Spotify에서 열기` 글자를 빼고 로고 자체를 그 곡으로 가는 링크(`aria-label="Spotify에서 열기 (새 탭)"`, 누르는 자리 90×40px)로 만든다. 좁은 화면(`md` 미만)에서는 왼쪽 곡 버튼 자리를 넓히지 않는다(`ff40181`).

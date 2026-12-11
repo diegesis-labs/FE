@@ -42,8 +42,10 @@ type Decks = {
   from: Deck | null
   /** 줄이는 중인 앞 곡과 그 곡을 멈출 타이머 */
   fading: { deck: Deck; timer: ReturnType<typeof setTimeout> } | null
-  /** 지금 곡의 구간 끝 페이드아웃을 예약했는지 (Web Audio) */
-  endFading: boolean
+  /** 요소마다 지금 주소의 구간 끝(ms). 앞 곡이 되어도 이 끝을 넘겨 틀지 않는다 */
+  ends: [number, number]
+  /** 요소마다 구간 끝 페이드아웃을 예약했는지 (Web Audio) */
+  endFading: [boolean, boolean]
   /** 지금 구간의 끝을 이미 알렸는지. pause도 timeupdate를 일으켜서 두 번 알리지 않게 막는다 */
   ended: boolean
 }
@@ -63,7 +65,8 @@ function createDecks(): Decks {
     graph: null,
     from: null,
     fading: null,
-    endFading: false,
+    ends: [Infinity, Infinity],
+    endFading: [false, false],
     ended: false,
   }
 }
@@ -91,6 +94,7 @@ function retire(decks: Decks, deck: Deck) {
   }
   if (decks.from === deck) decks.from = null
   decks.sounding[deck] = false
+  decks.endFading[deck] = false
   const element = decks.elements[deck]
   element.pause()
   element.removeAttribute('src')
@@ -99,6 +103,21 @@ function retire(decks: Decks, deck: Deck) {
 }
 
 /** iOS 17 이상 Safari: Web Audio로 내는 소리가 무음 스위치에 꺼지지 않게 한다 */
+/** 구간 끝(파일이 더 짧으면 파일 끝)까지 남은 시간 */
+function remainingMs(decks: Decks, deck: Deck) {
+  const element = decks.elements[deck]
+  const fileEnd = Number.isFinite(element.duration) ? element.duration * 1000 : Infinity
+  return Math.min(decks.ends[deck], fileEnd) - element.currentTime * 1000
+}
+
+/** 구간 끝이 페이드 길이 안으로 들어왔으면 한 번만 0까지 줄이는 곡선을 예약한다 (Web Audio) */
+function fadeBeforeEnd(decks: Decks, deck: Deck) {
+  const remaining = remainingMs(decks, deck)
+  if (!decks.graph || remaining > FADE_MS || decks.endFading[deck]) return
+  decks.endFading[deck] = true
+  rampGain(decks.graph, deck, 0, remaining)
+}
+
 function preferPlaybackSession() {
   const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession
   if (session) session.type = 'playback'
@@ -135,25 +154,29 @@ export function useSegmentAudio(target: SegmentTarget | null, handlers: SegmentA
   })
   const handleTimeUpdate = useEffectEvent((deck: Deck) => {
     const decks = getDecks()
-    if (!target || deck !== decks.active) return
     const element = decks.elements[deck]
-    const now = element.currentTime * 1000
-    if (now >= target.endMs) {
+    if (deck !== decks.active) {
+      // 앞 곡(다음 곡을 기다리거나 줄어드는 중)도 구간 끝을 넘겨 틀지 않는다. 끝은 알리지 않는다.
+      if (decks.from !== deck && decks.fading?.deck !== deck) return
+      if (element.currentTime * 1000 >= decks.ends[deck]) retire(decks, deck)
+      else if (decks.from === deck && decks.sounding[deck]) fadeBeforeEnd(decks, deck)
+      return
+    }
+    if (!target) return
+    if (element.currentTime * 1000 >= target.endMs) {
       handleEnd(deck)
       return
     }
     if (!target.playing || !decks.sounding[deck]) return
-    const fileEnd = Number.isFinite(element.duration) ? element.duration * 1000 : Infinity
-    const remaining = Math.min(target.endMs, fileEnd) - now
-    if (remaining > FADE_MS) return
-    if (!decks.graph) {
-      element.volume = endVolume(remaining)
+    if (decks.graph) {
+      fadeBeforeEnd(decks, deck)
       return
     }
-    if (decks.endFading) return
-    decks.endFading = true
-    rampGain(decks.graph, deck, 0, remaining)
+    const remaining = remainingMs(decks, deck)
+    if (remaining <= FADE_MS) element.volume = endVolume(remaining)
   })
+  /** 지금 대상의 구간 끝. 구간을 바꾸는 Effect가 요소에 적어 둔다 */
+  const targetEnd = useEffectEvent(() => target?.endMs ?? Infinity)
   // 주소를 비운 뒤의 오류는 우리가 끊은 것이다.
   const handleError = useEffectEvent((deck: Deck) => {
     if (src !== null && deck === getDecks().active) handlers.onError()
@@ -166,11 +189,13 @@ export function useSegmentAudio(target: SegmentTarget | null, handlers: SegmentA
     const from = decks.from
     if (!decks.graph || deck !== decks.active || from === null) return
     decks.from = null
+    // 앞 곡의 구간 끝이 페이드 길이보다 가까우면 그 안에 줄인다.
+    const outMs = Math.max(0, Math.min(FADE_MS, remainingMs(decks, from)))
     rampGain(decks.graph, deck, 1, FADE_MS)
-    rampGain(decks.graph, from, 0, FADE_MS)
+    rampGain(decks.graph, from, 0, outMs)
     const timer = setTimeout(() => {
       if (decks.fading?.timer === timer) retire(decks, from)
-    }, FADE_MS)
+    }, outMs)
     decks.fading = { deck: from, timer }
   })
 
@@ -208,7 +233,6 @@ export function useSegmentAudio(target: SegmentTarget | null, handlers: SegmentA
   useEffect(() => {
     const decks = getDecks()
     decks.ended = false
-    decks.endFading = false
     if (src === null) {
       retire(decks, 0)
       retire(decks, 1)
@@ -233,6 +257,8 @@ export function useSegmentAudio(target: SegmentTarget | null, handlers: SegmentA
       decks.sounding[deck] = false
       setVolume(decks, deck, 1)
     }
+    decks.ends[deck] = targetEnd()
+    decks.endFading[deck] = false
     const element = decks.elements[deck]
     element.src = src
     // 불러오기 전이면 브라우저가 이 값을 시작 위치로 쓴다.
@@ -257,8 +283,8 @@ export function useSegmentAudio(target: SegmentTarget | null, handlers: SegmentA
     decks.elements[deck].pause()
     if (decks.graph) {
       // 구간 끝에서 줄이던 중이면 그 음량을 두고, 다시 재생하면 남은 시간 동안 이어 줄인다.
-      setGain(decks.graph, deck, decks.endFading ? gainValue(decks.graph, deck) : 1)
-      decks.endFading = false
+      setGain(decks.graph, deck, decks.endFading[deck] ? gainValue(decks.graph, deck) : 1)
+      decks.endFading[deck] = false
     }
   }, [src, startMs, playing])
 

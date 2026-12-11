@@ -267,6 +267,20 @@ describe('useSceneMusic', () => {
     expect(result.current.music.status).toBe('playing')
   })
 
+  it('리더를 떠난 뒤 도착 응답이 오면 적용하지 않고, 다음 화면도 미리 받지 않는다', async () => {
+    hold = true
+    const { result, unmount } = setup()
+
+    act(() => result.current.measured(V0)) // 도착 0~4
+    await vi.waitFor(() => expect(held).toHaveLength(1))
+    unmount()
+    held[0]?.resolve()
+    for (let i = 0; i < 10; i++) await act(() => Promise.resolve())
+
+    expect(sent()).toEqual([[0, 4, null]])
+    expect(audio.target).toBeNull()
+  })
+
   it('챕터 끝 화면이면 다음 화면을 미리 받지 않는다', async () => {
     const s = setup()
     act(() => s.result.current.measured(V2))

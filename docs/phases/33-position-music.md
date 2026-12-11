@@ -1,11 +1,11 @@
 # Phase 33: 위치 알림과 음악 재생
 
-- 상태: 리뷰 중
+- 상태: 완료 (머지는 PR에서)
 - 선행 phase: 없음 ([30 리더 보기 설정](30-reader-view-settings.md)의 "위치 알림 phase에 넘길 것"을 이어받는다)
 - 관련 이슈: [#78](https://github.com/diegesis-labs/FE/issues/78) (BE [Epic 6 #29](https://github.com/diegesis-labs/BE/issues/29))
 - 브랜치: `feat/78-position-music`
 - 계획 커밋: `dd1d92f`, 계획 변경 `17ef04f`
-- 구현 커밋: RED `ab70fbc` → `3a8b3c7` (recommendation), RED `028b356` → `1246df3`·`a068e3f` (읽은 위치), RED `9be082a` → `8ce1240` (audio), RED `6ff1123` → `313cd8e` (lib), RED `fdb445a` → `3abd64e` (model), `3e3115a` (목), `3387dc7` (화면), `4a42e23` (architecture), 화면 확인 수정 `d4610e8`, 40px 곡 버튼 `2fcac8d`, 리뷰 수정 RED `fa61b60` → `0073edb`
+- 구현 커밋: RED `ab70fbc` → `3a8b3c7` (recommendation), RED `028b356` → `1246df3`·`a068e3f` (읽은 위치), RED `9be082a` → `8ce1240` (audio), RED `6ff1123` → `313cd8e` (lib), RED `fdb445a` → `3abd64e` (model), `3e3115a` (목), `3387dc7` (화면), `4a42e23` (architecture), 화면 확인 수정 `d4610e8`, 40px 곡 버튼 `2fcac8d`, 리뷰 수정 RED `fa61b60` → `0073edb`, `8c97ec3`
 - 리뷰 문서: [33-position-music-review.md](../reviews/33-position-music-review.md) (리뷰 단계에서 작성)
 
 ## 목표
@@ -265,3 +265,4 @@ Phase 30의 "위치 알림 phase에 넘길 것" 표대로 한다. 위치 알림�
 - 2026-12-11: 진행 — 곡 버튼을 40px로 옮김(`2fcac8d`). Brave(목)에서 재생·일시정지·`음악 켜기`가 모두 40×40px·아이콘 20px, 쪽수가 막대 가운데, 마지막 쪽에서 세 줄(48px)이 들어가 하단 막대 56px 그대로인 것 확인. 상태 `리뷰 중`
 - 2026-12-11: 리뷰 — 발견 2건. 리더를 떠난 뒤 온 도착 응답이 미리 받기를 한 번 더 보내던 것은 고침(`0073edb`, `shared/lib/lifecycle`의 `useIsMounted` 추가). 넓은 화면의 곡 버튼 자리는 사용자 판단 대기. 완료 기준 가운데 Safari(macOS)는 확인 못 함. 상태 `리뷰 중` 유지
 - 2026-12-11: 계획 변경 — 리뷰 발견 2, 사용자 결정. 넓은 화면에서 곡 버튼(`이전 쪽` 옆)과 저작자 표기(가운데)가 멀리 떨어져서, 버튼을 가운데 글 바로 왼쪽으로 옮긴다. 크기는 40px 그대로. 자동 재생은 책 목록에서 책을 눌러 들어오므로 보통 허락된다고 보고(사용자 판단), 새로고침·바로 들어온 경우는 `음악 켜기`가 받는다
+- 2026-12-11: 완료 — 리뷰 발견 2건 모두 고침(`0073edb`, `8c97ec3`). Safari(macOS)·iOS·실제 BE·낭독기 소리는 리뷰 문서 3절에 확인 못 함으로 남김. 최신 회의록(12/2 팀장회의, 12/10 AI 결정)에 이 phase와 어긋나는 결정 없음

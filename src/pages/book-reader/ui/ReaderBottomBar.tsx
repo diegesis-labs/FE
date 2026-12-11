@@ -1,10 +1,11 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
 import { Button } from '@/shared/ui/button'
 
 import type { Reader } from '../model/use-reader'
+import type { SceneMusic } from '../model/use-scene-music'
 
 /** 쪽수: 한 쪽 "3", 두 쪽 "3–4" (마지막 펼침에 쪽이 하나뿐이면 한 숫자) */
 function pageLabel(firstPage: number, perView: number, pageCount: number) {
@@ -26,6 +27,54 @@ function useChapterIntro(chapterNo: number | undefined, pageKey: string | null) 
     setIntro({ chapterNo, pageKey })
   }
   return pageKey !== null && intro.chapterNo === chapterNo && intro.pageKey === pageKey
+}
+
+/**
+ * 쪽수 아래의 곡 한 줄 (Phase 33 D). 재생/일시정지와 저작자 표기(4.7절), 자동 재생이 막히면 `음악 켜기`.
+ * 줄의 높이(24px)는 곡이 없어도 늘 비워 둔다. 하단 막대 높이가 바뀌면 본문 쪽이 다시 나뉘기 때문이다.
+ * 그래서 이 줄의 아이콘 버튼만 40px이 아니라 24px이다 (하단 막대 56px 안에 쪽수·곡·마지막 쪽 안내가 들어가야 한다).
+ */
+function MusicLine({ music }: { music: SceneMusic }) {
+  const state = music.music
+  const track = state.status === 'idle' ? null : state.candidate.track
+  const credit = track ? (track.attribution ?? track.title) : ''
+  // 곡이 바뀔 때만 문장이 바뀌어 한 번 읽힌다. 일시정지·막힘은 같은 곡이라 다시 읽지 않는다.
+  const nowPlaying = track
+    ? `지금 음악: ${[track.title, track.artist].filter(Boolean).join(', ')}`
+    : ''
+
+  return (
+    <div className="flex h-6 w-full min-w-0 items-center justify-center gap-1">
+      <p aria-live="polite" className="sr-only">
+        {nowPlaying}
+      </p>
+      {state.status === 'blocked' && (
+        <Button variant="link" className="h-6 shrink-0 px-1 text-xs" onClick={music.enable}>
+          음악 켜기
+        </Button>
+      )}
+      {(state.status === 'playing' || state.status === 'paused') && (
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-6 shrink-0"
+          aria-label={state.status === 'playing' ? '음악 일시정지' : '음악 재생'}
+          onClick={music.toggle}
+        >
+          {state.status === 'playing' ? (
+            <Pause aria-hidden className="size-4" />
+          ) : (
+            <Play aria-hidden className="size-4" />
+          )}
+        </Button>
+      )}
+      {track && (
+        <p className="min-w-0 truncate text-xs text-muted-foreground" title={credit}>
+          {credit}
+        </p>
+      )}
+    </div>
+  )
 }
 
 export function ReaderBottomBar({ reader }: { reader: Reader }) {
@@ -61,7 +110,7 @@ export function ReaderBottomBar({ reader }: { reader: Reader }) {
       >
         <ChevronLeft aria-hidden />
       </Button>
-      <div className="flex min-w-0 flex-col items-center text-center">
+      <div className="flex min-w-0 flex-1 flex-col items-center text-center">
         <p aria-live="polite" className="font-typewriter text-xs text-muted-foreground">
           {label && layout && (
             <span aria-hidden>
@@ -70,6 +119,7 @@ export function ReaderBottomBar({ reader }: { reader: Reader }) {
           )}
           <span className="sr-only">{announcement}</span>
         </p>
+        <MusicLine music={reader.music} />
         {atBookEnd && (
           <p className="text-xs">
             마지막 쪽입니다 ·{' '}

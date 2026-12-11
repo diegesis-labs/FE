@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { playTrack } from './play-track'
+import { playTrack } from './spotify-play'
 
 const status = (code: number) => new Response(null, { status: code })
 

@@ -15,9 +15,10 @@ class FakePlayer {
   readonly resume = vi.fn(() => Promise.resolve())
   readonly activateElement = vi.fn(() => Promise.resolve())
 
-  constructor(
-    readonly options: { name: string; getOAuthToken: (cb: (token: string) => void) => void },
-  ) {
+  readonly options: { name: string; getOAuthToken: (cb: (token: string) => void) => void }
+
+  constructor(options: FakePlayer['options']) {
+    this.options = options
     FakePlayer.instances.push(this)
   }
 

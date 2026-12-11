@@ -29,12 +29,32 @@ function useChapterIntro(chapterNo: number | undefined, pageKey: string | null) 
   return pageKey !== null && intro.chapterNo === chapterNo && intro.pageKey === pageKey
 }
 
+const MUSIC_LABEL = { playing: '음악 일시정지', paused: '음악 재생', blocked: '음악 켜기' } as const
+
 /**
- * 쪽수 아래의 곡 한 줄 (Phase 33 D). 재생/일시정지와 저작자 표기(4.7절), 자동 재생이 막히면 `음악 켜기`.
- * 줄의 높이(24px)는 곡이 없어도 늘 비워 둔다. 하단 막대 높이가 바뀌면 본문 쪽이 다시 나뉘기 때문이다.
- * 그래서 이 줄의 아이콘 버튼만 40px이 아니라 24px이다 (하단 막대 56px 안에 쪽수·곡·마지막 쪽 안내가 들어가야 한다).
+ * 곡 버튼 (Phase 33 D). `이전 쪽` 옆의 40px 아이콘 버튼이다. 곡이 없으면 같은 폭의 빈 자리만 둔다.
+ * 막힘·재생·일시정지가 같은 버튼 하나라, 상태가 바뀌어도 누른 버튼의 포커스가 남는다.
  */
-function MusicLine({ music }: { music: SceneMusic }) {
+function MusicButton({ music }: { music: SceneMusic }) {
+  const state = music.music
+  if (state.status === 'idle') return <div aria-hidden className="size-10 shrink-0" />
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label={MUSIC_LABEL[state.status]}
+      onClick={state.status === 'blocked' ? music.enable : music.toggle}
+    >
+      {state.status === 'playing' ? <Pause aria-hidden /> : <Play aria-hidden />}
+    </Button>
+  )
+}
+
+/**
+ * 쪽수 아래의 저작자 표기 한 줄 (4.7절). 줄의 높이(16px)는 곡이 없어도 늘 비워 둔다.
+ * 하단 막대 높이가 바뀌면 본문 쪽이 다시 나뉘기 때문이다.
+ */
+function MusicCredit({ music }: { music: SceneMusic }) {
   const state = music.music
   const track = state.status === 'idle' ? null : state.candidate.track
   const credit = track ? (track.attribution ?? track.title) : ''
@@ -44,32 +64,12 @@ function MusicLine({ music }: { music: SceneMusic }) {
     : ''
 
   return (
-    <div className="flex h-6 w-full min-w-0 items-center justify-center gap-1">
+    <div className="h-4 w-full min-w-0">
       <p aria-live="polite" className="sr-only">
         {nowPlaying}
       </p>
-      {/* 막힘·재생·일시정지가 같은 버튼 하나다. 상태가 바뀌어도 요소가 그대로라 누른 버튼의 포커스가 남는다. */}
-      {state.status !== 'idle' && (
-        <Button
-          variant={state.status === 'blocked' ? 'link' : 'ghost'}
-          size={state.status === 'blocked' ? 'default' : 'icon'}
-          className={state.status === 'blocked' ? 'h-6 shrink-0 px-1 text-xs' : 'size-6 shrink-0'}
-          aria-label={
-            state.status === 'playing'
-              ? '음악 일시정지'
-              : state.status === 'paused'
-                ? '음악 재생'
-                : undefined
-          }
-          onClick={state.status === 'blocked' ? music.enable : music.toggle}
-        >
-          {state.status === 'blocked' && '음악 켜기'}
-          {state.status === 'playing' && <Pause aria-hidden className="size-4" />}
-          {state.status === 'paused' && <Play aria-hidden className="size-4" />}
-        </Button>
-      )}
       {track && (
-        <p className="min-w-0 truncate text-xs text-muted-foreground" title={credit}>
+        <p className="truncate text-xs text-muted-foreground" title={credit}>
           {credit}
         </p>
       )}
@@ -110,6 +110,7 @@ export function ReaderBottomBar({ reader }: { reader: Reader }) {
       >
         <ChevronLeft aria-hidden />
       </Button>
+      <MusicButton music={reader.music} />
       <div className="flex min-w-0 flex-1 flex-col items-center text-center">
         <p aria-live="polite" className="font-typewriter text-xs text-muted-foreground">
           {label && layout && (
@@ -119,7 +120,7 @@ export function ReaderBottomBar({ reader }: { reader: Reader }) {
           )}
           <span className="sr-only">{announcement}</span>
         </p>
-        <MusicLine music={reader.music} />
+        <MusicCredit music={reader.music} />
         {atBookEnd && (
           <p className="text-xs">
             마지막 쪽입니다 ·{' '}
@@ -129,6 +130,8 @@ export function ReaderBottomBar({ reader }: { reader: Reader }) {
           </p>
         )}
       </div>
+      {/* 곡 버튼과 같은 폭. 쪽수가 늘 막대 가운데에 온다. */}
+      <div aria-hidden className="size-10 shrink-0" />
       <Button
         variant="ghost"
         size="icon"

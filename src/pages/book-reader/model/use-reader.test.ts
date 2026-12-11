@@ -70,17 +70,49 @@ vi.mock('@/shared/lib/dom', () => ({
   usePreloadGlyphs: () => {},
   useRootFontSize: () => 16,
 }))
-vi.mock('./use-pagination', () => ({
-  usePagination: (chapter: Chapter | undefined) => ({
-    measureRef: () => {},
-    layout: chapter ? layoutOf(chapter.chapter_no) : null,
-  }),
+// 쪽 표를 잰 순간의 알림은 테스트가 직접 부른다.
+const pagination = vi.hoisted(() => ({
+  onMeasured: undefined as ((layout: PageLayout) => void) | undefined,
 }))
+vi.mock('./use-pagination', () => ({
+  usePagination: (
+    chapter: Chapter | undefined,
+    _geometry: unknown,
+    _fontsVersion: number,
+    onMeasured?: (layout: PageLayout) => void,
+  ) => {
+    pagination.onMeasured = onMeasured
+    return { measureRef: () => {}, layout: chapter ? layoutOf(chapter.chapter_no) : null }
+  },
+}))
+// 음악은 use-scene-music.test.ts가 본다. 여기서는 리더가 언제 무엇을 알리는지만 본다.
+const music = vi.hoisted(() => ({
+  measured: vi.fn(),
+  arrive: vi.fn(),
+  settingsClosed: vi.fn(),
+  toggle: vi.fn(),
+  enable: vi.fn(),
+}))
+vi.mock('./use-scene-music', () => ({
+  useSceneMusic: () => ({ music: { status: 'idle' }, ...music }),
+}))
+
+/** 읽은 위치 저장(PUT) 요청의 본문들 */
+let puts: unknown[] = []
 
 beforeEach(() => {
   localStorage.clear()
   screen.width = 600
   screen.wide = false
+  vi.clearAllMocks()
+  puts = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn<typeof fetch>((_url, init) => {
+      if (init?.method === 'PUT') puts.push(JSON.parse(String(init.body)))
+      return Promise.resolve(new Response(null, { status: 204 }))
+    }),
+  )
 })
 
 const saveSettings = (pagesPerView: number, fontScale: number) =>
@@ -207,5 +239,89 @@ describe('useReader 보기 설정', () => {
 
     expect(result.current.reader.geometry.pagesPerView).toBe(2)
     expect(result.current.reader.viewSettings.settingsCommit).toBe(1)
+  })
+})
+
+describe('useReader 읽은 위치', () => {
+  it('챕터 안에서 쪽을 넘기면 새 기준 문장으로 읽은 위치를 저장한다', async () => {
+    const { turn } = setup('/?chapter=1&s=0')
+
+    turn(1)
+
+    await vi.waitFor(() => expect(puts).toEqual([{ chapter_no: 1, first_sentence_idx: 5 }]))
+  })
+
+  it('챕터 경계를 넘거나 목차로 옮겨도 저장한다. 이전 챕터로 가면 그 챕터의 마지막 문장이다', async () => {
+    const { result, turn } = setup('/?chapter=2&s=10')
+
+    turn(-1)
+    act(() => result.current.reader.goToChapter(3))
+
+    await vi.waitFor(() =>
+      expect(puts).toEqual([
+        { chapter_no: 1, first_sentence_idx: 9 },
+        { chapter_no: 3, first_sentence_idx: 20 },
+      ]),
+    )
+  })
+
+  it('보기 설정만 바꾸면 저장하지 않는다', async () => {
+    screen.width = 1200
+    const { result } = setup('/?chapter=1&s=0')
+
+    act(() => result.current.reader.viewSettings.setPagesPerView(2))
+    await act(() => Promise.resolve())
+
+    expect(puts).toEqual([])
+  })
+})
+
+describe('useReader 음악 연결', () => {
+  it('챕터 안에서 넘기면 도착 화면과 그 다음 화면으로 음악에 알린다', () => {
+    const { turn } = setup('/?chapter=1&s=0')
+
+    turn(1)
+    expect(music.arrive).toHaveBeenLastCalledWith({
+      chapterNo: 1,
+      range: { first: 5, last: 9 },
+      next: null,
+    })
+
+    turn(-1)
+    expect(music.arrive).toHaveBeenLastCalledWith({
+      chapterNo: 1,
+      range: { first: 0, last: 4 },
+      next: { first: 5, last: 9 },
+    })
+  })
+
+  it('챕터를 넘으면 알리지 않는다 (새 챕터의 쪽 표를 잰 뒤 측정 알림이 맡는다)', () => {
+    const { turn } = setup('/?chapter=1&s=5')
+
+    turn(1)
+
+    expect(music.arrive).not.toHaveBeenCalled()
+  })
+
+  it('쪽 표를 재면 그 표에서 지금 화면과 다음 화면을 계산해 음악에 알린다', () => {
+    setup('/?chapter=2&s=10')
+
+    act(() => pagination.onMeasured?.(layoutOf(2)))
+
+    expect(music.measured).toHaveBeenCalledWith({
+      chapterNo: 2,
+      range: { first: 10, last: 14 },
+      next: { first: 15, last: 19 },
+    })
+  })
+
+  it('보기 설정 창을 닫으면 음악에 알린다. 열 때는 알리지 않는다', () => {
+    const { result } = setup('/?chapter=1&s=0')
+
+    act(() => result.current.reader.viewSettings.setOpen(true))
+    expect(music.settingsClosed).not.toHaveBeenCalled()
+
+    act(() => result.current.reader.viewSettings.setOpen(false))
+    expect(music.settingsClosed).toHaveBeenCalledTimes(1)
   })
 })

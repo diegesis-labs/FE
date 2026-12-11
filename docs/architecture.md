@@ -48,11 +48,13 @@ src/
 ├── features/
 │   └── theme-toggle/         # 사용자 동작 "테마 바꾸기"
 ├── entities/
-│   ├── book/                 # 책 타입, 쿼리(목록·정보·챕터), 책 카드
+│   ├── book/                 # 책 타입, 쿼리(목록·정보·챕터), 읽은 위치 저장, 책 카드
+│   ├── recommendation/       # 위치 알림 요청·응답 타입과 notifyPosition (Phase 33)
 │   └── track/                # 곡 타입, 관리자 곡 조회 쿼리, 음원 플레이어
 └── shared/
     ├── api/                  # apiClient(fetch 래퍼), ApiError, describeError
     ├── lib/
+    │   ├── audio/            # 오디오 요소 하나로 곡의 구간을 재생하는 훅 (Phase 33)
     │   ├── dom/              # 브라우저 구독 훅: 요소 크기, 미디어 쿼리, 글꼴 로딩, 창 keydown
     │   ├── theme/            # ThemeProvider, useTheme
     │   └── utils.ts          # cn()
@@ -96,14 +98,15 @@ export const bookDetailQuery = (bookId: string) =>
 BE가 구현되기 전에는 [MSW](https://mswjs.io)로 BE API 문서 형식 그대로 응답하는 목을 쓴다. 네트워크 단에서 가로채므로 화면 코드는 실제 BE와 똑같이 `apiClient`를 쓴다.
 
 - 켜기: `.env.local`에 `VITE_API_MOCK=true`를 넣고 `pnpm dev`. 빌드도 같은 값으로 정한다: `VITE_API_MOCK=true pnpm build`이면 배포 결과에서도 목이 켜지고(데모 모드, 5장), 값이 없으면 목 코드가 번들에 들어가지 않는다. 목 코드와 데이터는 따로 떨어진 파일(`browser-*.js`, gzip 약 184KB)로 들어가 목이 켜질 때만 받는다.
-- 위치: `src/app/mocks/` (`handlers.ts`, `books.ts`, `tracks.ts`, `fixtures/books.json`, `enable-mocking.ts`). `books.ts`가 견본 본문으로 독자용과 관리자용 책 응답을 만든다. `tracks.ts`는 관리자 음악 조회의 곡 120개(버전이 둘인 곡, 구간이 없는 곡, 검색 제외 곡 포함)를 만들고, 음원 주소 대신 `/mock-audio/<파일>`의 WAV를 요청마다 만든다. WAV는 구간마다 음 높이가 달라 구간 듣기가 맞게 멈추는지 귀로 확인할 수 있다 (Phase 28). 목은 엔티티 타입을 쓰므로 모든 레이어를 import 할 수 있는 `app`에 둔다.
+- 위치: `src/app/mocks/` (`handlers.ts`, `books.ts`, `tracks.ts`, `position.ts`, `fixtures/books.json`, `enable-mocking.ts`). `books.ts`가 견본 본문으로 독자용과 관리자용 책 응답을 만든다. `tracks.ts`는 관리자 음악 조회의 곡 120개(버전이 둘인 곡, 구간이 없는 곡, 검색 제외 곡 포함)를 만들고, 음원 주소 대신 `/mock-audio/<파일>`의 WAV를 요청마다 만든다. WAV는 구간마다 음 높이가 달라 구간 듣기가 맞게 멈추는지 귀로 확인할 수 있다 (Phase 28). 목은 엔티티 타입을 쓰므로 모든 레이어를 import 할 수 있는 `app`에 둔다.
 - 목 데이터: 저작권 보호 기간이 끝난 한국 단편 3편을 위키문헌에서 가져와 3장씩 나눴다. 출처는 `handlers.ts` 머리 주석에 있다.
-- 시나리오: 브라우저 콘솔에서 `localStorage.setItem('diegesis-mock', 'empty' | 'unauthorized' | 'not-allowed' | 'error' | 'chapter-error' | 'broken')` 후 새로고침. `unauthorized`는 모든 경로가 401, `not-allowed`는 403 `NOT_ALLOWED`, `error`는 500이다. `chapter-error`는 챕터 본문만 500이고, `broken`은 책 목록이 형식이 깨진 200을 받아 라우트 에러 화면이 나온다 (Phase 19). 되돌리기는 `localStorage.removeItem('diegesis-mock')`. 없는 책(`/books/nope`)은 404, 챕터 번호가 정수가 아니면 400이다.
+- 시나리오: 브라우저 콘솔에서 `localStorage.setItem('diegesis-mock', 'empty' | 'unauthorized' | 'not-allowed' | 'error' | 'chapter-error' | 'position-error' | 'position-empty' | 'broken')` 후 새로고침. `unauthorized`는 모든 경로가 401, `not-allowed`는 403 `NOT_ALLOWED`, `error`는 500이다. `chapter-error`는 챕터 본문만 500이고, `broken`은 책 목록이 형식이 깨진 200을 받아 라우트 에러 화면이 나온다 (Phase 19). 되돌리기는 `localStorage.removeItem('diegesis-mock')`. 없는 책(`/books/nope`)은 404, 챕터 번호가 정수가 아니면 400이다.
 - 관리자 화면(`/admin`, Phase 22): `localStorage.setItem('diegesis-mock-role', 'admin')` 후 새로고침하면 관리자가 된다. 값이 없으면 `user`라서 공개된 데모에는 관리자 링크와 폼이 보이지 않는다. 업로드는 기본이 새 버전, 무시된 필드, 정규화한 벡터이고, 위 `diegesis-mock` 값으로 바꾼다: `bundle-new`(새 책), `bundle-music`(음악 묶음 23곡, Phase 28), `bundle-invalid`(422 오류 목록), `bundle-too-large`(`code` 없는 413), `bundle-error`(500), `bundle-offline`(네트워크 에러). 목은 zip을 검증하거나 책·곡 목록을 바꾸지 않는다. `empty`에서는 적재된 책과 곡이 모두 없다.
 - 적재된 책 보기(`/admin/books/...`, Phase 25): 책 응답의 `version_no`는 「봄·봄」이 2(버전 1도 있다), 나머지는 1이다. 장면은 견본 본문을 정해진 길이로 묶어 만들어 뜻이 없다. 첫 문장은 장면 밖이고, 챕터 경계를 넘는 장면, 라벨이 모두 있는 장면, `tags`만 있는 장면, `artist`가 `null`인 곡이 있다. 「봄·봄」 버전 1은 장면을 다르게 나눴다. 관리자가 아니면 403 `ADMIN_ONLY`, `empty`면 적재된 책이 없고, `chapter-error`면 관리자 챕터도 500이다.
+- 위치 알림과 읽은 위치(Phase 33, `position.ts`): `POST /books/{id}/position`은 관리자 조회와 같은 장면(최신 버전)에서 BE와 같은 순서로 장면 하나를 고르고(언급된 곡이 있는 장면 → 범위에서 문장을 가장 많이 차지한 장면 → 먼저 나온 장면), 재생 중인 ID가 그 장면의 후보이거나 장면이 없으면 `keep`, 아니면 `play`를 준다. 후보는 장면마다 목 곡의 구간 3개(`/mock-audio/<파일>`)이고, 언급된 곡이 있는 장면(장면 2)은 형태만 맞춘 Spotify ID의 `designated` 후보 2개를 맨 앞에 둔다. 선곡 기록은 메모리에 있어 새로고침하면 사라진다. `PUT /books/{id}/last-position`은 `localStorage`의 `diegesis-mock-last-position`에 저장하고, 책 정보의 `last_position`이 이 값을 먼저 쓴다(없으면 「봄·봄」만 2장을 읽던 중). 둘 다 4.7절의 400, 404 규칙을 따른다. 시나리오: `position-error`(위치 알림만 500), `position-empty`(언제나 빈 후보 목록).
 - 목 로그인 상태: `localStorage`의 `diegesis-mock-session`이 `out`이면 로그아웃한 상태다(값이 없으면 로그인한 상태). 헤더의 로그아웃이 `out`으로 바꾸고, 로그인 화면의 버튼(`/login/mock`)이 지운다. 실제 로그인 버튼은 화면 이동이라 MSW가 가로채지 못하므로, 목이 켜져 있을 때만 `/login/mock` 라우트가 생긴다.
 - `public/mockServiceWorker.js`는 `msw init`이 만드는 파일이라 고치지 않는다. MSW를 올리면 `pnpm exec msw init public`으로 다시 만든다. `pnpm build` 결과(`dist/`)에는 늘 복사되지만, 목을 끈 컨테이너 이미지에서는 `Dockerfile`이 지운다 (Phase 23).
-- 목을 끈 배포 빌드는 화면을 열 때 예전 목의 서비스 워커와 `diegesis-mock`, `diegesis-mock-session`, `diegesis-mock-role` 값을 지운다 (`enable-mocking.ts`, Phase 23). 개발 서버에서는 지우지 않는다. 목이 쓰는 키를 새로 만들면 이 목록에도 더한다.
+- 목을 끈 배포 빌드는 화면을 열 때 예전 목의 서비스 워커와 `diegesis-mock`, `diegesis-mock-session`, `diegesis-mock-role`, `diegesis-mock-last-position` 값을 지운다 (`enable-mocking.ts`, Phase 23). 개발 서버에서는 지우지 않는다. 목이 쓰는 키를 새로 만들면 이 목록에도 더한다.
 - BE에 새 엔드포인트가 생기면 화면을 만들기 전에 목 핸들러부터 추가한다.
 
 ### BE와 합의할 것
@@ -115,7 +118,11 @@ BE [docs/API.md](https://github.com/diegesis-labs/BE/blob/main/docs/API.md) 1절
 - [x] 에러 응답 형식: `{ code, message, detail }`. `ApiError`가 읽는다.
 - [x] API 스펙 공유: BE가 `/api/openapi.json`을 제공한다. BE 구현 후 타입 자동 생성을 검토한다. 그 전에는 `entities`에 BE 형식(snake_case) 그대로 타입을 쓴다.
 - [x] 헬스체크: `GET /api/health` → `{ "status": "ok" }`.
-- [ ] BE API.md 5절에 남은 것 (곡 구간 끝 처리, 크로스페이드, 위치 알림 묶기, 설정 화면 위치, 허용 목록 밖 계정 화면): 음악 phase에서 정한다.
+- [ ] BE API.md 5절에 남은 것. 음악 phase에서 정한다.
+  - [x] 곡 구간 끝 처리: 구간이 끝나면 멈추고 다음 후보를 잇지 않는다(4.7절 재생 규칙 3). 그 뒤 `current_recommendation_id`를 `null`로 보내 다음 넘김에 새 후보를 받는다 (Phase 33).
+  - [x] 크로스페이드: 4.7절은 우리 음원끼리 허용하지만 Phase 33은 하지 않는다. 앞 곡을 멈춘 뒤 다음 곡을 시작한다.
+  - [ ] 위치 알림 묶기: 넘길 때마다 미리 받기가 한 건 나간다. 실제 BE에서 응답 시간과 요청 수를 잰 뒤 정한다 (Phase 33 위험 2·3).
+  - [ ] 설정 화면 위치, 허용 목록 밖 계정 화면: 음악과 별개라 그 화면의 phase에서 정한다.
 
 ### 로그인 (Phase 12)
 
@@ -172,6 +179,7 @@ BE [docs/API.md](https://github.com/diegesis-labs/BE/blob/main/docs/API.md) 1절
 - 위치는 URL `?chapter=N&s=M`(보이는 첫 문장 번호)이 기준이다. 화면 크기가 바뀌어도 같은 문장이 보이는 쪽으로 돌아온다.
 - 화면에 보이는 문장 범위는 무대 요소의 `data-chapter`·`data-first-sentence`·`data-last-sentence`에 있다. 음악 phase에서 위치 알림(`POST /books/{id}/position`)에 쓴다.
 - 제품 레이어에서 Effect를 쓰지 않으려고, 쪽 재기는 ref 콜백에서, 크기·미디어 쿼리·글꼴은 `shared/lib/dom`의 구독 훅으로 처리한다.
+- 장면 음악(Phase 33): 위치 알림은 정한 순간에만 보낸다. 챕터 안에서 넘김(`turn`), 쪽 표를 새로 잰 순간(`usePagination`의 `onMeasured`: 책 열기·챕터 이동은 도착, 같은 챕터면 다음 화면만 다시 미리 받기), 보기 설정 창이 닫힘, 구간 끝·음원 실패. 다음 화면은 미리 받아 두고 넘기면 그 응답을 쓴다. 판단은 `pages/book-reader/model/use-scene-music.ts`, 재생 규칙은 `lib/scene-music.ts`, 소리는 `shared/lib/audio`의 `useSegmentAudio`. 쪽을 넘기거나 챕터를 옮기면 `PUT last-position`으로 읽은 위치를 저장한다(같은 책은 차례대로, 책 정보 캐시도 고친다).
 
 ## 4. 의존성 보안 (공급망 공격 대비)
 

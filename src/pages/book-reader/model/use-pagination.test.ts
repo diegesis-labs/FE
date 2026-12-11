@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import type { Chapter } from '@/entities/book'
 
@@ -57,5 +57,27 @@ describe('usePagination', () => {
 
     rerender({ g: geometry(16), fontsVersion: 1 })
     expect(result.current.layout).toBe(before)
+  })
+
+  it('쪽 표를 새로 재면 onMeasured에 그 표를 넘기고, 같은 조건이면 다시 재지 않는다', () => {
+    const onMeasured = vi.fn()
+    const { result, rerender } = renderHook(
+      ({ g }: { g: PageGeometry }) => usePagination(CHAPTER, g, 0, onMeasured),
+      { initialProps: { g: geometry(16) } },
+    )
+    const element = document.createElement('div')
+
+    act(() => result.current.measureRef(element))
+    expect(onMeasured).toHaveBeenCalledTimes(1)
+    expect(onMeasured).toHaveBeenCalledWith(result.current.layout)
+
+    // 다른 이유로 ref가 다시 붙어도 조건이 같으면 다시 재지 않는다.
+    act(() => result.current.measureRef(element))
+    expect(onMeasured).toHaveBeenCalledTimes(1)
+
+    rerender({ g: geometry(20) })
+    act(() => result.current.measureRef(element))
+    expect(onMeasured).toHaveBeenCalledTimes(2)
+    expect(onMeasured).toHaveBeenLastCalledWith(result.current.layout)
   })
 })

@@ -27,6 +27,7 @@ export {
   BookVersionChangedError,
   chapterQuery,
 } from './api/book-queries'
+export { lastPositionMutation } from './api/last-position'
 export {
   adminBookDetailQuery,
   adminBookKeys,

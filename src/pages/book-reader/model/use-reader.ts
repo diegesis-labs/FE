@@ -1,8 +1,8 @@
-import { useQueries, useQuery } from '@tanstack/react-query'
+import { useMutation, useQueries, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 
-import { type BookDetail, chapterQuery } from '@/entities/book'
+import { type BookDetail, chapterQuery, lastPositionMutation } from '@/entities/book'
 import {
   useElementSize,
   useFontsVersion,
@@ -11,10 +11,11 @@ import {
 } from '@/shared/lib/dom'
 
 import { pageGeometry } from '../lib/geometry'
-import { pageForAnchor, visibleRange } from '../lib/paginate'
+import { nextViewRange, type PageLayout, pageForAnchor, visibleRange } from '../lib/paginate'
 import { positionParams, resolvePosition } from '../lib/resolve-position'
 import { canShowSpread } from '../lib/view-settings'
 import { usePagination } from './use-pagination'
+import { type SceneView, useSceneMusic } from './use-scene-music'
 import { useViewSettings } from './use-view-settings'
 
 /** 지금 챕터 앞뒤로 미리 받아 둘 챕터 수 (2026-11-24 FE·BE 회의 E4: 2챕터 정도 미리 받기) */
@@ -52,7 +53,25 @@ export function useReader(book: BookDetail) {
     ...chapterQuery(book.id, book.version_no, position?.chapterNo ?? 0),
     enabled: position !== null,
   })
-  const { measureRef, layout } = usePagination(chapter.data, geometry, fontsVersion)
+  const perView = geometry.pagesPerView
+  const music = useSceneMusic(book.id, viewSettings.open)
+  const { mutate: savePosition } = useMutation(lastPositionMutation(book.id))
+
+  /** 쪽 표의 firstPage부터 한 화면과 그 다음 화면 (위치 알림에 쓴다, Phase 33) */
+  const sceneView = (pageLayout: PageLayout, chapterNo: number, firstPage: number): SceneView => ({
+    chapterNo,
+    range: visibleRange(pageLayout, firstPage, perView),
+    next: nextViewRange(pageLayout, firstPage, perView),
+  })
+
+  // 쪽 표를 새로 잰 순간: 기준 문장이 있는 화면을 음악에 알린다. 챕터가 바뀌었으면 도착이 된다.
+  const { measureRef, layout } = usePagination(chapter.data, geometry, fontsVersion, (measured) => {
+    if (!position) return
+    const measuredPage = pageForAnchor(measured, position.anchor, position.atEnd)
+    music.measured(
+      sceneView(measured, position.chapterNo, Math.floor(measuredPage / perView) * perView),
+    )
+  })
 
   const index = book.chapters.findIndex((c) => c.chapter_no === position?.chapterNo)
   const prevChapter = index > 0 ? book.chapters[index - 1] : undefined
@@ -80,7 +99,6 @@ export function useReader(book: BookDetail) {
 
   const [turned, setTurned] = useState<TurnedPage | null>(null)
 
-  const perView = geometry.pagesPerView
   let page = 0
   if (layout && position) {
     page =
@@ -110,6 +128,8 @@ export function useReader(book: BookDetail) {
       const anchor = layout.ranges[targetPage]?.first ?? position.anchor
       setTurned({ layoutKey: layout.key, anchor, page: targetPage })
       setSearchParams(positionParams(position.chapterNo, anchor), { replace: true })
+      savePosition({ chapter_no: position.chapterNo, first_sentence_idx: anchor })
+      music.arrive(sceneView(layout, position.chapterNo, targetPage))
       return
     }
 
@@ -117,8 +137,10 @@ export function useReader(book: BookDetail) {
     if (!neighbor) return
     // 이전 챕터로 갈 때는 마지막 문장을 기준으로 삼아 마지막 쪽이 보이게 한다.
     // 챕터를 넘는 것은 방문 기록에 쌓아서 뒤로 가기로 돌아갈 수 있게 한다.
+    // 음악은 새 챕터의 쪽 표를 잰 순간 도착으로 알린다 (`usePagination`의 onMeasured).
     const anchor = dir > 0 ? neighbor.first_sentence_idx : neighbor.last_sentence_idx
     setSearchParams(positionParams(neighbor.chapter_no, anchor))
+    savePosition({ chapter_no: neighbor.chapter_no, first_sentence_idx: anchor })
   }
 
   /** 목차에서 챕터로 바로 간다 (첫 쪽) */
@@ -126,6 +148,9 @@ export function useReader(book: BookDetail) {
     const meta = book.chapters.find((c) => c.chapter_no === chapterNo)
     if (!meta) return
     setSearchParams(positionParams(chapterNo, meta.first_sentence_idx))
+    savePosition({ chapter_no: chapterNo, first_sentence_idx: meta.first_sentence_idx })
+    // 같은 챕터면 쪽 표를 다시 재지 않으므로 여기서 도착을 알린다. 다른 챕터면 쪽 표를 잰 순간 알린다.
+    if (layout && position?.chapterNo === chapterNo) music.arrive(sceneView(layout, chapterNo, 0))
   }
 
   return {
@@ -135,7 +160,15 @@ export function useReader(book: BookDetail) {
     stageRef: stage.ref,
     geometry,
     fontsVersion,
-    viewSettings,
+    // 보기 설정 창이 닫히는 순간 음악이 다음 화면을 다시 미리 받는다 (Phase 33 A-4).
+    viewSettings: {
+      ...viewSettings,
+      setOpen: (open: boolean) => {
+        viewSettings.setOpen(open)
+        if (!open) music.settingsClosed()
+      },
+    },
+    music,
     canSpread,
     measureRef,
     layout,

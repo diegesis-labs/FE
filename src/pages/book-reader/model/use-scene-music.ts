@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 
 import { notifyPosition, type PositionResponse } from '@/entities/recommendation'
 import { useSegmentAudio } from '@/shared/lib/audio'
+import { useIsMounted } from '@/shared/lib/lifecycle'
 
 import type { PageRange } from '../lib/paginate'
 import {
@@ -57,6 +58,8 @@ export function useSceneMusic(bookId: string, settingsOpen: boolean) {
   /** 도착 요청의 번호. 늦게 온 앞 응답을 버린다 */
   const arrivalRef = useRef(0)
   const arrivalPendingRef = useRef(false)
+  /** 리더를 떠난 뒤 온 응답은 버린다. 떠난 화면에서 곡을 바꾸거나 미리 받기를 보내지 않는다 */
+  const isMounted = useIsMounted()
 
   const commit = (next: MusicState) => {
     musicRef.current = next
@@ -127,7 +130,7 @@ export function useSceneMusic(bookId: string, settingsOpen: boolean) {
         : fresh()
 
     void response.then((result) => {
-      if (ticket !== arrivalRef.current) return
+      if (!isMounted() || ticket !== arrivalRef.current) return
       arrivalPendingRef.current = false
       if (result) commit(applyResponse(musicRef.current, result, Math.random))
       prefetchNext()

@@ -20,13 +20,13 @@ describe('useIsMounted', () => {
   })
 
   it('처음 그리는 중(Effect 전)에 부른 처리기가 나중에 물어도 붙어 있으면 true다', () => {
-    let early: (() => boolean) | null = null
+    const seen: (() => boolean)[] = []
     renderHook(() => {
       const isMounted = useIsMounted()
-      early ??= isMounted
+      seen.push(isMounted)
       return isMounted
     })
 
-    expect(early?.()).toBe(true)
+    expect(seen[0]?.()).toBe(true)
   })
 })

@@ -197,6 +197,18 @@ describe('useSpotifyPlayer', () => {
     expect(handlers.onUnusable).toHaveBeenCalledTimes(3)
   })
 
+  it('SDK가 토큰을 물었는데 토큰이 없으면(연결이 끊김) 쓸 수 없다고 알린다', async () => {
+    const { player, handlers, getToken } = setup()
+    getToken.mockResolvedValueOnce(null)
+    const p = await player()
+
+    const callback = vi.fn()
+    p.options.getOAuthToken(callback)
+
+    await vi.waitFor(() => expect(handlers.onUnusable).toHaveBeenCalledTimes(1))
+    expect(callback).not.toHaveBeenCalled()
+  })
+
   it('activate는 사용자 조작 안에서 재생기를 깨운다', async () => {
     const { player, result } = setup()
     const p = await player()

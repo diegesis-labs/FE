@@ -189,13 +189,13 @@ Phase 33의 `MusicState`에 지정 곡을 더한다.
 - [x] 3. `shared/lib/spotify` 테스트 → RED 커밋 → 구현
 - [x] 4. `lib/scene-music` 테스트 → RED 커밋 → 구현
 - [x] 5. `model/use-scene-music`, `use-reader` 테스트 → RED 커밋 → 구현
-- [ ] 6. `features/spotify-connect` `lib/result` 테스트 → RED 커밋 → 구현, 메뉴·안내 화면, 헤더·홈에 붙이기
-- [ ] 7. `ReaderBottomBar`에 출처와 링크
-- [ ] 8. 목(연결 상태, 가짜 SDK, 핸들러, 시나리오, 정리 키)
-- [ ] 9. CSP, `docs/architecture.md`(구조, CSP 표, 목, 로컬 127.0.0.1)
-- [ ] 10. 화면 확인(목, Brave): 연결·결과 안내·끊기, 장면 2에서 지정 곡 → 끝 → 같은 장면 넘김에 다시 안 나옴, 다른 장면에서 우리 음원, 시나리오 셋
+- [x] 6. `features/spotify-connect` `lib/result` 테스트 → RED 커밋 → 구현, 메뉴·안내 화면, 헤더·홈에 붙이기
+- [x] 7. `ReaderBottomBar`에 출처와 링크
+- [x] 8. 목(연결 상태, 가짜 SDK, 핸들러, 시나리오, 정리 키)
+- [x] 9. CSP, `docs/architecture.md`(구조, CSP 표, 목, 로컬 127.0.0.1)
+- [x] 10. 화면 확인(목, Brave): 연결·결과 안내·끊기, 장면 2에서 지정 곡 → 끝 → 같은 장면 넘김에 다시 안 나옴, 다른 장면에서 우리 음원, 시나리오 셋
 - [ ] 11. 실제 Spotify 확인(사용자, 등록된 Premium 계정, 127.0.0.1:5173, 로컬 BE)
-- [ ] 12. `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`
+- [x] 12. `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`
 
 ## 완료 기준
 
@@ -226,3 +226,4 @@ Phase 33의 `MusicState`에 지정 곡을 더한다.
 - 2026-12-11: 사용자 검토 — 연결 버튼은 홈 헤더의 `Spotify` 창, 출처 표시는 글자 `Spotify`(로고는 리뷰에서 확인), 실제 Spotify 확인은 사용자가 한다. 상태 `승인됨`
 - 2026-12-11: 계획 변경 — 3단계 구현 중. Spotify Web API 재생 요청(`play-track`)을 `shared/lib/spotify`가 아니라 `shared/api/spotify-play.ts`에 둔다. `fetch`는 `shared/api`에서만 쓸 수 있다(가드레일). 테스트도 옮겨 RED를 다시 커밋했다(`981cf95`). 상태 `진행 중`
 - 2026-12-11: 계획 변경 — 6단계 시작 전. 홈 안내가 읽은 `spotify` 쿼리를 지우려면 렌더 뒤에 주소를 바꿔야 하는데 `features`에서는 Effect를 쓸 수 없다. `shared/lib/router/use-take-search-param.ts`(값을 한 번 읽고 `replace`로 지움)를 더하고 테스트 계획에 넣는다. B-4의 `account_error` 문구는 재생기가 `initialization_error`·SDK 실패도 같은 "쓸 수 없음"으로 알리므로 "Spotify Premium 계정이 아니거나 이 브라우저에서 재생할 수 없어 지정 곡을 재생할 수 없습니다. 연결은 그대로 두었습니다."로 넓힌다. 1~5단계 체크
+- 2026-12-11: 10단계 화면 확인 중 `spotify-free`에서 지정 곡이 소리 없이 남는 것을 찾았다. 토큰을 확인한 뒤 도착 응답이 오기 전에 `account_error`가 오면, 응답을 적용할 때 지난 "쓸 수 있음" 값을 썼다. 적용하는 순간에 다시 보게 고쳤다(RED `a135820` → `b64774e`). 6~10·12단계 체크. 11단계(실제 Spotify)는 사용자 확인을 기다린다.

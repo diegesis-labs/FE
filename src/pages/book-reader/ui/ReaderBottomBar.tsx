@@ -48,24 +48,24 @@ function MusicLine({ music }: { music: SceneMusic }) {
       <p aria-live="polite" className="sr-only">
         {nowPlaying}
       </p>
-      {state.status === 'blocked' && (
-        <Button variant="link" className="h-6 shrink-0 px-1 text-xs" onClick={music.enable}>
-          음악 켜기
-        </Button>
-      )}
-      {(state.status === 'playing' || state.status === 'paused') && (
+      {/* 막힘·재생·일시정지가 같은 버튼 하나다. 상태가 바뀌어도 요소가 그대로라 누른 버튼의 포커스가 남는다. */}
+      {state.status !== 'idle' && (
         <Button
-          variant="ghost"
-          size="icon"
-          className="size-6 shrink-0"
-          aria-label={state.status === 'playing' ? '음악 일시정지' : '음악 재생'}
-          onClick={music.toggle}
+          variant={state.status === 'blocked' ? 'link' : 'ghost'}
+          size={state.status === 'blocked' ? 'default' : 'icon'}
+          className={state.status === 'blocked' ? 'h-6 shrink-0 px-1 text-xs' : 'size-6 shrink-0'}
+          aria-label={
+            state.status === 'playing'
+              ? '음악 일시정지'
+              : state.status === 'paused'
+                ? '음악 재생'
+                : undefined
+          }
+          onClick={state.status === 'blocked' ? music.enable : music.toggle}
         >
-          {state.status === 'playing' ? (
-            <Pause aria-hidden className="size-4" />
-          ) : (
-            <Play aria-hidden className="size-4" />
-          )}
+          {state.status === 'blocked' && '음악 켜기'}
+          {state.status === 'playing' && <Pause aria-hidden className="size-4" />}
+          {state.status === 'paused' && <Play aria-hidden className="size-4" />}
         </Button>
       )}
       {track && (

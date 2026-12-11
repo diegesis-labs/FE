@@ -1,4 +1,4 @@
-// 개발용 목 API. BE docs/API.md 4.2, 4.3, 4.5, 4.6, 4.9, 4.11절 형식을 그대로 흉내 낸다.
+// 개발용 목 API. BE docs/API.md 4.2, 4.3, 4.5, 4.6, 4.7, 4.9, 4.11절 형식을 그대로 흉내 낸다.
 // 켜는 법과 시나리오 전환: docs/architecture.md 3장 "목 API".
 //
 // 목 데이터(fixtures/books.json)는 저작권 보호 기간이 끝난 작품을 위키문헌에서 가져와
@@ -28,7 +28,9 @@ import {
   chapter,
   findBook,
   findVersion,
+  saveLastPosition,
 } from './books'
+import { notifyPosition, parseLastPosition } from './position'
 import { isMockAdmin, isMockLoggedIn, setMockLoggedIn } from './session'
 import {
   findTrack,
@@ -47,6 +49,8 @@ type Scenario =
   | 'not-allowed'
   | 'error'
   | 'chapter-error'
+  | 'position-error'
+  | 'position-empty'
   | 'broken'
   | 'bundle-new'
   | 'bundle-music'
@@ -61,6 +65,8 @@ const SCENARIOS: readonly Scenario[] = [
   'not-allowed',
   'error',
   'chapter-error',
+  'position-error',
+  'position-empty',
   'broken',
   'bundle-new',
   'bundle-music',
@@ -77,6 +83,8 @@ function scenario(): Scenario {
 
 const API = import.meta.env.VITE_API_BASE_URL || '/api'
 const LATENCY_MS = 400
+/** 위치 알림은 쪽을 넘길 때마다 나가므로 조금 짧게 둔다. 미리 받기가 기다림을 숨기는지 볼 수 있을 만큼은 둔다 */
+const POSITION_LATENCY_MS = 300
 const UPLOAD_LATENCY_MS = 1500
 
 function errorResponse(status: number, code: string, message: string) {
@@ -257,6 +265,39 @@ export const handlers = [
     const body = book?.chapters.find((c) => String(c.chapter_no) === params.chapterNo)
     if (!book || !body) return chapterNotFound()
     return HttpResponse.json(chapter(book, body))
+  }),
+
+  // 위치 알림과 읽은 위치 (BE docs/API.md 4.7절). 검증 규칙(400, 404)도 BE와 같다.
+  http.post(`${API}/books/:bookId/position`, async ({ params, request }) => {
+    await delay(POSITION_LATENCY_MS)
+    const error = scenarioError()
+    if (error) return error
+    if (scenario() === 'position-error') {
+      return errorResponse(500, 'INTERNAL_ERROR', '서버에서 문제가 생겼습니다.')
+    }
+    const book = findBook(params.bookId)
+    if (!book) return notFound()
+
+    const body: unknown = await request.json().catch(() => undefined)
+    const result = notifyPosition(book, body, scenario() === 'position-empty')
+    if (result.status === 400) return validationError()
+    if (result.status === 404) return chapterNotFound()
+    return HttpResponse.json(result.body)
+  }),
+
+  http.put(`${API}/books/:bookId/last-position`, async ({ params, request }) => {
+    await delay(LATENCY_MS)
+    const error = scenarioError()
+    if (error) return error
+    const book = findBook(params.bookId)
+    if (!book) return notFound()
+
+    const body: unknown = await request.json().catch(() => undefined)
+    const result = parseLastPosition(book, body)
+    if (result.status === 400) return validationError()
+    if (result.status === 404) return chapterNotFound()
+    saveLastPosition(book.id, result.body)
+    return new HttpResponse(null, { status: 204 })
   }),
 
   // 관리자의 적재된 책 조회 (BE docs/API.md 4.11절). 관문, 400, 404 규칙은 4.5, 4.6절과 같다.

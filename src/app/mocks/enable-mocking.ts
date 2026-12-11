@@ -14,8 +14,14 @@ export async function enableMocking() {
   await worker.start({ onUnhandledFrame: 'bypass' })
 }
 
-// session.ts와 handlers.ts가 쓰는 키. 목 코드가 운영 번들에 들어가지 않게 import 하지 않고 적는다.
-const MOCK_STORAGE_KEYS = ['diegesis-mock', 'diegesis-mock-session', 'diegesis-mock-role']
+// session.ts, handlers.ts, books.ts가 쓰는 키. 목 코드가 운영 번들에 들어가지 않게 import 하지 않고 적는다.
+// books.ts의 읽은 위치(Phase 33)도 여기에 둔다.
+const MOCK_STORAGE_KEYS = [
+  'diegesis-mock',
+  'diegesis-mock-session',
+  'diegesis-mock-role',
+  'diegesis-mock-last-position',
+]
 const MOCK_WORKER_PATH = '/mockServiceWorker.js'
 
 /**

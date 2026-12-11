@@ -8,6 +8,7 @@ import type {
   AdminTrackVersionDetail,
   TrackSort,
 } from '@/entities/track'
+import type { CandidateTrack } from '@/entities/recommendation'
 
 type MockSegmentRange = { start_ms: number; end_ms: number }
 
@@ -181,6 +182,37 @@ export function trackVersionDetail(
         : [{ name: 'muq-mulan', dim: 512, segment_count: version.segments.length }],
     segments: version.segments,
   }
+}
+
+/**
+ * 위치 알림의 `embedding` 후보에 쓸 곡과 구간 (BE docs/API.md 4.7절 `track`의 형식).
+ * 장면마다 같은 후보가 나오도록 seed로 곡과 구간을 정한다. 구간이 있고 검색에서 빠지지 않은 곡만 쓴다.
+ */
+export function segmentCandidateTracks(seed: number, count: number): CandidateTrack[] {
+  const usable = tracks.filter((t) => !t.is_excluded && (current(t)?.segments.length ?? 0) > 0)
+  const expires = new Date(Date.now() + 3_600_000).toISOString().replace(/\.\d{3}Z$/, 'Z')
+  return Array.from({ length: count }, (_, i) => usable[(seed * 7 + i * 13) % usable.length])
+    .filter((track) => track !== undefined)
+    .flatMap((track, i) => {
+      const ranges = current(track)?.segments ?? []
+      const range = ranges[(seed + i) % ranges.length]
+      if (!range) return []
+      return [
+        {
+          id: track.id,
+          title: track.title,
+          artist: track.artist,
+          spotify_track_id: null,
+          audio_url: `${MOCK_AUDIO_PATH}/${track.file}?X-Amz-Expires=3600&X-Amz-Date=${Date.now()}`,
+          audio_url_expires_at: expires,
+          duration_ms: track.duration_ms,
+          segment: { start_ms: range.start_ms, end_ms: range.end_ms },
+          license: track.license,
+          attribution: track.attribution,
+          liked: false,
+        },
+      ]
+    })
 }
 
 const SAMPLE_RATE = 8000

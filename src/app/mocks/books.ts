@@ -9,6 +9,7 @@ import type {
   BookSummary,
   Chapter,
   ChapterMeta,
+  ReadingPosition,
   Scene,
 } from '@/entities/book'
 
@@ -77,7 +78,8 @@ const chapterMeta = (c: ChapterBody): ChapterMeta => ({
   last_sentence_idx: lastIdx(c),
 })
 
-const currentVersion = (book: MockBook) => book.versions.at(-1) ?? { version_no: 1, created_at: '' }
+export const currentVersion = (book: MockBook) =>
+  book.versions.at(-1) ?? { version_no: 1, created_at: '' }
 
 // ---- 독자용 (4.5, 4.6절) ----
 
@@ -89,9 +91,37 @@ export const bookSummary = (book: MockBook): BookSummary => ({
   chapter_count: book.chapters.length,
 })
 
+/** 목의 읽은 위치 (BE docs/API.md 4.7절 `PUT .../last-position`). 새로고침 뒤에도 남게 localStorage에 둔다 */
+export const LAST_POSITION_KEY = 'diegesis-mock-last-position'
+
+function savedPositions(): Record<string, ReadingPosition> {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(LAST_POSITION_KEY) ?? '{}')
+    return typeof value === 'object' && value !== null
+      ? (value as Record<string, ReadingPosition>)
+      : {}
+  } catch {
+    return {}
+  }
+}
+
+export function saveLastPosition(bookId: string, position: ReadingPosition) {
+  localStorage.setItem(
+    LAST_POSITION_KEY,
+    JSON.stringify({ ...savedPositions(), [bookId]: position }),
+  )
+}
+
+/** 최신 버전의 챕터 범위. 없는 챕터면 undefined (4.6절과 같은 규칙) */
+export function chapterRange(book: MockBook, chapterNo: number) {
+  const body = book.chapters.find((c) => c.chapter_no === chapterNo)
+  return body && { first: firstIdx(body), last: lastIdx(body) }
+}
+
 export function bookDetail(book: MockBook): BookDetail {
-  // 이어 읽기를 볼 수 있도록 「봄·봄」만 2장을 읽던 중으로 둔다. 실제 BE는 Epic 6 전까지 언제나 null이다.
+  // 저장한 위치가 없으면, 이어 읽기를 볼 수 있도록 「봄·봄」만 2장을 읽던 중으로 둔다.
   const second = book.chapters[1]
+  const saved = savedPositions()[book.id]
   return {
     id: book.id,
     title: book.title,
@@ -100,9 +130,10 @@ export function bookDetail(book: MockBook): BookDetail {
     version_no: currentVersion(book).version_no,
     chapters: book.chapters.map(chapterMeta),
     last_position:
-      book.id === 'bombom' && second
+      saved ??
+      (book.id === 'bombom' && second
         ? { chapter_no: second.chapter_no, first_sentence_idx: firstIdx(second) + 5 }
-        : null,
+        : null),
   }
 }
 
@@ -118,7 +149,7 @@ export const chapter = (book: MockBook, body: ChapterBody): Chapter => ({
  * 그래서 첫 문장은 장면 밖이고, 챕터 경계를 넘는 장면이 생긴다. 버전마다 길이를 달리해 차이가 보이게 한다.
  * 라벨은 다섯 장면마다 모두 담은 것 하나, `tags`만 담은 것 하나를 두고 나머지는 비운다 (BE D-59: 선택 필드).
  */
-function scenesOf(book: MockBook, versionNo: number): Scene[] {
+export function scenesOf(book: MockBook, versionNo: number): Scene[] {
   const length = versionNo === 1 ? 11 : 7
   const gap = 2
   const scenes: Scene[] = []
@@ -146,7 +177,7 @@ function scenesOf(book: MockBook, versionNo: number): Scene[] {
   return scenes
 }
 
-const overlaps = (scene: Scene, first: number, last: number) =>
+export const overlaps = (scene: Scene, first: number, last: number) =>
   scene.start_sentence_idx <= last && scene.end_sentence_idx >= first
 
 export const findVersion = (book: MockBook, versionNo: string | readonly string[] | undefined) =>

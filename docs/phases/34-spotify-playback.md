@@ -90,6 +90,7 @@ Spotify를 연결한 Premium 사용자는 본문에 직접 언급된 곡(지정 
 | -------- | --------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | shared   | —                     | lib      | `spotify/load-sdk.ts`(스크립트 한 번), `spotify/use-spotify-player.ts`(기기·이벤트·재생·멈춤·activate), (Web API `PUT`은 `shared/api/spotify-play.ts`) |
 | entities | `spotify`(새)         | api      | `spotifyTokenQuery`(200 → 토큰, 404 → `null`), `connectSpotify`, `disconnectSpotifyMutation`, 쿼리 키                                                  |
+| shared   | —                     | lib      | `router/use-take-search-param.ts`: 주소의 쿼리 값을 한 번 읽고 `replace`로 지운다 (B-6, 제품 레이어는 Effect를 쓸 수 없음)                             |
 | features | `spotify-connect`(새) | ui, lib  | `SpotifyMenu`(헤더 버튼과 창), `SpotifyResultNotice`(홈 안내), `lib/result.ts`(쿼리 값 → 안내 종류)                                                    |
 | widgets  | `header`              | ui       | `SpotifyMenu`를 테마 버튼 앞에                                                                                                                         |
 | pages    | `book-list`           | ui       | 목록 위에 `SpotifyResultNotice`                                                                                                                        |
@@ -170,6 +171,7 @@ Phase 33의 `MusicState`에 지정 곡을 더한다.
 | `spotifyTarget`·`segmentTarget`은 한쪽만 있다. `canUsePrefetched`는 `designated`의 주소를 보지 않는다                                                                    | `pages/book-reader/lib/scene-music.test.ts`       | 함수 없음           |
 | 토큰: 200이면 토큰, 404면 `null`, 만료 5분 전이 지나면 다시 받는다                                                                                                       | `entities/spotify/api/token.test.ts`              | 파일 없음           |
 | 연결: `authorization_url`로 화면을 옮긴다. 끊기: `DELETE` 뒤 토큰 캐시를 지운다                                                                                          | `entities/spotify/api/connection.test.ts`         | 파일 없음           |
+| 쿼리 값을 한 번 읽고 주소에서 `replace`로 지운다. 다른 쿼리는 남긴다                                                                                                     | `shared/lib/router/use-take-search-param.test.ts` | 파일 없음           |
 | 결과 쿼리 → 안내 종류 (`connected`·`not_registered`·`failed`·`denied`·모르는 값)                                                                                         | `features/spotify-connect/lib/result.test.ts`     | 파일 없음           |
 | SDK 스크립트는 한 번만 넣는다. 이미 `window.Spotify`가 있으면 넣지 않는다                                                                                                | `shared/lib/spotify/load-sdk.test.ts`             | 파일 없음           |
 | 재생 요청: 본문과 `device_id`, `204` 성공, `403` 재생 불가, `401`이면 토큰을 다시 받아 한 번 더                                                                          | `shared/api/spotify-play.test.ts`                 | 파일 없음           |
@@ -182,11 +184,11 @@ Phase 33의 `MusicState`에 지정 곡을 더한다.
 
 ## 작업 단계
 
-- [ ] 1. `origin/main`(Phase 33 머지)을 합친다
-- [ ] 2. `entities/spotify` 테스트 → RED 커밋 → 구현
-- [ ] 3. `shared/lib/spotify` 테스트 → RED 커밋 → 구현
-- [ ] 4. `lib/scene-music` 테스트 → RED 커밋 → 구현
-- [ ] 5. `model/use-scene-music`, `use-reader` 테스트 → RED 커밋 → 구현
+- [x] 1. `origin/main`(Phase 33 머지)을 합친다
+- [x] 2. `entities/spotify` 테스트 → RED 커밋 → 구현
+- [x] 3. `shared/lib/spotify` 테스트 → RED 커밋 → 구현
+- [x] 4. `lib/scene-music` 테스트 → RED 커밋 → 구현
+- [x] 5. `model/use-scene-music`, `use-reader` 테스트 → RED 커밋 → 구현
 - [ ] 6. `features/spotify-connect` `lib/result` 테스트 → RED 커밋 → 구현, 메뉴·안내 화면, 헤더·홈에 붙이기
 - [ ] 7. `ReaderBottomBar`에 출처와 링크
 - [ ] 8. 목(연결 상태, 가짜 SDK, 핸들러, 시나리오, 정리 키)
@@ -223,3 +225,4 @@ Phase 33의 `MusicState`에 지정 곡을 더한다.
 - 2026-12-11: 작성
 - 2026-12-11: 사용자 검토 — 연결 버튼은 홈 헤더의 `Spotify` 창, 출처 표시는 글자 `Spotify`(로고는 리뷰에서 확인), 실제 Spotify 확인은 사용자가 한다. 상태 `승인됨`
 - 2026-12-11: 계획 변경 — 3단계 구현 중. Spotify Web API 재생 요청(`play-track`)을 `shared/lib/spotify`가 아니라 `shared/api/spotify-play.ts`에 둔다. `fetch`는 `shared/api`에서만 쓸 수 있다(가드레일). 테스트도 옮겨 RED를 다시 커밋했다(`981cf95`). 상태 `진행 중`
+- 2026-12-11: 계획 변경 — 6단계 시작 전. 홈 안내가 읽은 `spotify` 쿼리를 지우려면 렌더 뒤에 주소를 바꿔야 하는데 `features`에서는 Effect를 쓸 수 없다. `shared/lib/router/use-take-search-param.ts`(값을 한 번 읽고 `replace`로 지움)를 더하고 테스트 계획에 넣는다. B-4의 `account_error` 문구는 재생기가 `initialization_error`·SDK 실패도 같은 "쓸 수 없음"으로 알리므로 "Spotify Premium 계정이 아니거나 이 브라우저에서 재생할 수 없어 지정 곡을 재생할 수 없습니다. 연결은 그대로 두었습니다."로 넓힌다. 1~5단계 체크

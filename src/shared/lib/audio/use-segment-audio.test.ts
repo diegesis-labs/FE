@@ -345,6 +345,7 @@ describe('useSegmentAudio 크로스페이드 (Web Audio 연결 뒤)', () => {
     const { rerender } = playing()
     rerender(next('b'))
     fire(deck(1), 'playing')
+    vi.mocked(HTMLMediaElement.prototype.pause).mockClear()
 
     rerender(next('c'))
     expect(deck(0).getAttribute('src')).toBe('https://example.com/c.mp3')

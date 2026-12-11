@@ -117,7 +117,7 @@ describe('connectGraph', () => {
 })
 
 describe('rampGain, setGain', () => {
-  it('rampGain은 예약을 지우고 지금 음량에서 목표까지 곡선을 예약한다', () => {
+  it('rampGain은 진행 중인 것까지 예약을 모두 지우고 지금 음량에서 목표까지 곡선을 예약한다', () => {
     vi.stubGlobal('AudioContext', FakeContext)
     const graph = connectGraph([new Audio(), new Audio()], [1, 0])!
     const param = contexts[0]!.gains[0]!.gain
@@ -125,7 +125,7 @@ describe('rampGain, setGain', () => {
 
     rampGain(graph, 0, 0, 1500)
 
-    expect(param.calls[0]).toEqual(['cancel', 12])
+    expect(param.calls[0]).toEqual(['cancel', 0])
     expect(param.calls[1]?.[0]).toBe('curve')
     expect(param.calls[1]?.[1]).toBeCloseTo(1)
     expect(param.calls[1]?.[2]).toBeCloseTo(0)
@@ -141,7 +141,7 @@ describe('rampGain, setGain', () => {
     rampGain(graph, 0, 0, 0)
 
     expect(param.calls).toEqual([
-      ['cancel', 12],
+      ['cancel', 0],
       ['set', 0, 12],
     ])
   })
@@ -155,7 +155,7 @@ describe('rampGain, setGain', () => {
     setGain(graph, 1, 1)
 
     expect(param.calls).toEqual([
-      ['cancel', 12],
+      ['cancel', 0],
       ['set', 1, 12],
     ])
   })

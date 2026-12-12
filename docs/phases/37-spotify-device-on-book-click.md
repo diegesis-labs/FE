@@ -5,7 +5,7 @@
 - 관련 이슈: [#79](https://github.com/diegesis-labs/FE/issues/79)
 - 브랜치: `feat/79-spotify-device-on-book-click`
 - 계획 커밋: `b18c995`
-- 구현 커밋: `e5b8b4f` (RED `3e17e08` → `153868e`, StrictMode RED `fae5523` → `e5b8b4f`)
+- 구현 커밋: `e5b8b4f` (RED `3e17e08` → `153868e`, StrictMode RED `fae5523` → `e5b8b4f`), 리뷰 반영 `d092f00`
 - 리뷰 문서: [37-spotify-device-on-book-click-review.md](../reviews/37-spotify-device-on-book-click-review.md) (리뷰 단계에서 작성)
 
 ## 목표
@@ -128,18 +128,18 @@
 - [x] 4. `use-spotify-player.ts`: `prepared`, 다시 만들기, `pending` 구현
 - [x] 5. `use-scene-music.ts`, `ReaderBottomBar.tsx`의 로딩, `BookCard`의 `onClick`, `BookListPage`의 미리 받기·클릭 연결
 - [x] 6. `pnpm lint`, `pnpm typecheck`, `pnpm test` 통과 후 커밋·푸시
-- [ ] 7. 리뷰 계획 → 리뷰 → 결과
+- [x] 7. 리뷰 계획 → 리뷰 → 결과
 
 ## 완료 기준
 
-- [ ] `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`, `pnpm check:process`가 통과한다.
-- [ ] SDK가 받아져 있으면 책 카드 클릭 처리기 안에서 재생기 생성·`connect`·`activateElement`가 모두 불린다(테스트, 목 화면).
-- [ ] 리더는 만들어 둔 기기를 이어받아 재생기를 하나만 쓴다(테스트, 목 화면).
-- [ ] 만들어 둔 기기가 없으면 리더가 지금처럼 만든다(기존 테스트).
-- [ ] 연결하지 않은 사용자는 책 목록에서 SDK를 받지 않고, 책을 눌러도 기기를 만들지 않는다(목 화면).
-- [ ] `not_ready`·`no_device`면 기기를 다시 만들고, 준비되면 그 지정 곡을 다시 요청한다(테스트).
+- [x] `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`, `pnpm check:process`가 통과한다.
+- [x] SDK가 받아져 있으면 책 카드 클릭 처리기 안에서 재생기 생성·`connect`·`activateElement`가 모두 불린다(테스트, 목 화면).
+- [x] 리더는 만들어 둔 기기를 이어받아 재생기를 하나만 쓴다(테스트, 목 화면).
+- [x] 만들어 둔 기기가 없으면 리더가 지금처럼 만든다(기존 테스트).
+- [x] 연결하지 않은 사용자는 책 목록에서 SDK를 받지 않고, 책을 눌러도 기기를 만들지 않는다(목 화면).
+- [x] `not_ready`·`no_device`면 기기를 다시 만들고, 준비되면 그 지정 곡을 다시 요청한다(테스트).
 - [ ] 10초 안에 준비되지 않거나 연달아 두 번 다시 만들어도 사라지면 우리 음원으로 넘어간다(테스트).
-- [ ] 지정 곡을 기다리는 동안 곡 줄에 "Spotify 준비 중"과 회전 아이콘이 보이고, 동작 줄이기 설정에서는 돌지 않는다(테스트의 `pending`, 목 화면).
+- [x] 지정 곡을 기다리는 동안 곡 줄에 "Spotify 준비 중"과 회전 아이콘이 보이고, 동작 줄이기 설정에서는 돌지 않는다(테스트의 `pending`, 목 화면).
 - [ ] (실제) 머지·배포 뒤 운영에서 첫 장면의 지정 곡이 재생되고, 준비하는 동안 로딩이 보인다. 사용자 확인.
 
 ## 위험과 열린 질문

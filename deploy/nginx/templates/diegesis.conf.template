@@ -68,7 +68,7 @@ server {
         try_files $uri =404;
     }
 
-    # 그 밖의 경로: 실제 파일(favicon.svg)이 있으면 그것, 없으면 SPA의 index.html.
+    # 그 밖의 경로: 실제 파일(favicon.ico 등)이 있으면 그것, 없으면 SPA의 index.html.
     # index.html은 배포마다 바뀌므로 매번 확인하게 한다.
     location / {
         include /etc/nginx/snippets/security-headers.conf;

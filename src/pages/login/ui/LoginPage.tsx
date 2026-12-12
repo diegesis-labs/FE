@@ -39,7 +39,23 @@ export function LoginPage({ loginHref }: LoginPageProps) {
       <main className="flex flex-1 items-center justify-center px-4 pb-16">
         <section className="w-full max-w-sm space-y-8 text-center">
           <div className="space-y-3">
-            <h1 className="font-display text-4xl">Diegesis</h1>
+            {/* 공식 워드마크 (Phase 32). 테마에 맞는 한 장만 보인다. */}
+            <h1 className="flex justify-center">
+              <img
+                src="/wordmark-light.webp"
+                alt="Diegesis"
+                width={505}
+                height={192}
+                className="block h-16 w-auto dark:hidden"
+              />
+              <img
+                src="/wordmark-dark.webp"
+                alt="Diegesis"
+                width={505}
+                height={192}
+                className="hidden h-16 w-auto dark:block"
+              />
+            </h1>
             <p className="text-muted-foreground">장면에 맞는 음악과 함께 읽는 책</p>
           </div>
           {notice && (

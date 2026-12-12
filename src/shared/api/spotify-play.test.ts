@@ -100,7 +100,7 @@ describe('playTrack', () => {
       expect(fetchMock.mock.calls[1]?.[1]?.body).toBe(fetchMock.mock.calls[0]?.[1]?.body)
     })
 
-    it('다시 보내도 404면 재생할 수 없고, 세 번째는 보내지 않는다', async () => {
+    it('다시 보내도 404면 기기가 없다(no_device)고 알리고, 세 번째는 보내지 않는다', async () => {
       vi.useFakeTimers()
       const { fetchMock, play } = setup([
         () => Promise.resolve(status(404)),
@@ -111,8 +111,21 @@ describe('playTrack', () => {
       const result = play()
       await vi.advanceTimersByTimeAsync(DEVICE_RETRY_MS * 3)
 
-      await expect(result).resolves.toBe('unavailable')
+      await expect(result).resolves.toBe('no_device')
       expect(fetchMock).toHaveBeenCalledTimes(2)
+    })
+
+    it('다시 보낸 응답이 404가 아닌 실패면 재생할 수 없다(unavailable)', async () => {
+      vi.useFakeTimers()
+      const { play } = setup([
+        () => Promise.resolve(status(404)),
+        () => Promise.resolve(status(500)),
+      ])
+
+      const result = play()
+      await vi.advanceTimersByTimeAsync(DEVICE_RETRY_MS)
+
+      await expect(result).resolves.toBe('unavailable')
     })
 
     it('401로 새 토큰을 받은 뒤 404면 새 토큰으로 다시 보낸다', async () => {

@@ -1,8 +1,11 @@
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 
 import { notifyPosition, type PositionResponse } from '@/entities/recommendation'
+import { getSpotifyToken, refreshSpotifyToken, spotifyTokenQuery } from '@/entities/spotify'
 import { useSegmentAudio } from '@/shared/lib/audio'
 import { useIsMounted } from '@/shared/lib/lifecycle'
+import { useSpotifyPlayer } from '@/shared/lib/spotify'
 
 import type { PageRange } from '../lib/paginate'
 import {
@@ -18,6 +21,8 @@ import {
   segmentEnded,
   segmentFailed,
   segmentTarget,
+  spotifyTarget,
+  withoutSpotify,
 } from '../lib/scene-music'
 
 /** 화면 하나: 챕터, 보이는 문장 범위, 다음 화면의 범위(챕터의 마지막 화면이면 null) */
@@ -45,6 +50,10 @@ const sameRange = (a: PageRange, b: PageRange) => a.first === b.first && a.last 
  * - 오디오의 구간 끝·실패: 곡이 바뀌거나 없어졌으니 다음 화면을 다시 미리 받는다
  * - `toggle`로 다시 재생할 때 주소가 만료됐으면 지금 화면을 `null`로 보낸다
  *
+ * 지정 곡(Phase 34)은 Spotify를 연결했고 이 리더에서 쓸 수 있을 때만 고른다. 연결 여부는 토큰 쿼리로 안다.
+ * 우리 음원과 Spotify 재생기에는 각각 대상을 주는데, 한쪽이 있으면 다른 쪽은 null이라 둘이 함께 울리지 않는다.
+ * 지정 곡이 끝나면(`finished`) 보낼 ID가 같아서 다시 미리 받지 않는다(D-73).
+ *
  * 응답은 비동기로 오므로, 처리기와 응답 콜백이 같이 보는 값(재생 상태, 지금 화면, 미리 받은 것)은 ref에 둔다.
  * ref는 처리기와 콜백에서만 바꾸고 렌더 중에는 읽지 않는다. 화면은 `music`(state)을 그린다.
  */
@@ -60,6 +69,21 @@ export function useSceneMusic(bookId: string, settingsOpen: boolean) {
   const arrivalPendingRef = useRef(false)
   /** 리더를 떠난 뒤 온 응답은 버린다. 떠난 화면에서 곡을 바꾸거나 미리 받기를 보내지 않는다 */
   const isMounted = useIsMounted()
+
+  const client = useQueryClient()
+  const token = useQuery(spotifyTokenQuery())
+  /** 연결했어도 이 리더에서 Spotify를 쓸 수 없게 됐다 (Premium 아님, SDK 미지원·실패, 인증 실패) */
+  const [spotifyUnusable, setSpotifyUnusable] = useState(false)
+  const spotifyUnusableRef = useRef(false)
+  /**
+   * 응답을 적용할 때 Spotify를 쓸 수 있는지. 처음 도착 응답이 토큰보다 먼저 와도 지정 곡을 놓치지 않게 토큰을 기다린다.
+   * 받아 둔 값이 있으면(연결 안 함 null 포함) 다시 묻지 않는다. 확인하지 못하면(502 등) 쓸 수 없다고 본다.
+   */
+  const spotifyUsable = () =>
+    client
+      .ensureQueryData(spotifyTokenQuery())
+      .then((value) => value !== null && !spotifyUnusableRef.current)
+      .catch(() => false)
 
   const commit = (next: MusicState) => {
     musicRef.current = next
@@ -129,10 +153,12 @@ export function useSceneMusic(bookId: string, settingsOpen: boolean) {
           )
         : fresh()
 
-    void response.then((result) => {
+    void Promise.all([response, spotifyUsable()]).then(([result, spotify]) => {
       if (!isMounted() || ticket !== arrivalRef.current) return
       arrivalPendingRef.current = false
-      if (result) commit(applyResponse(musicRef.current, result, Math.random))
+      // 토큰을 확인한 뒤 응답이 오기 전에 쓸 수 없게 됐을 수 있어서(account_error 등) 적용하는 순간에 다시 본다.
+      const usable = spotify && !spotifyUnusableRef.current
+      if (result) commit(applyResponse(musicRef.current, result, Math.random, usable))
       prefetchNext()
     })
   }
@@ -159,6 +185,35 @@ export function useSceneMusic(bookId: string, settingsOpen: boolean) {
     onBlocked: () => commit(blocked(musicRef.current)),
   })
 
+  /** 지금 재생하려는 곡이 지정 곡인지. 우리 음원으로 넘어간 뒤 늦게 온 Spotify 이벤트는 버린다 */
+  const onSpotify = () => spotifyTarget(musicRef.current) !== null
+
+  const spotify = useSpotifyPlayer({
+    enabled: token.data != null && !spotifyUnusable,
+    target: spotifyTarget(music),
+    getToken: () => getSpotifyToken(client).then((value) => value?.access_token ?? null),
+    refreshToken: () => refreshSpotifyToken(client).then((value) => value?.access_token ?? null),
+    // 끝난 지정 곡은 ID를 그대로 보내므로 다시 미리 받지 않는다.
+    onEnded: () => {
+      if (onSpotify()) commit(segmentEnded(musicRef.current))
+    },
+    onUnavailable: () => {
+      if (!onSpotify()) return
+      commit(segmentFailed(musicRef.current, Math.random))
+      prefetchNext()
+    },
+    onBlocked: () => {
+      if (onSpotify()) commit(blocked(musicRef.current))
+    },
+    onUnusable: () => {
+      spotifyUnusableRef.current = true
+      setSpotifyUnusable(true)
+      const before = currentRecommendationId(musicRef.current)
+      commit(withoutSpotify(musicRef.current, Math.random))
+      if (currentRecommendationId(musicRef.current) !== before) prefetchNext()
+    },
+  })
+
   /** 재생/일시정지 버튼 */
   const toggle = () => {
     const state = musicRef.current
@@ -176,9 +231,10 @@ export function useSceneMusic(bookId: string, settingsOpen: boolean) {
     commit(resume(state))
   }
 
-  /** 자동 재생이 막혔을 때 "음악 켜기". 클릭 처리기 안에서 바로 재생한다 */
+  /** 자동 재생이 막혔을 때 "음악 켜기". 클릭 처리기 안에서 바로 재생한다 (Spotify는 재생기를 먼저 깨운다) */
   const enable = () => {
-    audio.play()
+    if (onSpotify()) spotify.activate()
+    else audio.play()
     commit(resume(musicRef.current))
   }
 
@@ -192,6 +248,8 @@ export function useSceneMusic(bookId: string, settingsOpen: boolean) {
     },
     toggle,
     enable,
+    /** 사용자 조작(쪽 넘김, 목차) 처리기 안에서 부른다. 뒤이은 Spotify 재생을 브라우저가 막지 않게 한다 */
+    activate: spotify.activate,
   }
 }
 

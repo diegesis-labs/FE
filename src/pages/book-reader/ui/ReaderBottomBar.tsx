@@ -2,6 +2,8 @@ import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
+import { spotifyLogoOnDark, spotifyLogoOnLight } from '@/shared/brand'
+import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
 
 import type { Reader } from '../model/use-reader'
@@ -31,13 +33,43 @@ function useChapterIntro(chapterNo: number | undefined, pageKey: string | null) 
 
 const MUSIC_LABEL = { playing: '음악 일시정지', paused: '음악 재생', blocked: '음악 켜기' } as const
 
+/** 재생 중인(일시정지·막힘 포함) 지정 곡의 Spotify 곡 ID. 우리 음원이거나 곡이 없거나 끝났으면 null */
+function spotifyTrackOf(music: SceneMusic) {
+  const state = music.music
+  if (state.status === 'idle' || state.status === 'finished') return null
+  return state.candidate.selection_reason === 'designated'
+    ? state.candidate.track.spotify_track_id
+    : null
+}
+
+/**
+ * Spotify 전체 로고이자 그 곡으로 가는 링크 (Phase 34 E-17, D-69, Spotify 디자인 가이드).
+ * 가이드의 최소 폭 70px, 색은 바꾸지 않고 다크 테마는 흰 로고·라이트 테마는 검은 로고를 쓴다.
+ * 링크 이름에 출처(Spotify)가 들어 있어 로고 그림의 대체 글은 비운다. 누르는 자리는 막대 높이의 40px이다.
+ */
+function SpotifyLink({ trackId }: { trackId: string }) {
+  return (
+    <a
+      href={`https://open.spotify.com/track/${trackId}`}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Spotify에서 열기 (새 탭)"
+      title="Spotify에서 열기"
+      className="flex h-10 items-center px-2.5"
+    >
+      <img src={spotifyLogoOnLight} alt="" className="block w-17.5 dark:hidden" />
+      <img src={spotifyLogoOnDark} alt="" className="hidden w-17.5 dark:block" />
+    </a>
+  )
+}
+
 /**
  * 곡 버튼 (Phase 33 D). 가운데 글(쪽수·저작자 표기) 바로 왼쪽의 40px 아이콘 버튼이다. 곡이 없으면 같은 폭의 빈 자리만 둔다.
  * 막힘·재생·일시정지가 같은 버튼 하나라, 상태가 바뀌어도 누른 버튼의 포커스가 남는다.
  */
 function MusicButton({ music }: { music: SceneMusic }) {
   const state = music.music
-  if (state.status === 'idle') return <div aria-hidden className="size-10 shrink-0" />
+  if (state.status === 'idle' || state.status === 'finished') return null
   return (
     <Button
       variant="ghost"
@@ -56,11 +88,16 @@ function MusicButton({ music }: { music: SceneMusic }) {
  */
 function MusicCredit({ music }: { music: SceneMusic }) {
   const state = music.music
-  const track = state.status === 'idle' ? null : state.candidate.track
+  // 끝난 지정 곡(finished)은 소리가 없으므로 곡이 없는 것처럼 비운다 (Phase 34 E-18).
+  const candidate = state.status === 'idle' || state.status === 'finished' ? null : state.candidate
+  const track = candidate?.track ?? null
+  const name = track ? [track.title, track.artist].filter(Boolean).join(' · ') : ''
+  // 지정 곡은 출처와 곡 링크를 곡 줄 오른쪽 로고가 맡고, 여기는 "제목 · 아티스트"만 둔다 (D-69, Phase 34 E-17).
+  const spotifyId = spotifyTrackOf(music)
   const credit = track ? (track.attribution ?? track.title) : ''
   // 곡이 바뀔 때만 문장이 바뀌어 한 번 읽힌다. 일시정지·막힘은 같은 곡이라 다시 읽지 않는다.
   const nowPlaying = track
-    ? `지금 음악: ${[track.title, track.artist].filter(Boolean).join(', ')}`
+    ? `지금 음악: ${[track.title, track.artist].filter(Boolean).join(', ')}${spotifyId ? ', Spotify' : ''}`
     : ''
 
   return (
@@ -68,7 +105,12 @@ function MusicCredit({ music }: { music: SceneMusic }) {
       <p aria-live="polite" className="sr-only">
         {nowPlaying}
       </p>
-      {track && (
+      {track && spotifyId && (
+        <p className="truncate text-xs text-muted-foreground" title={name}>
+          {name}
+        </p>
+      )}
+      {track && !spotifyId && (
         <p className="truncate text-xs text-muted-foreground" title={credit}>
           {credit}
         </p>
@@ -96,6 +138,12 @@ export function ReaderBottomBar({ reader }: { reader: Reader }) {
           .join(', ')
       : ''
 
+  // 곡 버튼 자리와 같은 폭의 오른쪽 자리. 쪽수가 막대 가운데에 온다. 지정 곡 동안은 오른쪽을 로고(70px)와
+  // 그 둘레 여백(가이드의 보호 영역)만큼 넓힌다. 좁은 화면에서는 곡 이름 자리를 남기려고 왼쪽은 넓히지 않는다.
+  const spotifyId = spotifyTrackOf(reader.music)
+  const leftSlot = spotifyId ? 'w-10 md:w-22.5' : 'w-10'
+  const rightSlot = spotifyId ? 'w-22.5' : 'w-10'
+
   // 끝에 닿은 버튼은 `aria-disabled`로 둔다. `disabled`면 누르던 버튼이 포커스를 잃는다 (Phase 20).
   return (
     <footer className="flex min-h-14 shrink-0 items-center justify-between gap-2 border-t px-2 md:px-6">
@@ -112,7 +160,9 @@ export function ReaderBottomBar({ reader }: { reader: Reader }) {
       </Button>
       {/* 곡 버튼, 가운데 글, 같은 폭의 빈 자리. 버튼이 저작자 표기 옆에 붙고 쪽수는 늘 막대 가운데에 온다. */}
       <div className="flex min-w-0 flex-1 items-center justify-center gap-1">
-        <MusicButton music={reader.music} />
+        <div className={cn('flex h-10 shrink-0 justify-end', leftSlot)}>
+          <MusicButton music={reader.music} />
+        </div>
         <div className="flex min-w-0 flex-col items-center text-center">
           <p aria-live="polite" className="font-typewriter text-xs text-muted-foreground">
             {label && layout && (
@@ -132,7 +182,9 @@ export function ReaderBottomBar({ reader }: { reader: Reader }) {
             </p>
           )}
         </div>
-        <div aria-hidden className="size-10 shrink-0" />
+        <div className={cn('flex h-10 shrink-0 items-center justify-center', rightSlot)}>
+          {spotifyId && <SpotifyLink trackId={spotifyId} />}
+        </div>
       </div>
       <Button
         variant="ghost"

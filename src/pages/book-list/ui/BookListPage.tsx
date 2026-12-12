@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
+import { useRef } from 'react'
 
 import { BookCard, BookCardSkeleton, bookListQuery } from '@/entities/book'
+import { SpotifyResultNotice } from '@/features/spotify-connect'
 import { useDocumentTitle } from '@/shared/lib/dom'
 import { ErrorState } from '@/shared/ui/error-state'
 
@@ -9,13 +11,22 @@ const SKELETON_COUNT = 8
 
 export function BookListPage() {
   useDocumentTitle('오늘 읽을 책')
+  const headingRef = useRef<HTMLHeadingElement>(null)
   return (
     <section className="space-y-10 md:space-y-15">
       <header className="space-y-2">
         <p className="text-xs font-medium text-brand-ink">서재</p>
-        <h1 className="font-display text-3xl leading-tight md:text-4xl">오늘 읽을 책</h1>
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className="font-display text-3xl leading-tight md:text-4xl"
+        >
+          오늘 읽을 책
+        </h1>
         <p className="text-muted-foreground">읽고 싶은 책을 고르면 바로 펼쳐집니다.</p>
       </header>
+      {/* 안내를 닫으면 포커스를 제목으로 옮긴다. 누른 닫기 버튼이 사라져 포커스를 잃지 않게. */}
+      <SpotifyResultNotice onClosed={() => headingRef.current?.focus()} />
       <BookList />
     </section>
   )

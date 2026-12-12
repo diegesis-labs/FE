@@ -1,8 +1,11 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook } from '@testing-library/react'
+import { createElement, type ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { Candidate, PositionRequest, PositionResponse } from '@/entities/recommendation'
 import type { SegmentTarget } from '@/shared/lib/audio'
+import type { useSpotifyPlayer } from '@/shared/lib/spotify'
 
 import { type SceneView, useSceneMusic } from './use-scene-music'
 
@@ -20,6 +23,23 @@ vi.mock('@/shared/lib/audio', () => ({
     return { play: audio.play }
   },
 }))
+
+// Spotify 재생기도 대역으로 두고, 훅이 넘긴 옵션(켜짐, 대상, 콜백)을 잡는다.
+type SpotifyOptions = Parameters<typeof useSpotifyPlayer>[0]
+const spotify = vi.hoisted(() => ({
+  options: null as SpotifyOptions | null,
+  activate: vi.fn(),
+}))
+vi.mock('@/shared/lib/spotify', () => ({
+  useSpotifyPlayer: (options: SpotifyOptions) => {
+    spotify.options = options
+    return { ready: true, activate: spotify.activate }
+  },
+}))
+const player = () => {
+  if (!spotify.options) throw new Error('Spotify 재생기를 부르지 않았다')
+  return spotify.options
+}
 
 const LATER = '2099-01-01T00:00:00Z'
 
@@ -43,6 +63,30 @@ function embedding(id: string, expiresAt = LATER): Candidate {
   }
 }
 
+/** Spotify 곡 ID가 정해진 지정 곡 후보 */
+function designated(id: string, spotifyTrackId = `sp-${id}`): Candidate {
+  return {
+    recommendation_id: id,
+    selection_reason: 'designated',
+    track: {
+      id: null,
+      title: `지정 곡 ${id}`,
+      artist: '가수',
+      spotify_track_id: spotifyTrackId,
+      audio_url: null,
+      audio_url_expires_at: null,
+      duration_ms: null,
+      segment: null,
+      license: null,
+      attribution: null,
+      liked: false,
+    },
+  }
+}
+
+/** Spotify를 연결했는지. `POST /api/spotify/token`이 200이면 연결, 404면 연결 안 함 */
+let spotifyConnected = false
+
 /**
  * 가짜 BE: 장면 하나가 챕터 전체를 덮는다.
  * 재생 중인 곡이 있으면 keep, 없으면 그 범위의 첫 문장 번호로 이름 붙인 후보 하나(`e<first>`)를 play.
@@ -59,13 +103,29 @@ beforeEach(() => {
   hold = false
   audio.target = null
   audio.handlers = null
+  spotify.options = null
+  spotify.activate.mockClear()
+  spotifyConnected = false
   respond = (body) =>
     body.current_recommendation_id
       ? { action: 'keep' }
       : { action: 'play', candidates: [embedding(`e${body.first_sentence_idx}`)] }
   vi.stubGlobal(
     'fetch',
-    vi.fn<typeof fetch>((_url, init) => {
+    vi.fn<typeof fetch>((url, init) => {
+      if (String(url).endsWith('/spotify/token')) {
+        return Promise.resolve(
+          spotifyConnected
+            ? new Response(
+                JSON.stringify({ access_token: 'token-1', expires_at: '2099-01-01T00:00:00Z' }),
+                { headers: { 'Content-Type': 'application/json' } },
+              )
+            : new Response(
+                JSON.stringify({ code: 'SPOTIFY_NOT_CONNECTED', message: '연결하지 않았습니다.' }),
+                { status: 404, headers: { 'Content-Type': 'application/json' } },
+              ),
+        )
+      }
       const body = JSON.parse(String(init?.body)) as PositionRequest
       calls.push(body)
       const response = () =>
@@ -94,8 +154,12 @@ const sent = () =>
   calls.map((c) => [c.first_sentence_idx, c.last_sentence_idx, c.current_recommendation_id])
 
 function setup() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const wrapper = ({ children }: { children: ReactNode }) =>
+    createElement(QueryClientProvider, { client }, children)
   const hook = renderHook(({ open }: { open: boolean }) => useSceneMusic('book-1', open), {
     initialProps: { open: false },
+    wrapper,
   })
   const playingId = () => {
     const music = hook.result.current.music
@@ -288,5 +352,136 @@ describe('useSceneMusic', () => {
     await act(() => Promise.resolve())
 
     expect(sent()).toEqual([[10, 14, null]])
+  })
+})
+
+describe('useSceneMusic — Spotify 지정 곡 (Phase 34)', () => {
+  /** 곡이 없으면 지정 곡 d<첫 문장>과 우리 음원 e<첫 문장>을 play, 있으면 keep */
+  beforeEach(() => {
+    respond = (body) =>
+      body.current_recommendation_id
+        ? { action: 'keep' }
+        : {
+            action: 'play',
+            candidates: [
+              designated(`d${body.first_sentence_idx}`),
+              embedding(`e${body.first_sentence_idx}`),
+            ],
+          }
+  })
+
+  it('연결하지 않았으면 재생기를 켜지 않고 지정 곡을 건너뛰어 우리 음원을 재생한다', async () => {
+    const { playingId } = await opened()
+
+    expect(playingId()).toBe('e0')
+    expect(player().enabled).toBe(false)
+    expect(player().target).toBeNull()
+  })
+
+  it('연결했으면 지정 곡을 Spotify로 재생하고, 그동안 우리 음원 대상은 없다', async () => {
+    spotifyConnected = true
+    const { playingId, result } = await opened()
+
+    expect(playingId()).toBe('d0')
+    expect(result.current.music.status).toBe('playing')
+    expect(player().enabled).toBe(true)
+    expect(player().target).toEqual({ trackId: 'sp-d0', playing: true })
+    expect(audio.target).toBeNull()
+    expect(sent()).toEqual([
+      [0, 4, null],
+      [5, 9, 'd0'],
+    ])
+    await expect(player().getToken()).resolves.toBe('token-1')
+  })
+
+  it('지정 곡이 끝나면 소리를 끄되 ID는 남겨, 다시 미리 받지 않고 넘겨도 같은 ID로 보낸다 (D-73)', async () => {
+    spotifyConnected = true
+    const { result, settle, playingId } = await opened()
+
+    act(() => player().onEnded())
+    expect(result.current.music.status).toBe('finished')
+    expect(player().target).toBeNull()
+    await act(() => Promise.resolve())
+    expect(calls).toHaveLength(2)
+
+    act(() => result.current.arrive(V1))
+    await settle(3)
+
+    expect(sent()).toEqual([
+      [0, 4, null],
+      [5, 9, 'd0'],
+      [10, 14, 'd0'],
+    ])
+    expect(playingId()).toBe('d0')
+    expect(result.current.music.status).toBe('finished')
+  })
+
+  it('지정 곡을 재생할 수 없으면 우리 음원으로 넘어가고, 다음 화면을 그 ID로 다시 미리 받는다', async () => {
+    spotifyConnected = true
+    const { settle, playingId } = await opened()
+
+    act(() => player().onUnavailable())
+    await settle(3)
+
+    expect(playingId()).toBe('e0')
+    expect(player().target).toBeNull()
+    expect(audio.target).toMatchObject({ src: 'https://example.com/e0.mp3', playing: true })
+    expect(sent()[2]).toEqual([5, 9, 'e0'])
+  })
+
+  it('Spotify를 쓸 수 없게 되면(Premium 아님 등) 재생기를 끄고 우리 음원으로 넘어간다', async () => {
+    spotifyConnected = true
+    const { playingId } = await opened()
+
+    act(() => player().onUnusable())
+
+    expect(playingId()).toBe('e0')
+    expect(player().enabled).toBe(false)
+    expect(audio.target).toMatchObject({ playing: true })
+  })
+
+  it('도착 응답을 기다리는 사이 Spotify를 쓸 수 없게 되면, 그 응답에서 지정 곡을 고르지 않는다', async () => {
+    spotifyConnected = true
+    hold = true
+    const { result, playingId } = setup()
+
+    act(() => result.current.measured(V0))
+    await vi.waitFor(() => expect(held).toHaveLength(1))
+    await vi.waitFor(() => expect(player().enabled).toBe(true))
+    act(() => player().onUnusable())
+    held[0]?.resolve()
+
+    await vi.waitFor(() => expect(playingId()).toBe('e0'))
+    expect(player().target).toBeNull()
+  })
+
+  it('우리 음원을 재생하는 중에 온 Spotify 재생 오류는 무시한다', async () => {
+    const { playingId } = await opened()
+
+    act(() => player().onUnavailable())
+
+    expect(playingId()).toBe('e0')
+  })
+
+  it('지정 곡의 자동 재생이 막히면 막힘이 되고, 음악 켜기는 Spotify 재생기를 깨운 뒤 재생한다', async () => {
+    spotifyConnected = true
+    const { result } = await opened()
+
+    act(() => player().onBlocked())
+    expect(result.current.music.status).toBe('blocked')
+    expect(player().target).toEqual({ trackId: 'sp-d0', playing: false })
+
+    act(() => result.current.enable())
+    expect(spotify.activate).toHaveBeenCalledTimes(1)
+    expect(audio.play).not.toHaveBeenCalled()
+    expect(result.current.music.status).toBe('playing')
+  })
+
+  it('activate는 Spotify 재생기를 깨운다 (넘김 처리기에서 부른다)', async () => {
+    const { result } = await opened()
+
+    act(() => result.current.activate())
+
+    expect(spotify.activate).toHaveBeenCalledTimes(1)
   })
 })

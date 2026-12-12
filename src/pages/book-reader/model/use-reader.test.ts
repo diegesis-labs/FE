@@ -92,6 +92,7 @@ const music = vi.hoisted(() => ({
   settingsClosed: vi.fn(),
   toggle: vi.fn(),
   enable: vi.fn(),
+  activate: vi.fn(),
 }))
 vi.mock('./use-scene-music', () => ({
   useSceneMusic: () => ({ music: { status: 'idle' }, ...music }),
@@ -313,6 +314,24 @@ describe('useReader 음악 연결', () => {
       range: { first: 10, last: 14 },
       next: { first: 15, last: 19 },
     })
+  })
+
+  it('쪽을 넘기면(챕터를 넘어도) 그 처리기 안에서 Spotify 재생기를 깨운다', () => {
+    const { turn } = setup('/?chapter=1&s=0')
+
+    turn(1)
+    expect(music.activate).toHaveBeenCalledTimes(1)
+
+    turn(1) // 챕터 1의 마지막 화면에서 챕터 2로
+    expect(music.activate).toHaveBeenCalledTimes(2)
+  })
+
+  it('목차로 챕터를 고르면 그 처리기 안에서 Spotify 재생기를 깨운다', () => {
+    const { result } = setup('/?chapter=1&s=0')
+
+    act(() => result.current.reader.goToChapter(2))
+
+    expect(music.activate).toHaveBeenCalledTimes(1)
   })
 
   it('보기 설정 창을 닫으면 음악에 알린다. 열 때는 알리지 않는다', () => {

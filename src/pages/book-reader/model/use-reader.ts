@@ -121,6 +121,8 @@ export function useReader(book: BookDetail) {
   /** 한 화면(한 쪽 또는 두 쪽) 넘긴다. 챕터 끝이면 이웃 챕터로 바로 간다 */
   const turn = (dir: Direction) => {
     if (!layout || !position) return
+    // Spotify 재생기는 사용자 조작 안에서 깨워야 뒤이은 재생이 막히지 않는다 (Phase 34 F).
+    music.activate()
 
     const target = view + dir
     if (target >= 0 && target < viewCount) {
@@ -147,6 +149,7 @@ export function useReader(book: BookDetail) {
   const goToChapter = (chapterNo: number) => {
     const meta = book.chapters.find((c) => c.chapter_no === chapterNo)
     if (!meta) return
+    music.activate()
     setSearchParams(positionParams(chapterNo, meta.first_sentence_idx))
     savePosition({ chapter_no: chapterNo, first_sentence_idx: meta.first_sentence_idx })
     // 같은 챕터면 쪽 표를 다시 재지 않으므로 여기서 도착을 알린다. 다른 챕터면 쪽 표를 잰 순간 알린다.

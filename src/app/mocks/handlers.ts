@@ -33,6 +33,12 @@ import {
 import { notifyPosition, parseLastPosition } from './position'
 import { isMockAdmin, isMockLoggedIn, setMockLoggedIn } from './session'
 import {
+  isMockSpotifyConnected,
+  isSpotifyScenario,
+  setMockSpotifyConnected,
+  startMockPlayback,
+} from './spotify'
+import {
   findTrack,
   listTracks,
   MOCK_AUDIO_PATH,
@@ -58,6 +64,9 @@ type Scenario =
   | 'bundle-too-large'
   | 'bundle-error'
   | 'bundle-offline'
+  | 'spotify-free'
+  | 'spotify-autoplay'
+  | 'spotify-unavailable'
 const SCENARIO_KEY = 'diegesis-mock'
 const SCENARIOS: readonly Scenario[] = [
   'empty',
@@ -74,6 +83,9 @@ const SCENARIOS: readonly Scenario[] = [
   'bundle-too-large',
   'bundle-error',
   'bundle-offline',
+  'spotify-free',
+  'spotify-autoplay',
+  'spotify-unavailable',
 ]
 
 function scenario(): Scenario {
@@ -402,6 +414,47 @@ export const handlers = [
     const version = track && trackVersionDetail(track, params.versionNo)
     if (!version) return errorResponse(404, 'NOT_FOUND', '요청한 버전을 찾을 수 없습니다.')
     return HttpResponse.json(version)
+  }),
+
+  // Spotify 연결 (BE docs/API.md 4.13절, Phase 34). 연결 상태는 localStorage(`diegesis-mock-spotify`)에 둔다.
+  // 실제로는 Spotify 동의 화면과 BE 콜백을 거친다. 목은 연결을 바로 켜고 결과 주소를 동의 화면 주소로 준다.
+  http.post(`${API}/spotify/connect`, async () => {
+    await delay(LATENCY_MS)
+    const error = scenarioError()
+    if (error) return error
+    setMockSpotifyConnected(true)
+    return HttpResponse.json({ authorization_url: '/?spotify=connected' })
+  }),
+
+  http.post(`${API}/spotify/token`, async () => {
+    await delay(LATENCY_MS)
+    const error = scenarioError()
+    if (error) return error
+    if (!isMockSpotifyConnected()) {
+      return errorResponse(404, 'SPOTIFY_NOT_CONNECTED', 'Spotify를 연결하지 않았습니다.')
+    }
+    return HttpResponse.json({
+      access_token: 'mock-spotify-access-token',
+      expires_at: new Date(Date.now() + 3600_000).toISOString(),
+    })
+  }),
+
+  http.delete(`${API}/spotify/connection`, async () => {
+    await delay(LATENCY_MS)
+    const error = scenarioError()
+    if (error) return error
+    setMockSpotifyConnected(false)
+    return new HttpResponse(null, { status: 204 })
+  }),
+
+  // Spotify Web API의 재생 요청. 가짜 SDK 기기에서 곡을 재생한다 (`spotify.ts`).
+  http.put('https://api.spotify.com/v1/me/player/play', async ({ request }) => {
+    if (isSpotifyScenario('spotify-unavailable')) return new HttpResponse(null, { status: 403 })
+    const body = (await request.json().catch(() => undefined)) as { uris?: unknown } | undefined
+    const uri = Array.isArray(body?.uris) ? body.uris[0] : undefined
+    if (typeof uri !== 'string') return new HttpResponse(null, { status: 400 })
+    if (!startMockPlayback(uri)) return new HttpResponse(null, { status: 404 })
+    return new HttpResponse(null, { status: 204 })
   }),
 
   // 서명된 음원 주소 대신 쓰는 목의 음원. 저장소에 음원 파일을 두지 않으려고 요청마다 만든다.

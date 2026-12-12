@@ -114,7 +114,7 @@ function MusicCredit({ music }: { music: SceneMusic }) {
           aria-hidden
           className="flex items-center justify-center gap-1 text-xs text-muted-foreground"
         >
-          <LoaderCircle className="size-3 shrink-0 motion-safe:animate-spin" />
+          <LoaderCircle className="size-4 shrink-0 motion-safe:animate-spin" />
           Spotify 준비 중
         </p>
       )}

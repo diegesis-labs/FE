@@ -70,7 +70,12 @@ const nextPlay = (code: number) =>
   fetchMock.mockImplementationOnce(() => Promise.resolve(new Response(null, { status: code })))
 
 function setup(
-  initial: { enabled?: boolean; target?: SpotifyTarget | null; prepared?: boolean } = {},
+  initial: {
+    enabled?: boolean
+    target?: SpotifyTarget | null
+    prepared?: boolean
+    strict?: boolean
+  } = {},
 ) {
   const handlers = {
     onEnded: vi.fn(),
@@ -89,7 +94,10 @@ function setup(
         refreshToken,
         ...handlers,
       }),
-    { initialProps: { enabled: initial.enabled ?? true, target: initial.target ?? null } },
+    {
+      initialProps: { enabled: initial.enabled ?? true, target: initial.target ?? null },
+      reactStrictMode: initial.strict ?? false,
+    },
   )
   const player = async () => {
     await vi.waitFor(() => expect(FakePlayer.instances).toHaveLength(1))
@@ -385,8 +393,29 @@ describe('useSpotifyPlayer', () => {
 
       unmount()
 
+      await vi.waitFor(() => expect(prepared.disconnect).toHaveBeenCalledTimes(1))
       expect(prepared.pause).toHaveBeenCalled()
-      expect(prepared.disconnect).toHaveBeenCalledTimes(1)
+      expect(takeSpotifyDevice()).toBeNull()
+    })
+
+    it('StrictMode처럼 떼었다 바로 다시 붙여도 만들어 둔 기기를 끊지 않고 그대로 쓴다', async () => {
+      const prepared = prepareWithReady('device-0')
+      const { playDevices } = setup({ target: target(), prepared: true, strict: true })
+
+      await vi.waitFor(() => expect(playDevices()).toEqual(['device-0']))
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      expect(FakePlayer.instances).toHaveLength(1)
+      expect(prepared.disconnect).not.toHaveBeenCalled()
+    })
+
+    it('StrictMode에서 리더가 만든 기기도 다시 붙을 때 그대로 쓴다', async () => {
+      const { ready, playDevices } = setup({ target: target(), prepared: true, strict: true })
+      await ready()
+
+      await vi.waitFor(() => expect(playDevices()).toEqual(['device-1']))
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      expect(FakePlayer.instances).toHaveLength(1)
+      expect((FakePlayer.instances[0] as FakePlayer).disconnect).not.toHaveBeenCalled()
     })
   })
 

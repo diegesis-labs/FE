@@ -449,9 +449,10 @@ describe('useSpotifyPlayer', () => {
       first.emit('not_ready', { device_id: 'device-1' })
       await vi.waitFor(() => expect(FakePlayer.instances).toHaveLength(2))
 
-      await vi.advanceTimersByTimeAsync(DEVICE_READY_TIMEOUT_MS - 1)
+      // vi.waitFor가 가짜 시간을 조금씩 넘기므로 경계에서 넉넉히 떨어져 본다.
+      await vi.advanceTimersByTimeAsync(DEVICE_READY_TIMEOUT_MS - 500)
       expect(handlers.onUnusable).not.toHaveBeenCalled()
-      await vi.advanceTimersByTimeAsync(1)
+      await vi.advanceTimersByTimeAsync(500)
 
       expect(handlers.onUnusable).toHaveBeenCalledTimes(1)
     })

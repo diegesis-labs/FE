@@ -1,3 +1,5 @@
 export { loadSpotifySdk } from './load-sdk'
+export { prepareSpotifyDevice } from './spotify-device'
 export type { SpotifyPlaybackState, SpotifySdk, SpotifySdkWindow } from './spotify-sdk-types'
+export { usePreloadSpotifySdk } from './use-preload-spotify-sdk'
 export { type SpotifyTarget, useSpotifyPlayer } from './use-spotify-player'

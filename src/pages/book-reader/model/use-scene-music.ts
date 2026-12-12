@@ -190,6 +190,8 @@ export function useSceneMusic(bookId: string, settingsOpen: boolean) {
 
   const spotify = useSpotifyPlayer({
     enabled: token.data != null && !spotifyUnusable,
+    // 책을 누를 때 만들어 둔 기기를 이어받는다 (Phase 37).
+    prepared: true,
     target: spotifyTarget(music),
     getToken: () => getSpotifyToken(client).then((value) => value?.access_token ?? null),
     refreshToken: () => refreshSpotifyToken(client).then((value) => value?.access_token ?? null),
@@ -240,6 +242,8 @@ export function useSceneMusic(bookId: string, settingsOpen: boolean) {
 
   return {
     music,
+    /** 지정 곡을 틀려는데 Spotify 기기를 준비하거나 재생 요청을 보내는 중이다. 곡 줄이 로딩을 보인다 (Phase 37) */
+    spotifyPending: spotify.pending,
     measured,
     arrive,
     settingsClosed: () => {

@@ -1,9 +1,11 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef } from 'react'
 
 import { BookCard, BookCardSkeleton, bookListQuery } from '@/entities/book'
+import { getSpotifyToken, spotifyTokenQuery } from '@/entities/spotify'
 import { SpotifyResultNotice } from '@/features/spotify-connect'
 import { useDocumentTitle } from '@/shared/lib/dom'
+import { prepareSpotifyDevice, usePreloadSpotifySdk } from '@/shared/lib/spotify'
 import { ErrorState } from '@/shared/ui/error-state'
 
 const GRID = 'grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 md:gap-x-6 lg:grid-cols-4'
@@ -34,6 +36,14 @@ export function BookListPage() {
 
 function BookList() {
   const books = useQuery(bookListQuery())
+  const client = useQueryClient()
+  // Spotify를 연결했으면 SDK를 미리 받아 두고, 책을 누르는 순간 재생 기기를 만든다. 리더가 이어받는다 (Phase 37).
+  const spotifyConnected = useQuery(spotifyTokenQuery()).data != null
+  usePreloadSpotifySdk(spotifyConnected)
+  const prepareSpotify = () => {
+    if (!spotifyConnected) return
+    prepareSpotifyDevice(() => getSpotifyToken(client).then((value) => value?.access_token ?? null))
+  }
 
   if (books.isPending) {
     return (
@@ -72,7 +82,11 @@ function BookList() {
     <ul className={GRID}>
       {books.data.map((book) => (
         <li key={book.id}>
-          <BookCard book={book} to={`/books/${encodeURIComponent(book.id)}`} />
+          <BookCard
+            book={book}
+            to={`/books/${encodeURIComponent(book.id)}`}
+            onClick={prepareSpotify}
+          />
         </li>
       ))}
     </ul>

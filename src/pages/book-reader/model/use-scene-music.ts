@@ -248,8 +248,14 @@ export function useSceneMusic(bookId: string, settingsOpen: boolean) {
     },
     toggle,
     enable,
-    /** 사용자 조작(쪽 넘김, 목차) 처리기 안에서 부른다. 뒤이은 Spotify 재생을 브라우저가 막지 않게 한다 */
-    activate: spotify.activate,
+    /**
+     * 사용자 조작(쪽 넘김, 목차) 처리기 안에서 부른다. 뒤이은 재생을 브라우저가 막지 않게
+     * Spotify 재생기와 우리 오디오(크로스페이드에 쓰는 Web Audio, Phase 35)를 깨운다
+     */
+    activate: () => {
+      audio.unlock()
+      spotify.activate()
+    },
   }
 }
 

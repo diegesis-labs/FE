@@ -45,6 +45,8 @@ export function useSpotifyPlayer(options: SpotifyPlayerOptions) {
   const [deviceId, setDeviceId] = useState<string | null>(null)
   /** 지금 기기에 재생을 시킨 곡 */
   const startedRef = useRef<string | null>(null)
+  /** 재생 요청의 번호. 곡이 바뀌거나 없어지면 늘린다. 404 뒤 다시 보낼 때 그 요청이 아직 마지막인지 본다 */
+  const requestRef = useRef(0)
   /** 지금 곡의 끝을 이미 알렸는지 */
   const endedRef = useRef(false)
 
@@ -117,6 +119,7 @@ export function useSpotifyPlayer(options: SpotifyPlayerOptions) {
       }
       playerRef.current = null
       startedRef.current = null
+      requestRef.current += 1
       setDeviceId(null)
     }
   }, [enabled])
@@ -130,6 +133,7 @@ export function useSpotifyPlayer(options: SpotifyPlayerOptions) {
     if (trackId === null) {
       if (startedRef.current !== null) {
         startedRef.current = null
+        requestRef.current += 1
         void player.pause()
       }
       return
@@ -141,13 +145,14 @@ export function useSpotifyPlayer(options: SpotifyPlayerOptions) {
     if (!playing) return
     startedRef.current = trackId
     endedRef.current = false
+    const request = ++requestRef.current
     void playTrack({
       deviceId,
       trackId,
       getToken,
       refreshToken,
-      // 404 뒤 기다리는 동안 다른 곡이나 곡 없음으로 바뀌었으면 앞 곡을 다시 보내지 않는다.
-      shouldRetry: () => startedRef.current === trackId,
+      // 404 뒤 기다리는 동안 다른 곡이나 곡 없음으로 바뀌었으면(같은 곡으로 돌아와 새로 보냈어도) 다시 보내지 않는다.
+      shouldRetry: () => requestRef.current === request,
     }).then((result) => {
       if (result === 'playing') settle(trackId)
       else if (startedRef.current === trackId) onUnavailable()

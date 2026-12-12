@@ -1,4 +1,4 @@
-import { renderHook } from '@testing-library/react'
+import { cleanup, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { prepareSpotifyDevice, takeSpotifyDevice } from './spotify-device'
@@ -57,6 +57,8 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers()
+  // 언마운트가 돌려놓은 기기(release)가 다음 테스트로 새지 않게, 먼저 떼고 자리를 비운다.
+  cleanup()
   takeSpotifyDevice()
   delete (window as Window & { Spotify?: unknown }).Spotify
   vi.unstubAllGlobals()

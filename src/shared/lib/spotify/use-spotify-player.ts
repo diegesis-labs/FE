@@ -1,7 +1,12 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 
 import { loadSpotifySdk } from './load-sdk'
-import { type OAuthHandler, takeSpotifyDevice } from './spotify-device'
+import {
+  createSpotifyDevice,
+  type OAuthHandler,
+  type SpotifyDevice,
+  takeSpotifyDevice,
+} from './spotify-device'
 import { playTrack } from '../../api'
 import type { SpotifyPlaybackState, SpotifyPlayer } from './spotify-sdk-types'
 
@@ -54,7 +59,7 @@ const isEndOf = (state: SpotifyPlaybackState | null, trackId: string) => {
  *   또 사라지면 `onUnusable`을 부른다. 지정 곡을 기다리지 않을 때는 다시 만들어 두기만 한다 (Phase 37).
  * - 돌려준 `pending`은 지정 곡을 틀려는데 기기를 준비하거나 재생 요청을 보내는 중인지다. 리더가 로딩을 보인다.
  * - `activate`는 사용자 조작 안에서 불러 둔다. 그래야 뒤이은 재생을 브라우저가 막지 않는다.
- * - 리더를 떠나거나 꺼지면 멈추고 연결을 끊는다.
+ * - 리더를 떠나거나 꺼지면 멈추고 연결을 끊는다. `prepared`면 같은 차례 안에 다시 붙을 때(StrictMode) 그 기기를 다시 쓴다.
  */
 export function useSpotifyPlayer(options: SpotifyPlayerOptions) {
   const { enabled, target, prepared = false } = options
@@ -101,7 +106,8 @@ export function useSpotifyPlayer(options: SpotifyPlayerOptions) {
   useEffect(() => {
     if (!enabled) return
     let disposed = false
-    /** 지금 쓰는 재생기. 끊은 앞 재생기의 늦은 이벤트를 버리려고 견준다 */
+    /** 지금 쓰는 기기. 끊은 앞 재생기의 늦은 이벤트를 버리려고 견준다 */
+    let device: SpotifyDevice | null = null
     let current: SpotifyPlayer | null = null
     let readyTimer: ReturnType<typeof setTimeout> | null = null
 
@@ -168,9 +174,9 @@ export function useSpotifyPlayer(options: SpotifyPlayerOptions) {
       loadSpotifySdk()
         .then((sdk) => {
           if (disposed) return
-          const player = new sdk.Player({ name: 'Diegesis', getOAuthToken: oauth })
-          attach(player)
-          void player.connect()
+          device = createSpotifyDevice(sdk, oauth)
+          attach(device.player)
+          void device.player.connect()
         })
         .catch(() => {
           if (!disposed) onUnusable()
@@ -181,6 +187,7 @@ export function useSpotifyPlayer(options: SpotifyPlayerOptions) {
     const recover = () => {
       const lost = current
       current = null
+      device = null
       playerRef.current = null
       if (lost) {
         void lost.pause().catch(() => {})
@@ -204,6 +211,7 @@ export function useSpotifyPlayer(options: SpotifyPlayerOptions) {
 
     const taken = prepared ? takeSpotifyDevice() : null
     if (taken) {
+      device = taken
       taken.setOAuth(oauth)
       attach(taken.player)
       const known = taken.deviceId
@@ -223,10 +231,15 @@ export function useSpotifyPlayer(options: SpotifyPlayerOptions) {
       disposed = true
       stopWaiting()
       recoverRef.current = null
-      if (current) {
+      // 이어받는 리더(prepared)는 기기를 바로 끊지 않고 돌려놓는다. 곧바로 다시 붙으면(StrictMode) 그대로 쓰고,
+      // 아니면(리더를 떠남) 모듈이 멈추고 끊는다. 그 밖에는 바로 멈추고 끊는다.
+      if (device && prepared) {
+        device.release()
+      } else if (current) {
         void current.pause()
         current.disconnect()
       }
+      device = null
       current = null
       playerRef.current = null
       startedRef.current = null

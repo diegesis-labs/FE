@@ -1,11 +1,11 @@
 # Phase 36: Spotify 재생 요청이 "기기 없음"(404)이면 잠시 뒤 한 번 더 보내기
 
-- 상태: 승인됨
+- 상태: 리뷰 중
 - 선행 phase: [34 Spotify 연결과 지정 곡 재생](34-spotify-playback.md) (PR [#81](https://github.com/diegesis-labs/FE/pull/81) 머지). 같은 파일 `spotify-play`·`use-spotify-player`를 고친다.
 - 관련 이슈: [#79](https://github.com/diegesis-labs/FE/issues/79)
 - 브랜치: `fix/79-spotify-device-retry`
-- 계획 커밋: (승인 후 이 문서만 커밋·푸시한 해시)
-- 구현 커밋: (구현 완료 후 커밋 해시)
+- 계획 커밋: `859f6f0`
+- 구현 커밋: `6fcee6c` (RED `5cbfc24`)
 - 리뷰 문서: [36-spotify-device-retry-review.md](../reviews/36-spotify-device-retry-review.md) (리뷰 단계에서 작성)
 
 ## 목표
@@ -78,10 +78,10 @@ Spotify Web API `PUT https://api.spotify.com/v1/me/player/play?device_id={id}` (
 ## 작업 단계
 
 - [x] 1. 이 문서 승인 후 커밋·푸시
-- [ ] 2. 위 테스트를 쓰고 실패를 확인해 RED 커밋
-- [ ] 3. `spotify-play.ts` 구현
-- [ ] 4. `use-spotify-player.ts` 구현
-- [ ] 5. `pnpm lint`, `pnpm typecheck`, `pnpm test` 통과 후 커밋·푸시
+- [x] 2. 위 테스트를 쓰고 실패를 확인해 RED 커밋
+- [x] 3. `spotify-play.ts` 구현
+- [x] 4. `use-spotify-player.ts` 구현
+- [x] 5. `pnpm lint`, `pnpm typecheck`, `pnpm test` 통과 후 커밋·푸시
 - [ ] 6. 리뷰 계획 → 리뷰 → 결과
 
 ## 완료 기준

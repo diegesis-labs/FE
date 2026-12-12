@@ -5,7 +5,7 @@
 - 관련 이슈: [#79](https://github.com/diegesis-labs/FE/issues/79)
 - 브랜치: `fix/79-spotify-device-retry`
 - 계획 커밋: `859f6f0`
-- 구현 커밋: `6fcee6c` (RED `5cbfc24`)
+- 구현 커밋: `6fcee6c` (RED `5cbfc24`), 리뷰 반영 `5058096` (RED `be47b9f`)
 - 리뷰 문서: [36-spotify-device-retry-review.md](../reviews/36-spotify-device-retry-review.md) (리뷰 단계에서 작성)
 
 ## 목표
@@ -82,15 +82,15 @@ Spotify Web API `PUT https://api.spotify.com/v1/me/player/play?device_id={id}` (
 - [x] 3. `spotify-play.ts` 구현
 - [x] 4. `use-spotify-player.ts` 구현
 - [x] 5. `pnpm lint`, `pnpm typecheck`, `pnpm test` 통과 후 커밋·푸시
-- [ ] 6. 리뷰 계획 → 리뷰 → 결과
+- [x] 6. 리뷰 계획 → 리뷰 → 결과
 
 ## 완료 기준
 
-- [ ] `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`, `pnpm check:process`가 통과한다.
-- [ ] 재생 요청이 404면 1000ms 뒤 정확히 한 번 더 보내고, 그 결과로 `playing`/`unavailable`이 정해진다(테스트).
-- [ ] 404가 아닌 실패는 다시 보내지 않는다(테스트).
-- [ ] 기다리는 동안 곡이 바뀌거나 없어지면 앞 곡을 다시 보내지 않는다(테스트).
-- [ ] 재생 요청 중에 일시정지했으면 재생된 뒤 멈춘다(테스트).
+- [x] `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test`, `pnpm test:scripts`, `pnpm check:process`가 통과한다.
+- [x] 재생 요청이 404면 1000ms 뒤 정확히 한 번 더 보내고, 그 결과로 `playing`/`unavailable`이 정해진다(테스트).
+- [x] 404가 아닌 실패는 다시 보내지 않는다(테스트).
+- [x] 기다리는 동안 곡이 바뀌거나 없어지면 앞 곡을 다시 보내지 않는다(테스트).
+- [x] 재생 요청 중에 일시정지했으면 재생된 뒤 멈춘다(테스트).
 - [ ] (실제) 머지·배포 뒤 운영에서 지정 곡이 재생된다. 사용자 확인.
 
 ## 위험과 열린 질문
@@ -102,3 +102,4 @@ Spotify Web API `PUT https://api.spotify.com/v1/me/player/play?device_id={id}` (
 ## 변경 기록
 
 - 2026-12-12: 작성
+- 2026-12-12: 리뷰 발견 1 - 같은 곡으로 돌아온 경우에도 앞 요청의 재시도를 막으려고, 훅의 `shouldRetry`를 "그 곡인지"에서 "그 요청이 마지막인지"로 바꿨다

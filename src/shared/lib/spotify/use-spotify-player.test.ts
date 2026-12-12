@@ -271,6 +271,22 @@ describe('useSpotifyPlayer', () => {
         expect.objectContaining({ uris: [uri(OTHER)] }),
       ])
     })
+
+    it('기다리는 동안 다른 곡을 거쳐 같은 곡으로 돌아와도, 앞 요청은 다시 보내지 않는다', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      nextPlay(404)
+      const { ready, plays, rerender } = setup({ target: target() })
+      await ready()
+      await vi.waitFor(() => expect(plays()).toHaveLength(1))
+
+      rerender({ enabled: true, target: target(OTHER) })
+      await vi.waitFor(() => expect(plays()).toHaveLength(2))
+      rerender({ enabled: true, target: target() })
+      await vi.waitFor(() => expect(plays()).toHaveLength(3))
+      await vi.advanceTimersByTimeAsync(RETRY_MS * 2)
+
+      expect(plays()).toHaveLength(3)
+    })
   })
 
   it('재생 요청이 끝나기 전에 일시정지했으면, 재생된 뒤 멈춘다', async () => {

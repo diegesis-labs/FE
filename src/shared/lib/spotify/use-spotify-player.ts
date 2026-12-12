@@ -34,6 +34,8 @@ const isEndOf = (state: SpotifyPlaybackState | null, trackId: string) => {
  * - 원하는 상태(`target`)를 받아 맞춘다. 새 곡이면 처음부터 재생하고, 같은 곡이면 멈춤·이어 재생만 한다.
  *   그래서 후보만 바뀌고 곡이 같으면(D-73) 소리가 끊기지 않는다.
  * - SDK에는 "곡이 끝남" 이벤트가 없어서, 멈춤·위치 0·그 곡이 지난 곡 목록에 있는 상태를 끝으로 본다.
+ * - 재생 요청이 404(기기 없음)면 `playTrack`이 잠시 뒤 한 번 더 보낸다. 그사이 곡이 바뀌면 보내지 않고,
+ *   일시정지했으면 재생된 뒤 멈춘다 (Phase 36).
  * - `activate`는 사용자 조작 안에서 불러 둔다. 그래야 뒤이은 재생을 브라우저가 막지 않는다.
  * - 리더를 떠나거나 꺼지면 멈추고 연결을 끊는다.
  */
@@ -57,6 +59,15 @@ export function useSpotifyPlayer(options: SpotifyPlayerOptions) {
   const onUnavailable = useEffectEvent(() => options.onUnavailable())
   const onBlocked = useEffectEvent(() => options.onBlocked())
   const onUnusable = useEffectEvent(() => options.onUnusable())
+  /**
+   * 재생 요청이 끝났을 때, 그사이 일시정지했으면 멈춘다. 일시정지는 요청이 가는 중에 `pause()`로 이미 했지만
+   * 재생 요청(404 뒤 다시 보낸 것 포함)이 그 뒤에 도착하면 곡이 다시 울리기 때문이다 (Phase 36)
+   */
+  const settle = useEffectEvent((trackId: string) => {
+    const latest = options.target
+    if (startedRef.current !== trackId || latest?.trackId !== trackId || latest.playing) return
+    void playerRef.current?.pause()
+  })
 
   useEffect(() => {
     if (!enabled) return
@@ -130,8 +141,16 @@ export function useSpotifyPlayer(options: SpotifyPlayerOptions) {
     if (!playing) return
     startedRef.current = trackId
     endedRef.current = false
-    void playTrack({ deviceId, trackId, getToken, refreshToken }).then((result) => {
-      if (result === 'unavailable' && startedRef.current === trackId) onUnavailable()
+    void playTrack({
+      deviceId,
+      trackId,
+      getToken,
+      refreshToken,
+      // 404 뒤 기다리는 동안 다른 곡이나 곡 없음으로 바뀌었으면 앞 곡을 다시 보내지 않는다.
+      shouldRetry: () => startedRef.current === trackId,
+    }).then((result) => {
+      if (result === 'playing') settle(trackId)
+      else if (startedRef.current === trackId) onUnavailable()
     })
   }, [deviceId, trackId, playing])
 

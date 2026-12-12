@@ -55,9 +55,17 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   delete (window as Window & { Spotify?: unknown }).Spotify
   vi.unstubAllGlobals()
 })
+
+/** 재생 요청이 404(기기 없음)면 다시 보내기까지 기다리는 시간 (shared/api의 DEVICE_RETRY_MS) */
+const RETRY_MS = 1000
+
+/** 다음 재생 요청 하나의 응답을 정한다 */
+const nextPlay = (code: number) =>
+  fetchMock.mockImplementationOnce(() => Promise.resolve(new Response(null, { status: code })))
 
 function setup(initial: { enabled?: boolean; target?: SpotifyTarget | null } = {}) {
   const handlers = {
@@ -228,5 +236,60 @@ describe('useSpotifyPlayer', () => {
 
     unmount()
     expect(p.disconnect).toHaveBeenCalledTimes(1)
+  })
+
+  describe('재생 요청이 404(기기 없음)일 때', () => {
+    it('잠시 뒤 다시 보내 재생되면 재생할 수 없다고 알리지 않는다', async () => {
+      nextPlay(404)
+      const { ready, plays, handlers } = setup({ target: target() })
+      await ready()
+      await vi.waitFor(() => expect(plays()).toHaveLength(1))
+
+      vi.useFakeTimers()
+      await vi.advanceTimersByTimeAsync(RETRY_MS)
+      vi.useRealTimers()
+
+      await vi.waitFor(() => expect(plays()).toHaveLength(2))
+      await Promise.resolve()
+      expect(handlers.onUnavailable).not.toHaveBeenCalled()
+    })
+
+    it('기다리는 동안 다른 곡으로 바뀌면 앞 곡을 다시 보내지 않는다', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+      nextPlay(404)
+      const { ready, plays, rerender } = setup({ target: target() })
+      await ready()
+      await vi.waitFor(() => expect(plays()).toHaveLength(1))
+
+      rerender({ enabled: true, target: target(OTHER) })
+      await vi.waitFor(() => expect(plays()).toHaveLength(2))
+      await vi.advanceTimersByTimeAsync(RETRY_MS * 2)
+
+      const bodies = fetchMock.mock.calls.map(([, init]) => JSON.parse(String(init?.body)))
+      expect(bodies).toEqual([
+        expect.objectContaining({ uris: [uri(TRACK)] }),
+        expect.objectContaining({ uris: [uri(OTHER)] }),
+      ])
+    })
+  })
+
+  it('재생 요청이 끝나기 전에 일시정지했으면, 재생된 뒤 멈춘다', async () => {
+    let respond: (response: Response) => void = () => {}
+    fetchMock.mockImplementationOnce(
+      () =>
+        new Promise<Response>((resolve) => {
+          respond = resolve
+        }),
+    )
+    const { ready, plays, rerender } = setup({ target: target() })
+    const p = await ready()
+    await vi.waitFor(() => expect(plays()).toHaveLength(1))
+
+    rerender({ enabled: true, target: target(TRACK, false) })
+    await vi.waitFor(() => expect(p.pause).toHaveBeenCalledTimes(1))
+
+    respond(new Response(null, { status: 204 }))
+    await vi.waitFor(() => expect(p.pause).toHaveBeenCalledTimes(2))
+    expect(p.resume).not.toHaveBeenCalled()
   })
 })

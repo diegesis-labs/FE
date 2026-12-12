@@ -1,11 +1,11 @@
 # Phase 37: 책을 누르는 순간 Spotify 재생 기기 만들기, 사라진 기기 다시 만들기
 
-- 상태: 승인됨
+- 상태: 리뷰 중
 - 선행 phase: [36 Spotify 재생 요청이 404면 잠시 뒤 한 번 더](36-spotify-device-retry.md) (PR [#83](https://github.com/diegesis-labs/FE/pull/83) 머지). 같은 파일 `spotify-play`·`use-spotify-player`를 고친다.
 - 관련 이슈: [#79](https://github.com/diegesis-labs/FE/issues/79)
 - 브랜치: `feat/79-spotify-device-on-book-click`
-- 계획 커밋: (승인 후 이 문서만 커밋·푸시한 해시)
-- 구현 커밋: (구현 완료 후 커밋 해시)
+- 계획 커밋: `b18c995`
+- 구현 커밋: `e5b8b4f` (RED `3e17e08` → `153868e`, StrictMode RED `fae5523` → `e5b8b4f`)
 - 리뷰 문서: [37-spotify-device-on-book-click-review.md](../reviews/37-spotify-device-on-book-click-review.md) (리뷰 단계에서 작성)
 
 ## 목표
@@ -35,7 +35,7 @@
    - 연결하지 않은 사용자는 아무것도 하지 않는다.
 3. **리더가 그 기기를 이어받는다**: 리더의 `useSpotifyPlayer`는 만들어 둔 기기가 있으면 새로 만들지 않고 가져와 쓴다(`takeSpotifyDevice`). 기기 ID를 이미 받았으면(`ready`가 리더보다 먼저 옴) 그 ID로 바로 재생할 수 있다. SDK가 토큰을 물을 때는 리더가 넘긴 `getToken`을 쓴다. 가져간 뒤 자리는 비운다.
    - 만들어 둔 기기가 없으면(리더 주소로 바로 들어옴, 새로 고침) 지금처럼 리더가 만든다.
-   - 리더를 떠나면 지금처럼 멈추고 연결을 끊는다.
+   - 리더를 떠나면 지금처럼 멈추고 연결을 끊는다. 다만 바로 끊지 않고 자리에 돌려놓았다가(`release`), 같은 차례 안에 다시 가져가지 않으면 그때 멈추고 끊는다. StrictMode처럼 떼었다 곧바로 다시 붙을 때 기기를 잃지 않게 하려는 것이다.
 4. 이어받기는 리더에서만 한다(`prepared: true`). 책 목록의 "Spotify를 연결했습니다" 안내(`SpotifyResultNotice`)가 만드는 확인용 기기는 지금처럼 따로 만들고 따로 끊는다.
 
 **B. 사라진 기기 다시 만들기**
@@ -123,11 +123,11 @@
 ## 작업 단계
 
 - [x] 1. 이 문서 승인 후 커밋·푸시
-- [ ] 2. 위 테스트를 쓰고 실패를 확인해 RED 커밋
-- [ ] 3. `spotify-play.ts`의 `no_device`, `spotify-device.ts`, `use-preload-spotify-sdk.ts` 구현
-- [ ] 4. `use-spotify-player.ts`: `prepared`, 다시 만들기, `pending` 구현
-- [ ] 5. `use-scene-music.ts`, `ReaderBottomBar.tsx`의 로딩, `BookCard`의 `onClick`, `BookListPage`의 미리 받기·클릭 연결
-- [ ] 6. `pnpm lint`, `pnpm typecheck`, `pnpm test` 통과 후 커밋·푸시
+- [x] 2. 위 테스트를 쓰고 실패를 확인해 RED 커밋
+- [x] 3. `spotify-play.ts`의 `no_device`, `spotify-device.ts`, `use-preload-spotify-sdk.ts` 구현
+- [x] 4. `use-spotify-player.ts`: `prepared`, 다시 만들기, `pending` 구현
+- [x] 5. `use-scene-music.ts`, `ReaderBottomBar.tsx`의 로딩, `BookCard`의 `onClick`, `BookListPage`의 미리 받기·클릭 연결
+- [x] 6. `pnpm lint`, `pnpm typecheck`, `pnpm test` 통과 후 커밋·푸시
 - [ ] 7. 리뷰 계획 → 리뷰 → 결과
 
 ## 완료 기준
@@ -154,3 +154,4 @@
 
 - 2026-12-12: 작성
 - 2026-12-12: 승인 전 사용자 요청으로 B(사라진 기기 다시 만들기)와 C(준비 중 로딩)를 더함
+- 2026-12-12: 구현 중 계획 변경 - 목 화면(개발 서버, StrictMode)에서 리더가 이어받은 기기를 Effect 정리 때 끊고 새로 만드는 것을 봤다. 이어받는 리더는 정리할 때 기기를 바로 끊지 않고 돌려놓고(`release`), 같은 차례 안에 다시 가져가지 않으면 끊는다(A-3). 리더가 직접 만든 기기도 같은 손잡이(`createSpotifyDevice`)로 만든다

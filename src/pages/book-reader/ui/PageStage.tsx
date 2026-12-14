@@ -74,7 +74,11 @@ export function PageStage({ reader }: { reader: Reader }) {
           </div>
         </div>
       ) : (
-        <div className="absolute inset-0 flex items-center justify-center">
+        // 쪽 위·아래 여백 사이에서 가운데 둔다. 아래 여백은 음악 알약 자리다 (Phase 39).
+        <div
+          className="absolute inset-0 flex items-center justify-center"
+          style={{ paddingTop: geometry.padTop, paddingBottom: geometry.padBottom }}
+        >
           <div
             role="region"
             aria-label="본문"

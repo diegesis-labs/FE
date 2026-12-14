@@ -22,6 +22,8 @@ const geometry = (fontSize: number): PageGeometry => ({
   pageStride: 680,
   pagesPerView: 1,
   fontSize,
+  padTop: 40,
+  padBottom: 56,
   viewportWidth: 600,
 })
 

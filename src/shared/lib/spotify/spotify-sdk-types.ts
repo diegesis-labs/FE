@@ -6,6 +6,8 @@ export type SpotifyTrackRef = { uri: string }
 export type SpotifyPlaybackState = {
   paused: boolean
   position: number
+  /** 곡 길이(ms) */
+  duration?: number
   track_window: {
     current_track: SpotifyTrackRef | null
     previous_tracks: SpotifyTrackRef[]
@@ -28,6 +30,7 @@ export type SpotifyPlayer = {
   pause: () => Promise<void>
   resume: () => Promise<void>
   activateElement: () => Promise<void>
+  getCurrentState: () => Promise<SpotifyPlaybackState | null>
   addListener: (event: SpotifyPlayerEvent, listener: (payload: never) => void) => boolean
 }
 

@@ -1,5 +1,14 @@
-import { ChevronLeft, ChevronRight, LoaderCircle, Pause, Play } from 'lucide-react'
-import { useState } from 'react'
+import {
+  ChevronLeft,
+  ChevronRight,
+  Heart,
+  LoaderCircle,
+  Pause,
+  Play,
+  ThumbsDown,
+  Undo2,
+} from 'lucide-react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router'
 
 import { spotifyLogoOnDark, spotifyLogoOnLight } from '@/shared/brand'
@@ -83,8 +92,7 @@ function MusicButton({ music }: { music: SceneMusic }) {
 }
 
 /**
- * 쪽수 아래의 저작자 표기 한 줄 (4.7절). 줄의 높이(16px)는 곡이 없어도 늘 비워 둔다.
- * 하단 막대 높이가 바뀌면 본문 쪽이 다시 나뉘기 때문이다.
+ * 아랫줄의 곡 이름·저작자 표기 (4.7절). 버튼 오른쪽 남은 폭을 채우고 길면 자른다.
  */
 function MusicCredit({ music }: { music: SceneMusic }) {
   const state = music.music
@@ -105,15 +113,12 @@ function MusicCredit({ music }: { music: SceneMusic }) {
       : ''
 
   return (
-    <div className="h-4 w-full min-w-0">
+    <div className="min-w-0 flex-1">
       <p aria-live="polite" className="sr-only">
         {nowPlaying}
       </p>
       {pending && (
-        <p
-          aria-hidden
-          className="flex items-center justify-center gap-1 text-xs text-muted-foreground"
-        >
+        <p aria-hidden className="flex items-center gap-1 text-xs text-muted-foreground">
           <LoaderCircle className="size-4 shrink-0 motion-safe:animate-spin" />
           Spotify 준비 중
         </p>
@@ -129,6 +134,68 @@ function MusicCredit({ music }: { music: SceneMusic }) {
         </p>
       )}
     </div>
+  )
+}
+
+/**
+ * 좋아요·싫어요·되돌리기 (Phase 38, BE API.md 4.8절). 소리를 내는 곡이 있을 때만 그린다.
+ * - 좋아요: 누른 상태를 `aria-pressed`와 채운 하트로 보인다. 같은 곡이면 다른 장면에서도 눌린 채로 보인다.
+ * - 싫어요: 누르면 다음 후보로 넘어간다. 예전에 싫어요한 곡이 다시 나오면 눌린 채로 보이고, 누르면 취소만 한다.
+ * - 되돌리기: 싫어요 직후부터 다음 쪽 넘김 전까지 보인다. 지금 곡은 그대로 둔다.
+ */
+function ReactionButtons({ music }: { music: SceneMusic }) {
+  const state = music.music
+  const sounding = state.status !== 'idle' && state.status !== 'finished'
+  const dislikeRef = useRef<HTMLButtonElement>(null)
+  // 되돌린 순간에만 문장을 넣어 한 번 읽힌다. 다음 싫어요에서 비워 두어야 다음 되돌리기도 다시 읽힌다.
+  const [undone, setUndone] = useState(false)
+  return (
+    <>
+      <span aria-live="polite" className="sr-only">
+        {undone ? '싫어요를 되돌렸습니다' : ''}
+      </span>
+      {sounding && (
+        <>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="좋아요"
+            aria-pressed={music.liked}
+            onClick={music.like}
+          >
+            <Heart aria-hidden className={cn(music.liked && 'fill-current text-brand-ink')} />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={music.disliked ? '싫어요 취소' : '싫어요 (다음 곡)'}
+            aria-pressed={music.disliked}
+            ref={dislikeRef}
+            onClick={() => {
+              setUndone(false)
+              music.dislike()
+            }}
+          >
+            <ThumbsDown aria-hidden className={cn(music.disliked && 'fill-current')} />
+          </Button>
+        </>
+      )}
+      {music.canUndoDislike && (
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="싫어요 되돌리기"
+          onClick={() => {
+            // 누른 버튼이 사라지므로 포커스를 싫어요 버튼으로 옮긴다.
+            dislikeRef.current?.focus()
+            setUndone(true)
+            music.undoDislike()
+          }}
+        >
+          <Undo2 aria-hidden />
+        </Button>
+      )}
+    </>
   )
 }
 
@@ -151,31 +218,25 @@ export function ReaderBottomBar({ reader }: { reader: Reader }) {
           .join(', ')
       : ''
 
-  // 곡 버튼 자리와 같은 폭의 오른쪽 자리. 쪽수가 막대 가운데에 온다. 지정 곡 동안은 오른쪽을 로고(70px)와
-  // 그 둘레 여백(가이드의 보호 영역)만큼 넓힌다. 좁은 화면에서는 곡 이름 자리를 남기려고 왼쪽은 넓히지 않는다.
   const spotifyId = spotifyTrackOf(reader.music)
-  const leftSlot = spotifyId ? 'w-10 md:w-22.5' : 'w-10'
-  const rightSlot = spotifyId ? 'w-22.5' : 'w-10'
 
+  // 두 줄이다 (Phase 38). 윗줄은 쪽 넘김과 쪽수, 아랫줄은 곡 버튼·반응 버튼·곡 줄·Spotify 로고.
+  // 아랫줄은 곡이 없어도 높이(40px)를 늘 둔다. 하단 막대 높이가 바뀌면 본문 쪽이 다시 나뉘기 때문이다.
   // 끝에 닿은 버튼은 `aria-disabled`로 둔다. `disabled`면 누르던 버튼이 포커스를 잃는다 (Phase 20).
   return (
-    <footer className="flex min-h-14 shrink-0 items-center justify-between gap-2 border-t px-2 md:px-6">
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label="이전 쪽"
-        aria-disabled={!canPrev}
-        onClick={() => {
-          if (canPrev) turn(-1)
-        }}
-      >
-        <ChevronLeft aria-hidden />
-      </Button>
-      {/* 곡 버튼, 가운데 글, 같은 폭의 빈 자리. 버튼이 저작자 표기 옆에 붙고 쪽수는 늘 막대 가운데에 온다. */}
-      <div className="flex min-w-0 flex-1 items-center justify-center gap-1">
-        <div className={cn('flex h-10 shrink-0 justify-end', leftSlot)}>
-          <MusicButton music={reader.music} />
-        </div>
+    <footer className="flex shrink-0 flex-col border-t px-2 pb-1 md:px-6">
+      <div className="flex min-h-12 items-center justify-between gap-2">
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="이전 쪽"
+          aria-disabled={!canPrev}
+          onClick={() => {
+            if (canPrev) turn(-1)
+          }}
+        >
+          <ChevronLeft aria-hidden />
+        </Button>
         <div className="flex min-w-0 flex-col items-center text-center">
           <p aria-live="polite" className="font-typewriter text-xs text-muted-foreground">
             {label && layout && (
@@ -185,7 +246,6 @@ export function ReaderBottomBar({ reader }: { reader: Reader }) {
             )}
             <span className="sr-only">{announcement}</span>
           </p>
-          <MusicCredit music={reader.music} />
           {atBookEnd && (
             <p className="text-xs">
               마지막 쪽입니다 ·{' '}
@@ -195,21 +255,24 @@ export function ReaderBottomBar({ reader }: { reader: Reader }) {
             </p>
           )}
         </div>
-        <div className={cn('flex h-10 shrink-0 items-center justify-center', rightSlot)}>
-          {spotifyId && <SpotifyLink trackId={spotifyId} />}
-        </div>
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="다음 쪽"
+          aria-disabled={!canNext}
+          onClick={() => {
+            if (canNext) turn(1)
+          }}
+        >
+          <ChevronRight aria-hidden />
+        </Button>
       </div>
-      <Button
-        variant="ghost"
-        size="icon"
-        aria-label="다음 쪽"
-        aria-disabled={!canNext}
-        onClick={() => {
-          if (canNext) turn(1)
-        }}
-      >
-        <ChevronRight aria-hidden />
-      </Button>
+      <div className="flex h-10 items-center gap-1">
+        <MusicButton music={reader.music} />
+        <ReactionButtons music={reader.music} />
+        <MusicCredit music={reader.music} />
+        {spotifyId && <SpotifyLink trackId={spotifyId} />}
+      </div>
     </footer>
   )
 }

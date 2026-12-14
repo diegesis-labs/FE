@@ -30,7 +30,7 @@ import {
   findVersion,
   saveLastPosition,
 } from './books'
-import { notifyPosition, parseLastPosition } from './position'
+import { notifyPosition, parseLastPosition, recordEvent } from './position'
 import { isMockAdmin, isMockLoggedIn, setMockLoggedIn } from './session'
 import {
   isMockSpotifyConnected,
@@ -295,6 +295,20 @@ export const handlers = [
     if (result.status === 400) return validationError()
     if (result.status === 404) return chapterNotFound()
     return HttpResponse.json(result.body)
+  }),
+
+  // 반응 기록 (BE docs/API.md 4.8절)
+  http.post(`${API}/recommendations/:id/events`, async ({ params, request }) => {
+    await delay(LATENCY_MS)
+    const error = scenarioError()
+    if (error) return error
+    const body: unknown = await request.json().catch(() => undefined)
+    const result = recordEvent(String(params.id), body)
+    if (result.status === 400) return validationError()
+    if (result.status === 404) {
+      return errorResponse(404, 'NOT_FOUND', '요청한 선곡 기록을 찾을 수 없습니다.')
+    }
+    return new HttpResponse(null, { status: 204 })
   }),
 
   http.put(`${API}/books/:bookId/last-position`, async ({ params, request }) => {

@@ -422,7 +422,7 @@ describe('useSceneMusic — Spotify 지정 곡 (Phase 34)', () => {
     spotifyConnected = true
     const { result, settle, playingId } = await opened()
 
-    act(() => player().onEnded())
+    act(() => player().onEnded(null))
     expect(result.current.music.status).toBe('finished')
     expect(player().target).toBeNull()
     await act(() => Promise.resolve())

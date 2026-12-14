@@ -1,13 +1,28 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 
-import { notifyPosition, type PositionResponse } from '@/entities/recommendation'
+import {
+  type Candidate,
+  notifyPosition,
+  type PlaybackEventType,
+  type PositionResponse,
+  sendPlaybackEvent,
+} from '@/entities/recommendation'
 import { getSpotifyToken, refreshSpotifyToken, spotifyTokenQuery } from '@/entities/spotify'
 import { useSegmentAudio } from '@/shared/lib/audio'
 import { useIsMounted } from '@/shared/lib/lifecycle'
 import { useSpotifyPlayer } from '@/shared/lib/spotify'
 
 import type { PageRange } from '../lib/paginate'
+import {
+  afterDislike,
+  isDisliked,
+  isLiked,
+  type Marks,
+  NO_MARKS,
+  withDislike,
+  withLike,
+} from '../lib/reactions'
 import {
   applyResponse,
   audioExpired,
@@ -41,6 +56,13 @@ type PrefetchEntry = {
 }
 
 const sameRange = (a: PageRange, b: PageRange) => a.first === b.first && a.last === b.last
+
+/** 소리를 내는(일시정지·막힘 포함) 후보. 곡이 없거나 끝난 지정 곡이면 null */
+const soundingCandidate = (state: MusicState) =>
+  state.status === 'idle' || state.status === 'finished' ? null : state.candidate
+
+/** 싫어요를 되돌릴 대상: 싫어요한 후보와 그때 보낸 위치 */
+type Undo = { candidate: Candidate; position: Promise<number> }
 
 /**
  * 리더의 장면 음악 (Phase 33 A·B). 위치 알림은 아래 순간에만 보낸다. 상태가 바뀌었다고 저절로 보내지 않는다.
@@ -84,6 +106,24 @@ export function useSceneMusic(bookId: string, settingsOpen: boolean) {
       .ensureQueryData(spotifyTokenQuery())
       .then((value) => value !== null && !spotifyUnusableRef.current)
       .catch(() => false)
+
+  /** 사용자가 이 리더에서 누른 좋아요·싫어요. 같은 대상의 모든 후보 표시에 입힌다 (Phase 38, 재생 규칙 8번) */
+  const [marks, setMarks] = useState<Marks>(NO_MARKS)
+  const marksRef = useRef<Marks>(NO_MARKS)
+  /** 싫어요 직후 되돌릴 수 있는 것. 다음 도착에서 비운다 */
+  const [undo, setUndo] = useState<Undo | null>(null)
+  const undoRef = useRef<Undo | null>(null)
+  /** `started`를 보낸 후보의 ID. 후보마다 한 번만 보낸다 */
+  const startedRef = useRef<string | null>(null)
+
+  const mark = (next: Marks) => {
+    marksRef.current = next
+    setMarks(next)
+  }
+  const keepUndo = (next: Undo | null) => {
+    undoRef.current = next
+    setUndo(next)
+  }
 
   const commit = (next: MusicState) => {
     musicRef.current = next
@@ -129,6 +169,7 @@ export function useSceneMusic(bookId: string, settingsOpen: boolean) {
 
   /** 화면에 도착했다. 응답을 적용한 뒤 그때의 다음 화면을 미리 받는다 */
   const arrive = (view: SceneView) => {
+    if (undoRef.current) keepUndo(null)
     viewRef.current = view
     chapterRef.current = view.chapterNo
     const ticket = ++arrivalRef.current
@@ -158,7 +199,11 @@ export function useSceneMusic(bookId: string, settingsOpen: boolean) {
       arrivalPendingRef.current = false
       // 토큰을 확인한 뒤 응답이 오기 전에 쓸 수 없게 됐을 수 있어서(account_error 등) 적용하는 순간에 다시 본다.
       const usable = spotify && !spotifyUnusableRef.current
-      if (result) commit(applyResponse(musicRef.current, result, Math.random, usable))
+      if (result) {
+        const before = musicRef.current
+        commit(applyResponse(before, result, Math.random, usable))
+        reportContinued(before, musicRef.current)
+      }
       prefetchNext()
     })
   }
@@ -174,7 +219,13 @@ export function useSceneMusic(bookId: string, settingsOpen: boolean) {
   }
 
   const audio = useSegmentAudio(segmentTarget(music), {
-    onEnded: () => {
+    onStarted: (positionMs) => {
+      const candidate = soundingCandidate(musicRef.current)
+      if (candidate?.selection_reason === 'embedding') reportStarted(candidate, positionMs)
+    },
+    onEnded: (positionMs) => {
+      const candidate = soundingCandidate(musicRef.current)
+      if (candidate) report(candidate, 'completed', positionMs)
       commit(segmentEnded(musicRef.current))
       prefetchNext()
     },
@@ -195,9 +246,16 @@ export function useSceneMusic(bookId: string, settingsOpen: boolean) {
     target: spotifyTarget(music),
     getToken: () => getSpotifyToken(client).then((value) => value?.access_token ?? null),
     refreshToken: () => refreshSpotifyToken(client).then((value) => value?.access_token ?? null),
+    onStarted: () => {
+      const candidate = soundingCandidate(musicRef.current)
+      if (candidate?.selection_reason === 'designated') reportStarted(candidate, 0)
+    },
     // 끝난 지정 곡은 ID를 그대로 보내므로 다시 미리 받지 않는다.
-    onEnded: () => {
-      if (onSpotify()) commit(segmentEnded(musicRef.current))
+    onEnded: (positionMs) => {
+      if (!onSpotify()) return
+      const candidate = soundingCandidate(musicRef.current)
+      if (candidate) report(candidate, 'completed', positionMs ?? 0)
+      commit(segmentEnded(musicRef.current))
     },
     onUnavailable: () => {
       if (!onSpotify()) return
@@ -215,6 +273,84 @@ export function useSceneMusic(bookId: string, settingsOpen: boolean) {
       if (currentRecommendationId(musicRef.current) !== before) prefetchNext()
     },
   })
+
+  /** 반응을 보낸다(4.8절). 보내고 잊는다 */
+  const report = (
+    candidate: Candidate,
+    type: PlaybackEventType,
+    position: number | Promise<number>,
+  ) => {
+    void Promise.resolve(position).then((positionMs) =>
+      sendPlaybackEvent(candidate.recommendation_id, { type, position_ms: positionMs }),
+    )
+  }
+
+  /** 후보가 처음 소리를 냈다. 후보마다 한 번만 보낸다(기기를 다시 만들어 다시 재생해도) */
+  const reportStarted = (candidate: Candidate, position: number | Promise<number>) => {
+    if (startedRef.current === candidate.recommendation_id) return
+    startedRef.current = candidate.recommendation_id
+    report(candidate, 'started', position)
+  }
+
+  /**
+   * 재생 중인 지정 곡을 새 후보로 끊지 않고 이어 간다(재생 규칙 2번, D-73). 앞 후보가 이미 시작했으면
+   * 새 후보의 `started`를 그때의 위치로 보낸다. 아직 시작 전이면 재생이 시작될 때 새 후보로 보낸다.
+   */
+  const reportContinued = (before: MusicState, after: MusicState) => {
+    const prev = soundingCandidate(before)
+    const next = soundingCandidate(after)
+    if (!prev || !next || prev.recommendation_id === next.recommendation_id) return
+    if (next.selection_reason !== 'designated' || prev.selection_reason !== 'designated') return
+    if (prev.track.spotify_track_id !== next.track.spotify_track_id) return
+    if (startedRef.current !== prev.recommendation_id) return
+    reportStarted(next, positionOf(next))
+  }
+
+  /** 지금 재생 위치(곡 전체 기준 ms). 우리 음원은 오디오 요소, 지정 곡은 SDK에서 읽고, 모르면 그 후보의 시작점이다 */
+  const positionOf = (candidate: Candidate): Promise<number> =>
+    candidate.selection_reason === 'designated'
+      ? spotify.position().then((value) => value ?? 0)
+      : Promise.resolve(audio.position() ?? candidate.track.segment?.start_ms ?? 0)
+
+  /** 좋아요 버튼: 지금 곡의 좋아요를 켜고 끈다. 같은 곡인 다른 후보의 표시도 바뀐다 */
+  const like = () => {
+    const candidate = soundingCandidate(musicRef.current)
+    if (!candidate) return
+    const value = !isLiked(candidate, marksRef.current)
+    mark(withLike(marksRef.current, candidate, value))
+    report(candidate, value ? 'liked' : 'unliked', positionOf(candidate))
+  }
+
+  /**
+   * 싫어요 버튼. 이미 싫어요한 후보(다시 나온 것)면 취소만 하고 곡은 그대로 둔다.
+   * 아니면 싫어요를 보내고 음악을 멈추지 않고 다음 후보로 넘어가며(규칙 5번), 되돌릴 수 있게 남긴다.
+   */
+  const dislike = () => {
+    const state = musicRef.current
+    const candidate = soundingCandidate(state)
+    if (!candidate) return
+    const position = positionOf(candidate)
+    if (isDisliked(candidate, marksRef.current)) {
+      mark(withDislike(marksRef.current, candidate, false))
+      report(candidate, 'undisliked', position)
+      if (undoRef.current) keepUndo(null)
+      return
+    }
+    mark(withDislike(marksRef.current, candidate, true))
+    report(candidate, 'disliked', position)
+    keepUndo({ candidate, position })
+    commit(afterDislike(state, Math.random))
+    prefetchNext()
+  }
+
+  /** 싫어요 되돌리기: 싫어요한 후보의 취소를 보낸다. 지금 곡은 그대로 둔다 */
+  const undoDislike = () => {
+    const target = undoRef.current
+    if (!target) return
+    keepUndo(null)
+    mark(withDislike(marksRef.current, target.candidate, false))
+    report(target.candidate, 'undisliked', target.position)
+  }
 
   /** 재생/일시정지 버튼 */
   const toggle = () => {
@@ -240,8 +376,19 @@ export function useSceneMusic(bookId: string, settingsOpen: boolean) {
     commit(resume(musicRef.current))
   }
 
+  const current = soundingCandidate(music)
+
   return {
     music,
+    /** 지금 곡을 좋아요한 상태인지 (응답의 값에 누른 상태를 입힘) */
+    liked: current ? isLiked(current, marks) : false,
+    /** 지금 곡(구간)을 싫어요한 상태인지 */
+    disliked: current ? isDisliked(current, marks) : false,
+    /** 싫어요 직후라 되돌릴 수 있다. 다음 쪽 넘김(도착)에서 사라진다 */
+    canUndoDislike: undo !== null,
+    like,
+    dislike,
+    undoDislike,
     /** 지정 곡을 틀려는데 Spotify 기기를 준비하거나 재생 요청을 보내는 중이다. 곡 줄이 로딩을 보인다 (Phase 37) */
     spotifyPending: spotify.pending,
     measured,

@@ -31,7 +31,10 @@ export type CandidateTrack = {
   segment: CandidateSegment | null
   license: string | null
   attribution: string | null
+  /** 그 곡(지정 곡은 그 Spotify 곡)에 좋아요를 누른 상태인지. 응답을 만든 순간의 값이다 */
   liked: boolean
+  /** 그 구간(지정 곡은 그 Spotify 곡)에 싫어요를 누른 상태인지. 후보를 고르는 데는 쓰지 않는다 (D-75) */
+  disliked: boolean
 }
 
 export type Candidate = {
@@ -42,3 +45,13 @@ export type Candidate = {
 
 /** `play`: 지금 곡을 멈추고 후보 가운데 하나를 튼다. `keep`: 지금 곡을 그대로 둔다. */
 export type PositionResponse = { action: 'keep' } | { action: 'play'; candidates: Candidate[] }
+
+/** 반응의 종류 (BE docs/API.md 4.8절). 일시정지와 다시 재생은 반응이 아니다 */
+export type PlaybackEventType =
+  'started' | 'completed' | 'liked' | 'unliked' | 'disliked' | 'undisliked'
+
+export type PlaybackEventRequest = {
+  type: PlaybackEventType
+  /** 곡 전체에서의 재생 위치(ms). 구간 안에서의 위치가 아니다 */
+  position_ms: number
+}

@@ -79,6 +79,14 @@ class FakePlayer {
     return Promise.resolve()
   }
 
+  /** 지금 재생 상태 (반응 기록의 위치, Phase 38) */
+  getCurrentState(): Promise<SpotifyPlaybackState | null> {
+    if (this.uri === null) return Promise.resolve(null)
+    const playing = this.timer !== null
+    const remaining = playing ? this.remaining - (Date.now() - this.startedAt) : this.remaining
+    return Promise.resolve(this.state(!playing, TRACK_MS - remaining))
+  }
+
   /** 재생 요청을 받았다. 처음부터 재생한다 */
   play(uri: string) {
     this.stopTimer()
@@ -127,14 +135,18 @@ class FakePlayer {
     }, this.remaining)
   }
 
-  private emitState(paused: boolean, position: number) {
+  private state(paused: boolean, position: number): SpotifyPlaybackState {
     const uri = this.uri ?? ''
-    const state: SpotifyPlaybackState = {
+    return {
       paused,
       position,
+      duration: TRACK_MS,
       track_window: { current_track: { uri }, previous_tracks: [] },
     }
-    this.emit('player_state_changed', state)
+  }
+
+  private emitState(paused: boolean, position: number) {
+    this.emit('player_state_changed', this.state(paused, position))
   }
 
   private stopTimer() {

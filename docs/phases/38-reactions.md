@@ -1,11 +1,11 @@
 # Phase 38: 반응 기록 (좋아요·싫어요·재생 시작과 끝)
 
-- 상태: 승인됨
+- 상태: 리뷰 중
 - 선행 phase: [37](37-spotify-device-on-book-click.md) (머지됨. 같은 리더 음악 코드를 고친다)
 - 관련 이슈: #85
 - 브랜치: `feat/85-reactions`
-- 계획 커밋:
-- 구현 커밋:
+- 계획 커밋: `dffd0eb`
+- 구현 커밋: `35ea1f0` (RED `c6aa034`)
 - 리뷰 문서: [38-reactions-review.md](../reviews/38-reactions-review.md) (리뷰 단계에서 작성)
 
 ## 목표
@@ -53,16 +53,16 @@
 
 ### FSD 배치
 
-| 레이어   | 슬라이스         | 세그먼트 | 만들거나 바꿀 것                                                                                       |
-| -------- | ---------------- | -------- | ------------------------------------------------------------------------------------------------------ |
-| entities | `recommendation` | api      | `sendPlaybackEvent(id, { type, position_ms })`                                                         |
-| entities | `recommendation` | model    | `CandidateTrack.disliked`, `PlaybackEventType`, `PlaybackEventRequest`                                 |
-| shared   | `lib/audio`      | -        | `useSegmentAudio`: `onStarted(positionMs)`(구간마다 한 번), `onEnded(positionMs)`, `position()`        |
-| shared   | `lib/spotify`    | -        | `useSpotifyPlayer`: `onStarted()`, `onEnded(positionMs)`(곡 길이), `position()`(`getCurrentState`)      |
-| pages    | `book-reader`    | lib      | `reactions.ts`: 같은 곡·같은 구간의 키, 사용자 표시 덮어쓰기, 싫어요 뒤 넘어가기, 버튼 상태 계산       |
+| 레이어   | 슬라이스         | 세그먼트 | 만들거나 바꿀 것                                                                                           |
+| -------- | ---------------- | -------- | ---------------------------------------------------------------------------------------------------------- |
+| entities | `recommendation` | api      | `sendPlaybackEvent(id, { type, position_ms })`                                                             |
+| entities | `recommendation` | model    | `CandidateTrack.disliked`, `PlaybackEventType`, `PlaybackEventRequest`                                     |
+| shared   | `lib/audio`      | -        | `useSegmentAudio`: `onStarted(positionMs)`(구간마다 한 번), `onEnded(positionMs)`, `position()`            |
+| shared   | `lib/spotify`    | -        | `useSpotifyPlayer`: `onStarted()`, `onEnded(positionMs)`(곡 길이), `position()`(`getCurrentState`)         |
+| pages    | `book-reader`    | lib      | `reactions.ts`: 같은 곡·같은 구간의 키, 사용자 표시 덮어쓰기, 싫어요 뒤 넘어가기, 버튼 상태 계산           |
 | pages    | `book-reader`    | model    | `use-scene-music.ts`: 반응 보내기, `like`·`dislike`·`undoDislike`, 되돌리기 대상, D-73 이어 재생 `started` |
-| pages    | `book-reader`    | ui       | `ReaderBottomBar.tsx`: 두 줄, 좋아요·싫어요·되돌리기 버튼                                              |
-| app      | `mocks`          | -        | 반응 기록 핸들러(204), 위치 응답 목에 `disliked`                                                        |
+| pages    | `book-reader`    | ui       | `ReaderBottomBar.tsx`: 두 줄, 좋아요·싫어요·되돌리기 버튼                                                  |
+| app      | `mocks`          | -        | 반응 기록 핸들러(204), 위치 응답 목에 `disliked`                                                           |
 
 좋아요·싫어요는 리더에서만 쓰므로 `features`로 빼지 않고 `pages/book-reader` 안에 둔다(CLAUDE.md "어디에 둘지").
 
@@ -93,29 +93,29 @@
 
 ## 테스트 계획
 
-| 바꿀 동작 | 테스트 파일 | RED에서 실패할 이유 |
-| --------- | ----------- | ------------------- |
-| 반응을 `POST /recommendations/{id}/events`로 보낸다 | `entities/recommendation/api/events.test.ts` | 모듈 없음 |
-| 구간이 처음 소리를 낼 때 `onStarted(start_ms 근처)`를 한 번 부르고, 일시정지 뒤 다시 재생은 부르지 않는다. `position()`이 지금 위치를 준다. 구간 끝의 `onEnded`에 위치를 준다 | `shared/lib/audio/use-segment-audio.test.ts` | 처리기·함수 없음 |
-| 재생 요청이 성공하면 `onStarted`를 부른다. `position()`이 SDK 상태의 위치를 준다. 곡이 끝나면 `onEnded(곡 길이)` | `shared/lib/spotify/use-spotify-player.test.ts` | 처리기·함수 없음 |
-| 같은 곡·같은 구간의 키, 덮어쓰기가 응답 후보의 `liked`·`disliked`를 바꾼다 | `pages/book-reader/lib/reactions.test.ts` | 모듈 없음 |
-| 싫어요 뒤 넘어가기: 지정 곡 → 다음 지정 곡 → `embedding` 무작위, `embedding` → 아직 안 튼 `embedding`, 남은 것 없으면 곡 없음 | `pages/book-reader/lib/reactions.test.ts` | 함수 없음 |
-| 재생 시작·끝에 `started`·`completed`를 보낸다. D-73 이어 재생에 새 후보의 `started`를 보낸다 | `pages/book-reader/model/use-scene-music.test.ts` | 보내지 않음 |
-| 좋아요 토글이 `liked`/`unliked`를 보내고 같은 곡 후보의 표시를 바꾼다 | `pages/book-reader/model/use-scene-music.test.ts` | `like` 없음 |
+| 바꿀 동작                                                                                                                                                                                                                  | 테스트 파일                                       | RED에서 실패할 이유          |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | ---------------------------- |
+| 반응을 `POST /recommendations/{id}/events`로 보낸다                                                                                                                                                                        | `entities/recommendation/api/events.test.ts`      | 모듈 없음                    |
+| 구간이 처음 소리를 낼 때 `onStarted(start_ms 근처)`를 한 번 부르고, 일시정지 뒤 다시 재생은 부르지 않는다. `position()`이 지금 위치를 준다. 구간 끝의 `onEnded`에 위치를 준다                                              | `shared/lib/audio/use-segment-audio.test.ts`      | 처리기·함수 없음             |
+| 재생 요청이 성공하면 `onStarted`를 부른다. `position()`이 SDK 상태의 위치를 준다. 곡이 끝나면 `onEnded(곡 길이)`                                                                                                           | `shared/lib/spotify/use-spotify-player.test.ts`   | 처리기·함수 없음             |
+| 같은 곡·같은 구간의 키, 덮어쓰기가 응답 후보의 `liked`·`disliked`를 바꾼다                                                                                                                                                 | `pages/book-reader/lib/reactions.test.ts`         | 모듈 없음                    |
+| 싫어요 뒤 넘어가기: 지정 곡 → 다음 지정 곡 → `embedding` 무작위, `embedding` → 아직 안 튼 `embedding`, 남은 것 없으면 곡 없음                                                                                              | `pages/book-reader/lib/reactions.test.ts`         | 함수 없음                    |
+| 재생 시작·끝에 `started`·`completed`를 보낸다. D-73 이어 재생에 새 후보의 `started`를 보낸다                                                                                                                               | `pages/book-reader/model/use-scene-music.test.ts` | 보내지 않음                  |
+| 좋아요 토글이 `liked`/`unliked`를 보내고 같은 곡 후보의 표시를 바꾼다                                                                                                                                                      | `pages/book-reader/model/use-scene-music.test.ts` | `like` 없음                  |
 | 싫어요가 `disliked`를 보내고 다음 후보로 넘어가며 되돌리기 대상을 남긴다. 되돌리기는 `undisliked`를 보내고 곡을 바꾸지 않는다. 다음 도착에서 되돌리기 대상이 사라진다. 이미 싫어요한 후보에서 누르면 `undisliked`만 보낸다 | `pages/book-reader/model/use-scene-music.test.ts` | `dislike`·`undoDislike` 없음 |
-| 누르기 전에 미리 받은 응답에도 누른 상태가 입혀진다 | `pages/book-reader/model/use-scene-music.test.ts` | 덮어쓰기 없음 |
+| 누르기 전에 미리 받은 응답에도 누른 상태가 입혀진다                                                                                                                                                                        | `pages/book-reader/model/use-scene-music.test.ts` | 덮어쓰기 없음                |
 
 `ReaderBottomBar.tsx`(두 줄, 버튼)는 TDD 대상이 아니라 목 모드 브라우저에서 확인한다.
 
 ## 작업 단계
 
-- [ ] 1. RED: 위 테스트를 쓰고 실패를 확인해 테스트만 커밋한다.
-- [ ] 2. 반응 API·타입(`disliked`)·목 핸들러.
-- [ ] 3. `useSegmentAudio`·`useSpotifyPlayer`의 시작·끝·위치.
-- [ ] 4. `reactions.ts`(키, 덮어쓰기, 싫어요 넘어가기).
-- [ ] 5. `useSceneMusic`: `started`·`completed`, `like`·`dislike`·`undoDislike`, 이어 재생 `started`.
-- [ ] 6. 하단 막대 두 줄과 버튼.
-- [ ] 7. 목 모드 브라우저 확인: 우리 음원·지정 곡에서 버튼, 싫어요 뒤 다음 곡, 되돌리기, 네트워크 탭의 반응 요청과 `position_ms`, 휴대폰 폭(375px) 배치.
+- [x] 1. RED: 위 테스트를 쓰고 실패를 확인해 테스트만 커밋한다.
+- [x] 2. 반응 API·타입(`disliked`)·목 핸들러.
+- [x] 3. `useSegmentAudio`·`useSpotifyPlayer`의 시작·끝·위치.
+- [x] 4. `reactions.ts`(키, 덮어쓰기, 싫어요 넘어가기).
+- [x] 5. `useSceneMusic`: `started`·`completed`, `like`·`dislike`·`undoDislike`, 이어 재생 `started`.
+- [x] 6. 하단 막대 두 줄과 버튼.
+- [x] 7. 목 모드 브라우저 확인: 우리 음원·지정 곡에서 버튼, 싫어요 뒤 다음 곡, 되돌리기, 네트워크 탭의 반응 요청과 `position_ms`, 휴대폰 폭(375px) 배치.
 
 ## 완료 기준
 
@@ -141,3 +141,7 @@
 ## 변경 기록
 
 - 2026-12-14: 작성
+- 2026-12-14: 구현 중 정한 것.
+  - 사용자 표시 덮어쓰기는 응답을 고쳐 쓰지 않고, 표시를 읽을 때 누른 상태(`Marks`)를 먼저 보는 방식으로 했다. 미리 받아 둔 응답·받는 중인 응답에도 같이 적용되고 응답 객체는 BE 값 그대로 남는다.
+  - 되돌리기를 누르면 그 버튼이 사라지므로 포커스를 싫어요 버튼으로 옮기고, "싫어요를 되돌렸습니다"를 알림 영역으로 읽는다.
+  - 지정 곡 `started`의 위치는 처음부터 재생하므로 0, `completed`는 SDK가 마지막으로 준 곡 길이(모르면 0)로 보낸다.

@@ -21,7 +21,7 @@ type SpotifyPlayerOptions = {
   prepared?: boolean
   getToken: () => Promise<string | null>
   refreshToken: () => Promise<string | null>
-  /** 재생 요청이 성공해 곡이 재생되기 시작했다 (Phase 38) */
+  /** 곡이 실제로 재생되기 시작했다(그 곡이 재생 중이라는 상태가 처음 왔다). 곡마다 한 번이다 (Phase 38) */
   onStarted?: () => void
   /** 곡을 끝까지 재생했다. 마지막으로 받은 상태의 곡 길이(ms)를 준다. 받은 적이 없으면 null */
   onEnded: (positionMs: number | null) => void
@@ -77,6 +77,8 @@ export function useSpotifyPlayer(options: SpotifyPlayerOptions) {
   const endedRef = useRef(false)
   /** 지금 곡에서 마지막으로 받은 곡 길이. 끝난 상태는 위치가 0이라 끝의 위치로 이 값을 쓴다 */
   const durationRef = useRef<number | null>(null)
+  /** 지금 곡의 시작을 이미 알렸는지. 재생 요청이 성공해도 자동 재생이 막히면 소리가 나지 않아서 상태로 본다 */
+  const notifiedRef = useRef(false)
   /** 기기를 잃었을 때 다시 만드는 함수. 켜져 있는 동안 재생기 Effect가 넣어 둔다 */
   const recoverRef = useRef<(() => void) | null>(null)
   /** 지정 곡을 기다리지 않을 때 기기를 만들다 `ready` 없이 시간이 지났다. 지정 곡이 오면 다시 만든다 */
@@ -90,15 +92,17 @@ export function useSpotifyPlayer(options: SpotifyPlayerOptions) {
     const started = startedRef.current
     if (started === null || endedRef.current) return
     if (!isEndOf(state, started)) {
-      if (state?.track_window.current_track?.uri === `spotify:track:${started}` && state.duration) {
-        durationRef.current = Math.floor(state.duration)
+      if (state?.track_window.current_track?.uri !== `spotify:track:${started}`) return
+      if (state.duration) durationRef.current = Math.floor(state.duration)
+      if (!state.paused && !notifiedRef.current) {
+        notifiedRef.current = true
+        options.onStarted?.()
       }
       return
     }
     endedRef.current = true
     options.onEnded(durationRef.current)
   })
-  const onStarted = useEffectEvent(() => options.onStarted?.())
   const onUnavailable = useEffectEvent(() => options.onUnavailable())
   const onBlocked = useEffectEvent(() => options.onBlocked())
   const onUnusable = useEffectEvent(() => options.onUnusable())
@@ -288,6 +292,7 @@ export function useSpotifyPlayer(options: SpotifyPlayerOptions) {
     startedRef.current = trackId
     endedRef.current = false
     durationRef.current = null
+    notifiedRef.current = false
     const request = ++requestRef.current
     void playTrack({
       deviceId,
@@ -301,7 +306,6 @@ export function useSpotifyPlayer(options: SpotifyPlayerOptions) {
       if (result === 'playing') {
         recreatedRef.current = 0
         setPlayedTrack(trackId)
-        onStarted()
         settle(trackId)
       } else if (result === 'no_device') {
         recoverRef.current?.()

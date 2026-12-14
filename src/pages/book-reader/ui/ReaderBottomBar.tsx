@@ -1,11 +1,11 @@
 import {
   ChevronLeft,
   ChevronRight,
-  Heart,
   LoaderCircle,
   Pause,
   Play,
   ThumbsDown,
+  ThumbsUp,
   Undo2,
 } from 'lucide-react'
 import { useRef, useState } from 'react'
@@ -163,7 +163,7 @@ function ReactionButtons({ music }: { music: SceneMusic }) {
             aria-pressed={music.liked}
             onClick={music.like}
           >
-            <Heart aria-hidden className={cn(music.liked && 'fill-current text-brand-ink')} />
+            <ThumbsUp aria-hidden className={cn(music.liked && 'fill-current text-brand-ink')} />
           </Button>
           <Button
             variant="ghost"

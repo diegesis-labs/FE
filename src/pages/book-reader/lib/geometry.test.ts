@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { MAX_PAGE_WIDTH, pageGeometry } from './geometry'
+import { DOCK_CLEARANCE, MAX_PAGE_WIDTH, pageGeometry } from './geometry'
 
 describe('pageGeometry', () => {
   it('넓은 화면의 한 쪽 보기는 최대 너비를 넘지 않는다', () => {
@@ -33,21 +33,34 @@ describe('pageGeometry', () => {
   })
 
   it('쪽 높이는 줄 높이(본문 글자 크기 × 1.8)의 배수로 내린다', () => {
-    // 데스크톱 위아래 여백 40: 800 - 80 = 720, 줄 높이 28.8 → 25줄 = 720
-    expect(pageGeometry(1200, 800, 1, 16).pageHeight).toBe(720)
-    // 글자 20px → 줄 높이 36 → 20줄 = 720
-    expect(pageGeometry(1200, 800, 1, 20).pageHeight).toBe(720)
-    // 701 - 80 = 621 → 21줄 × 28.8 = 604.8 → 604
+    // 데스크톱 위 여백 40, 아래 여백 56(음악 알약 자리): 800 - 96 = 704, 줄 높이 28.8 → 24줄 = 691.2 → 691
+    expect(pageGeometry(1200, 800, 1, 16).pageHeight).toBe(691)
+    // 글자 20px → 줄 높이 36 → 19줄 = 684
+    expect(pageGeometry(1200, 800, 1, 20).pageHeight).toBe(684)
+    // 701 - 96 = 605 → 21줄 × 28.8 = 604.8 → 604
     expect(pageGeometry(1200, 701, 1, 16).pageHeight).toBe(604)
   })
 
   it('본문 글자 크기(px)를 받아 줄 높이를 정하고 그대로 돌려준다', () => {
-    // 125%: 16 × 1.25 = 20px → 줄 높이 36. 700 - 80 = 620 → 17줄 = 612
+    // 125%: 16 × 1.25 = 20px → 줄 높이 36. 700 - 96 = 604 → 16줄 = 576
     const g = pageGeometry(1200, 700, 1, 20)
     expect(g.fontSize).toBe(20)
-    expect(g.pageHeight).toBe(612)
-    // 같은 무대에서 100%: 줄 높이 28.8 → 21줄 = 604.8 → 604
-    expect(pageGeometry(1200, 700, 1, 16).pageHeight).toBe(604)
+    expect(g.pageHeight).toBe(576)
+    // 같은 무대에서 100%: 줄 높이 28.8 → 20줄 = 576
+    expect(pageGeometry(1200, 700, 1, 16).pageHeight).toBe(576)
+  })
+
+  it('쪽 아래에 음악 알약 자리(DOCK_CLEARANCE)를 비운다 (Phase 39)', () => {
+    expect(DOCK_CLEARANCE).toBe(56)
+    // 데스크톱: 위 40, 아래 56
+    const desktop = pageGeometry(1200, 800, 1, 16)
+    expect(desktop.padTop).toBe(40)
+    expect(desktop.padBottom).toBe(DOCK_CLEARANCE)
+    // 좁은 화면: 위 24, 아래 56. 600 - 80 = 520 → 18줄 = 518.4 → 518
+    const narrow = pageGeometry(375, 600, 1, 16)
+    expect(narrow.padTop).toBe(24)
+    expect(narrow.padBottom).toBe(DOCK_CLEARANCE)
+    expect(narrow.pageHeight).toBe(518)
   })
 
   it('무대 크기를 모르면(0) 크기가 음수가 되지 않는다', () => {

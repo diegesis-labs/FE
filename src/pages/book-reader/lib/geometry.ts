@@ -4,6 +4,8 @@ export const MAX_PAGE_WIDTH = 660
 const SPREAD_GAP = 80
 /** 리더 본문 줄 높이 배수 (`ChapterBody`의 `leading-[1.8]`). 쪽 높이를 줄 높이의 배수로 맞춰 쪽 아래에 반쯤 남는 공간을 줄인다 */
 const LINE_HEIGHT_RATIO = 1.8
+/** 쪽 아래에 비우는 음악 알약 자리: 알약 40px + 위아래 8px (Phase 39) */
+export const DOCK_CLEARANCE = 56
 
 export type PagesPerView = 1 | 2
 
@@ -21,6 +23,10 @@ export type PageGeometry = {
   fontSize: number
   /** 화면에 보이는 영역의 너비 */
   viewportWidth: number
+  /** 쪽 위 여백 */
+  padTop: number
+  /** 쪽 아래 여백. 음악 알약이 본문을 가리지 않게 알약 자리 이상을 둔다 */
+  padBottom: number
 }
 
 /**
@@ -43,7 +49,9 @@ export function pageGeometry(
   const pageWidth = Math.floor(
     spread ? Math.min(MAX_PAGE_WIDTH, (available - gap) / 2) : Math.min(MAX_PAGE_WIDTH, available),
   )
-  const rawHeight = Math.max(0, stageHeight - padY * 2)
+  const padTop = padY
+  const padBottom = Math.max(padY, DOCK_CLEARANCE)
+  const rawHeight = Math.max(0, stageHeight - padTop - padBottom)
   const pageHeight = Math.floor(Math.floor(rawHeight / lineHeight) * lineHeight)
 
   return {
@@ -54,6 +62,8 @@ export function pageGeometry(
     pagesPerView,
     fontSize,
     viewportWidth: spread ? pageWidth * 2 + gap : pageWidth,
+    padTop,
+    padBottom,
   }
 }
 

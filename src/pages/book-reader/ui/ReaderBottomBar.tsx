@@ -73,7 +73,7 @@ function SpotifyLink({ trackId }: { trackId: string }) {
 }
 
 /**
- * 곡 버튼 (Phase 33 D). 가운데 글(쪽수·저작자 표기) 바로 왼쪽의 40px 아이콘 버튼이다. 곡이 없으면 같은 폭의 빈 자리만 둔다.
+ * 곡 버튼 (Phase 33 D). 아랫줄 오른쪽 버튼 묶음의 40px 아이콘 버튼이다. 곡이 없으면 그리지 않는다.
  * 막힘·재생·일시정지가 같은 버튼 하나라, 상태가 바뀌어도 누른 버튼의 포커스가 남는다.
  */
 function MusicButton({ music }: { music: SceneMusic }) {
@@ -92,7 +92,7 @@ function MusicButton({ music }: { music: SceneMusic }) {
 }
 
 /**
- * 아랫줄의 곡 이름·저작자 표기 (4.7절). 버튼 오른쪽 남은 폭을 채우고 길면 자른다.
+ * 아랫줄의 곡 이름·저작자 표기 (4.7절). 왼쪽에서 버튼 묶음 앞까지 남은 폭을 채우고 길면 자른다.
  */
 function MusicCredit({ music }: { music: SceneMusic }) {
   const state = music.music
@@ -113,7 +113,7 @@ function MusicCredit({ music }: { music: SceneMusic }) {
       : ''
 
   return (
-    <div className="min-w-0 flex-1">
+    <div className="min-w-0 flex-1 pl-2.5">
       <p aria-live="polite" className="sr-only">
         {nowPlaying}
       </p>
@@ -138,22 +138,40 @@ function MusicCredit({ music }: { music: SceneMusic }) {
 }
 
 /**
- * 좋아요·싫어요·되돌리기 (Phase 38, BE API.md 4.8절). 소리를 내는 곡이 있을 때만 그린다.
- * - 좋아요: 누른 상태를 `aria-pressed`와 채운 하트로 보인다. 같은 곡이면 다른 장면에서도 눌린 채로 보인다.
+ * 아랫줄 오른쪽 끝의 버튼 묶음: 되돌리기·재생·좋아요·싫어요 (Phase 38, BE API.md 4.8절).
+ * - 좋아요·싫어요는 소리를 내는 곡이 있을 때만 그린다.
+ * - 좋아요: 누른 상태를 `aria-pressed`와 채운 따봉으로 보인다. 같은 곡이면 다른 장면에서도 눌린 채로 보인다.
  * - 싫어요: 누르면 다음 후보로 넘어간다. 예전에 싫어요한 곡이 다시 나오면 눌린 채로 보이고, 누르면 취소만 한다.
- * - 되돌리기: 싫어요 직후부터 다음 쪽 넘김 전까지 보인다. 지금 곡은 그대로 둔다.
+ * - 되돌리기: 싫어요 직후부터 다음 쪽 넘김 전까지 보인다. 지금 곡은 그대로 둔다. 맨 왼쪽에 두어,
+ *   나타나고 사라져도 오른쪽 끝의 재생·좋아요·싫어요가 자리를 옮기지 않는다.
  */
-function ReactionButtons({ music }: { music: SceneMusic }) {
+function MusicControls({ music }: { music: SceneMusic }) {
   const state = music.music
   const sounding = state.status !== 'idle' && state.status !== 'finished'
   const dislikeRef = useRef<HTMLButtonElement>(null)
   // 되돌린 순간에만 문장을 넣어 한 번 읽힌다. 다음 싫어요에서 비워 두어야 다음 되돌리기도 다시 읽힌다.
   const [undone, setUndone] = useState(false)
   return (
-    <>
+    <div className="flex shrink-0 items-center gap-1">
       <span aria-live="polite" className="sr-only">
         {undone ? '싫어요를 되돌렸습니다' : ''}
       </span>
+      {music.canUndoDislike && (
+        <Button
+          variant="ghost"
+          size="icon"
+          aria-label="싫어요 되돌리기"
+          onClick={() => {
+            // 누른 버튼이 사라지므로 포커스를 싫어요 버튼으로 옮긴다.
+            dislikeRef.current?.focus()
+            setUndone(true)
+            music.undoDislike()
+          }}
+        >
+          <Undo2 aria-hidden />
+        </Button>
+      )}
+      <MusicButton music={music} />
       {sounding && (
         <>
           <Button
@@ -180,22 +198,7 @@ function ReactionButtons({ music }: { music: SceneMusic }) {
           </Button>
         </>
       )}
-      {music.canUndoDislike && (
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="싫어요 되돌리기"
-          onClick={() => {
-            // 누른 버튼이 사라지므로 포커스를 싫어요 버튼으로 옮긴다.
-            dislikeRef.current?.focus()
-            setUndone(true)
-            music.undoDislike()
-          }}
-        >
-          <Undo2 aria-hidden />
-        </Button>
-      )}
-    </>
+    </div>
   )
 }
 
@@ -268,10 +271,9 @@ export function ReaderBottomBar({ reader }: { reader: Reader }) {
         </Button>
       </div>
       <div className="flex h-10 items-center gap-1">
-        <MusicButton music={reader.music} />
-        <ReactionButtons music={reader.music} />
         <MusicCredit music={reader.music} />
         {spotifyId && <SpotifyLink trackId={spotifyId} />}
+        <MusicControls music={reader.music} />
       </div>
     </footer>
   )

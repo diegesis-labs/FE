@@ -34,12 +34,13 @@ export function dislikeKey({ selection_reason, track }: Candidate): string {
     : `segment:${track.id}:${track.segment?.start_ms}:${track.segment?.end_ms}`
 }
 
+// 응답에 값이 없으면(BE가 Epic 7을 내기 전) 누르지 않은 상태로 본다.
 export function isLiked(candidate: Candidate, marks: Marks): boolean {
-  return marks.liked[likeKey(candidate)] ?? candidate.track.liked
+  return marks.liked[likeKey(candidate)] ?? candidate.track.liked === true
 }
 
 export function isDisliked(candidate: Candidate, marks: Marks): boolean {
-  return marks.disliked[dislikeKey(candidate)] ?? candidate.track.disliked
+  return marks.disliked[dislikeKey(candidate)] ?? candidate.track.disliked === true
 }
 
 export function withLike(marks: Marks, candidate: Candidate, value: boolean): Marks {

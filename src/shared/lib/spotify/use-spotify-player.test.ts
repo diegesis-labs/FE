@@ -605,11 +605,40 @@ describe('useSpotifyPlayer — 반응 기록에 쓰는 시작·끝·위치 (Phas
     track_window: { current_track: { uri: uri(id) }, previous_tracks: [] },
   })
 
-  it('재생 요청이 성공하면 시작을 알린다', async () => {
-    const { ready, handlers } = setup({ target: target() })
-    await ready()
+  it('재생 요청이 성공한 뒤 그 곡이 재생 중이라는 상태가 오면 시작을 한 번 알린다', async () => {
+    const { ready, handlers, plays } = setup({ target: target() })
+    const p = await ready()
+    await vi.waitFor(() => expect(plays()).toHaveLength(1))
+    await Promise.resolve()
+    expect(handlers.onStarted).not.toHaveBeenCalled()
 
-    await vi.waitFor(() => expect(handlers.onStarted).toHaveBeenCalledTimes(1))
+    p.emit('player_state_changed', playingState(TRACK, 0, 201000))
+    p.emit('player_state_changed', { ...playingState(TRACK, 5000, 201000), paused: true })
+    p.emit('player_state_changed', playingState(TRACK, 5000, 201000))
+
+    expect(handlers.onStarted).toHaveBeenCalledTimes(1)
+  })
+
+  it('자동 재생이 막혀 소리가 나지 않으면 시작을 알리지 않는다', async () => {
+    const { ready, handlers, plays } = setup({ target: target() })
+    const p = await ready()
+    await vi.waitFor(() => expect(plays()).toHaveLength(1))
+
+    p.emit('autoplay_failed')
+    p.emit('player_state_changed', { ...playingState(TRACK, 0, 201000), paused: true })
+
+    expect(handlers.onBlocked).toHaveBeenCalledTimes(1)
+    expect(handlers.onStarted).not.toHaveBeenCalled()
+  })
+
+  it('다른 곡이 재생 중이라는 상태로는 시작을 알리지 않는다', async () => {
+    const { ready, handlers, plays } = setup({ target: target() })
+    const p = await ready()
+    await vi.waitFor(() => expect(plays()).toHaveLength(1))
+
+    p.emit('player_state_changed', playingState(OTHER, 0, 201000))
+
+    expect(handlers.onStarted).not.toHaveBeenCalled()
   })
 
   it('재생 요청이 실패하면 시작을 알리지 않는다', async () => {

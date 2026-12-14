@@ -82,6 +82,16 @@ describe('likeKey, dislikeKey', () => {
 })
 
 describe('isLiked, isDisliked와 사용자 표시 (재생 규칙 8번)', () => {
+  it('응답에 값이 없으면(BE가 필드를 내기 전) 누르지 않은 상태로 본다', () => {
+    const track: Partial<Candidate['track']> = { ...embedding('e1').track }
+    delete track.liked
+    delete track.disliked
+    const old = { ...embedding('e1'), track } as Candidate
+
+    expect(isLiked(old, NO_MARKS)).toBe(false)
+    expect(isDisliked(old, NO_MARKS)).toBe(false)
+  })
+
   it('누른 적이 없으면 응답의 값을 그대로 쓴다', () => {
     expect(isLiked(embedding('e1', { liked: true }), NO_MARKS)).toBe(true)
     expect(isDisliked(designated('d1'), NO_MARKS)).toBe(false)

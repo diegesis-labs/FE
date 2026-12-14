@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react'
+import { ChevronLeft, ChevronRight, LoaderCircle, Pause, Play } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
@@ -96,21 +96,34 @@ function MusicCredit({ music }: { music: SceneMusic }) {
   const spotifyId = spotifyTrackOf(music)
   const credit = track ? (track.attribution ?? track.title) : ''
   // 곡이 바뀔 때만 문장이 바뀌어 한 번 읽힌다. 일시정지·막힘은 같은 곡이라 다시 읽지 않는다.
-  const nowPlaying = track
-    ? `지금 음악: ${[track.title, track.artist].filter(Boolean).join(', ')}${spotifyId ? ', Spotify' : ''}`
-    : ''
+  // 지정 곡을 틀려는데 Spotify 기기를 준비하는 중이면 곡 이름 대신 로딩을 보인다 (Phase 37).
+  const pending = music.spotifyPending
+  const nowPlaying = pending
+    ? 'Spotify를 준비하는 중입니다'
+    : track
+      ? `지금 음악: ${[track.title, track.artist].filter(Boolean).join(', ')}${spotifyId ? ', Spotify' : ''}`
+      : ''
 
   return (
     <div className="h-4 w-full min-w-0">
       <p aria-live="polite" className="sr-only">
         {nowPlaying}
       </p>
-      {track && spotifyId && (
+      {pending && (
+        <p
+          aria-hidden
+          className="flex items-center justify-center gap-1 text-xs text-muted-foreground"
+        >
+          <LoaderCircle className="size-4 shrink-0 motion-safe:animate-spin" />
+          Spotify 준비 중
+        </p>
+      )}
+      {!pending && track && spotifyId && (
         <p className="truncate text-xs text-muted-foreground" title={name}>
           {name}
         </p>
       )}
-      {track && !spotifyId && (
+      {!pending && track && !spotifyId && (
         <p className="truncate text-xs text-muted-foreground" title={credit}>
           {credit}
         </p>

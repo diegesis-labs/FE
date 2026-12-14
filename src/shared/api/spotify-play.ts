@@ -1,6 +1,7 @@
 const PLAY_URL = 'https://api.spotify.com/v1/me/player/play'
 
-export type PlayResult = 'playing' | 'unavailable'
+/** 재생됨, 재생할 수 없음, 다시 보내도 기기가 없음(404, 기기를 다시 만들 때) */
+export type PlayResult = 'playing' | 'unavailable' | 'no_device'
 
 /** 재생 요청이 404(기기 없음)일 때 다시 보내기까지 기다리는 시간 (Phase 36) */
 export const DEVICE_RETRY_MS = 1000
@@ -23,6 +24,7 @@ type PlayTrackOptions = {
  * - 2xx: 재생. 401: 토큰을 새로 받아 한 번 더. 403(등록에서 빠진 계정 등)·그 밖의 실패: 재생할 수 없음.
  * - 404(Device not found): SDK가 기기 ID를 준 뒤에도 Spotify 서버가 그 기기를 아직 모를 수 있어서,
  *   `DEVICE_RETRY_MS` 뒤 마지막에 쓴 토큰으로 한 번만 더 보낸다. 그때 `shouldRetry`가 false면 보내지 않는다 (Phase 36).
+ *   다시 보내도 404면 기기가 사라졌다고 보고 `no_device`를 돌려준다. 재생기가 기기를 다시 만든다 (Phase 37).
  */
 export async function playTrack({
   deviceId,
@@ -53,6 +55,7 @@ export async function playTrack({
       await wait(DEVICE_RETRY_MS)
       if (!shouldRetry()) return 'unavailable'
       response = await send(token)
+      if (response.status === 404) return 'no_device'
     }
     return response.ok ? 'playing' : 'unavailable'
   } catch {

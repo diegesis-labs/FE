@@ -19,8 +19,10 @@ export type SegmentTarget = {
 }
 
 type SegmentAudioHandlers = {
-  /** 구간 끝(`endMs`)에 닿았거나 파일이 먼저 끝났다. 멈춘 뒤에 한 번 부른다 */
-  onEnded: () => void
+  /** 지금 구간이 처음 소리를 냈다. 구간마다 한 번이며 일시정지 뒤 다시 재생은 알리지 않는다. 그때의 위치(곡 전체 기준 ms)를 준다 */
+  onStarted?: (positionMs: number) => void
+  /** 구간 끝(`endMs`)에 닿았거나 파일이 먼저 끝났다. 멈춘 뒤에 한 번 부른다. 그때의 위치(곡 전체 기준 ms)를 준다 */
+  onEnded: (positionMs: number) => void
   /** 음원을 불러오지 못했다 (주소 만료, 네트워크) */
   onError: () => void
   /** 브라우저가 사용자 조작 없는 재생을 막았다 */
@@ -48,6 +50,8 @@ type Decks = {
   endFading: [boolean, boolean]
   /** 지금 구간의 끝을 이미 알렸는지. pause도 timeupdate를 일으켜서 두 번 알리지 않게 막는다 */
   ended: boolean
+  /** 지금 구간의 시작을 이미 알렸는지 (Phase 38) */
+  started: boolean
 }
 
 function createElement() {
@@ -68,6 +72,7 @@ function createDecks(): Decks {
     ends: [Infinity, Infinity],
     endFading: [false, false],
     ended: false,
+    started: false,
   }
 }
 
@@ -110,6 +115,9 @@ function remainingMs(decks: Decks, deck: Deck) {
   return Math.min(decks.ends[deck], fileEnd) - element.currentTime * 1000
 }
 
+/** 요소의 재생 위치(곡 전체 기준, 정수 ms) */
+const positionOf = (element: HTMLAudioElement) => Math.floor(element.currentTime * 1000)
+
 /** 구간 끝이 페이드 길이 안으로 들어왔으면 한 번만 0까지 줄이는 곡선을 예약한다 (Web Audio) */
 function fadeBeforeEnd(decks: Decks, deck: Deck) {
   const remaining = remainingMs(decks, deck)
@@ -149,8 +157,9 @@ export function useSegmentAudio(target: SegmentTarget | null, handlers: SegmentA
     if (src === null || deck !== decks.active || decks.ended) return
     decks.ended = true
     decks.sounding[deck] = false
-    decks.elements[deck].pause()
-    handlers.onEnded()
+    const element = decks.elements[deck]
+    element.pause()
+    handlers.onEnded(positionOf(element))
   })
   const handleTimeUpdate = useEffectEvent((deck: Deck) => {
     const decks = getDecks()
@@ -186,6 +195,10 @@ export function useSegmentAudio(target: SegmentTarget | null, handlers: SegmentA
   const handlePlaying = useEffectEvent((deck: Deck) => {
     const decks = getDecks()
     decks.sounding[deck] = true
+    if (src !== null && deck === decks.active && !decks.started) {
+      decks.started = true
+      handlers.onStarted?.(positionOf(decks.elements[deck]))
+    }
     const from = decks.from
     if (!decks.graph || deck !== decks.active || from === null) return
     decks.from = null
@@ -233,6 +246,7 @@ export function useSegmentAudio(target: SegmentTarget | null, handlers: SegmentA
   useEffect(() => {
     const decks = getDecks()
     decks.ended = false
+    decks.started = false
     if (src === null) {
       retire(decks, 0)
       retire(decks, 1)
@@ -320,5 +334,11 @@ export function useSegmentAudio(target: SegmentTarget | null, handlers: SegmentA
       if (element.hasAttribute('src')) start(element, handlers.onBlocked)
     },
     unlock,
+    /** 지금 곡의 재생 위치(곡 전체 기준, 정수 ms). 곡이 없으면 null. 처리기에서만 부른다 */
+    position: () => {
+      const decks = getDecks()
+      const element = decks.elements[decks.active]
+      return element.hasAttribute('src') ? positionOf(element) : null
+    },
   }
 }

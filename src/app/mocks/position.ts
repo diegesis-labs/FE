@@ -12,8 +12,31 @@ const EMBEDDING_COUNT = 3
 /** 지정 곡의 Spotify 트랙 ID. 형태만 맞춘 값이며 실제 곡이 아니다 */
 const MOCK_SPOTIFY_IDS = ['0aB1cD2eF3gH4iJ5kL6mN7', '7nM6lK5jI4hG3fE2dC1bA0']
 
-/** 선곡 기록: recommendation_id → 장면 ID. 새로고침하면 사라진다(재생 중인 곡도 함께 사라진다) */
-const recommendations = new Map<string, string>()
+/** 선곡 기록: recommendation_id → 장면 ID와 후보. 새로고침하면 사라진다(재생 중인 곡도 함께 사라진다) */
+const recommendations = new Map<string, { sceneId: string; candidate: Candidate }>()
+
+/** 좋아요와 싫어요의 상태 (4.8절의 `likes`, `dislikes`). 좋아요는 곡, 싫어요는 구간에 단다. 지정 곡은 둘 다 Spotify 곡 */
+const likes = new Set<string>()
+const dislikes = new Set<string>()
+
+const likeTarget = ({ track }: Candidate) =>
+  track.spotify_track_id ? `spotify:${track.spotify_track_id}` : `track:${track.id}`
+const dislikeTarget = ({ track }: Candidate) =>
+  track.spotify_track_id
+    ? `spotify:${track.spotify_track_id}`
+    : `segment:${track.id}:${track.segment?.start_ms}:${track.segment?.end_ms}`
+
+/** 응답을 만드는 순간의 좋아요·싫어요 상태를 담는다 */
+const withReactions = (candidate: Candidate): Candidate => ({
+  ...candidate,
+  track: {
+    ...candidate.track,
+    liked: likes.has(likeTarget(candidate)),
+    disliked: dislikes.has(dislikeTarget(candidate)),
+  },
+})
+
+const EVENT_TYPES = ['started', 'completed', 'liked', 'unliked', 'disliked', 'undisliked']
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -80,6 +103,7 @@ function candidatesFor(scene: Scene, seed: number): Candidate[] {
           license: null,
           attribution: null,
           liked: false,
+          disliked: false,
         },
       },
     ]
@@ -89,7 +113,7 @@ function candidatesFor(scene: Scene, seed: number): Candidate[] {
     selection_reason: 'embedding',
     track,
   }))
-  return [...designated, ...embedding]
+  return [...designated, ...embedding].map(withReactions)
 }
 
 /** `POST /api/books/{id}/position`. `empty`면 play일 때 빈 후보 목록을 준다 (시나리오 `position-empty`) */
@@ -110,13 +134,33 @@ export function notifyPosition(
   if (!scene) return { status: 200, body: { action: 'keep' } }
 
   const playingScene = request.current_recommendation_id
-    ? recommendations.get(request.current_recommendation_id)
+    ? recommendations.get(request.current_recommendation_id)?.sceneId
     : undefined
   if (playingScene === scene.id) return { status: 200, body: { action: 'keep' } }
 
   const candidates = empty ? [] : candidatesFor(scene, scenes.indexOf(scene))
-  for (const c of candidates) recommendations.set(c.recommendation_id, scene.id)
+  for (const c of candidates) {
+    recommendations.set(c.recommendation_id, { sceneId: scene.id, candidate: c })
+  }
   return { status: 200, body: { action: 'play', candidates } }
+}
+
+/** `POST /api/recommendations/{id}/events` (4.8절). 좋아요·싫어요 상태를 바꾸고 204 */
+export function recordEvent(id: string, body: unknown): { status: 204 | 400 | 404 } {
+  if (!UUID.test(id)) return { status: 400 }
+  if (typeof body !== 'object' || body === null) return { status: 400 }
+  const { type, position_ms: position } = body as Record<string, unknown>
+  if (typeof type !== 'string' || !EVENT_TYPES.includes(type)) return { status: 400 }
+  if (!isInt(position) || position < 0) return { status: 400 }
+  const record = recommendations.get(id)
+  if (!record) return { status: 404 }
+  const like = likeTarget(record.candidate)
+  const dislike = dislikeTarget(record.candidate)
+  if (type === 'liked') likes.add(like)
+  if (type === 'unliked') likes.delete(like)
+  if (type === 'disliked') dislikes.add(dislike)
+  if (type === 'undisliked') dislikes.delete(dislike)
+  return { status: 204 }
 }
 
 /** `PUT /api/books/{id}/last-position`의 검증. 통과하면 저장할 값을 준다 */

@@ -210,6 +210,7 @@ export function segmentCandidateTracks(seed: number, count: number): CandidateTr
           license: track.license,
           attribution: track.attribution,
           liked: false,
+          disliked: false,
         },
       ]
     })

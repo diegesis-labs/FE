@@ -43,6 +43,7 @@ const play: PositionResponse = {
         license: 'CC-BY-4.0',
         attribution: 'Quiet Streets by Example Artist, CC BY 4.0',
         liked: false,
+        disliked: false,
       },
     },
   ],

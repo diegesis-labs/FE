@@ -35,7 +35,7 @@ const segment = (overrides: Partial<SegmentTarget> = {}): SegmentTarget => ({
 })
 
 function setup(target: SegmentTarget | null) {
-  const handlers = { onEnded: vi.fn(), onError: vi.fn(), onBlocked: vi.fn() }
+  const handlers = { onStarted: vi.fn(), onEnded: vi.fn(), onError: vi.fn(), onBlocked: vi.fn() }
   const hook = renderHook(
     (props: { target: SegmentTarget | null }) => useSegmentAudio(props.target, handlers),
     {
@@ -443,5 +443,55 @@ describe('useSegmentAudio 크로스페이드 (Web Audio 연결 뒤)', () => {
     fire(deck(0), 'timeupdate')
 
     expect(gain(0).curves).toEqual([{ from: 1, to: 0, duration: 1.5 }])
+  })
+})
+
+describe('useSegmentAudio — 반응 기록에 쓰는 시작·끝·위치 (Phase 38)', () => {
+  const sound = () => audio().dispatchEvent(new Event('playing'))
+
+  it('구간이 처음 소리를 내면 시작을 그때의 위치로 한 번 알린다', () => {
+    const { handlers } = setup(segment())
+    expect(handlers.onStarted).not.toHaveBeenCalled()
+
+    sound()
+    expect(handlers.onStarted).toHaveBeenCalledTimes(1)
+    expect(handlers.onStarted).toHaveBeenCalledWith(42500)
+  })
+
+  it('일시정지 뒤 다시 재생해 소리를 내도 시작을 다시 알리지 않는다', () => {
+    const { rerender, handlers } = setup(segment())
+    sound()
+    at(60000)
+    rerender({ target: segment({ playing: false }) })
+    rerender({ target: segment({ playing: true }) })
+    sound()
+
+    expect(handlers.onStarted).toHaveBeenCalledTimes(1)
+  })
+
+  it('구간이 바뀌면 새 구간이 소리를 낼 때 다시 알린다', () => {
+    const { rerender, handlers } = setup(segment())
+    sound()
+    rerender({ target: segment({ src: 'https://example.com/b.mp3', startMs: 1000, endMs: 30000 }) })
+    sound()
+
+    expect(handlers.onStarted).toHaveBeenCalledTimes(2)
+    expect(handlers.onStarted).toHaveBeenLastCalledWith(1000)
+  })
+
+  it('구간 끝을 알릴 때 그때의 위치(곡 전체 기준, 정수)를 준다', () => {
+    const { handlers } = setup(segment())
+    at(96000.6)
+
+    expect(handlers.onEnded).toHaveBeenCalledWith(96000)
+  })
+
+  it('position은 지금 곡의 재생 위치를 곡 전체 기준 정수(ms)로 주고, 곡이 없으면 null이다', () => {
+    const { result, rerender } = setup(segment())
+    at(58200.9)
+    expect(result.current.position()).toBe(58200)
+
+    rerender({ target: null })
+    expect(result.current.position()).toBeNull()
   })
 })

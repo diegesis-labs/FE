@@ -39,6 +39,7 @@ function embedding(id: string, overrides: Partial<Candidate['track']> = {}): Can
       license: 'CC-BY-4.0',
       attribution: `곡 ${id} by 아티스트, CC BY 4.0`,
       liked: false,
+      disliked: false,
       ...overrides,
     },
   }
@@ -60,6 +61,7 @@ function designated(id: string): Candidate {
       license: null,
       attribution: null,
       liked: false,
+      disliked: false,
     },
   }
 }

@@ -15,6 +15,7 @@ class FakePlayer {
   readonly pause = vi.fn(() => Promise.resolve())
   readonly resume = vi.fn(() => Promise.resolve())
   readonly activateElement = vi.fn(() => Promise.resolve())
+  readonly getCurrentState = vi.fn(() => Promise.resolve<unknown>(null))
 
   readonly options: { name: string; getOAuthToken: (cb: (token: string) => void) => void }
 
@@ -80,6 +81,7 @@ function setup(
   } = {},
 ) {
   const handlers = {
+    onStarted: vi.fn(),
     onEnded: vi.fn(),
     onUnavailable: vi.fn(),
     onBlocked: vi.fn(),
@@ -591,5 +593,72 @@ describe('useSpotifyPlayer', () => {
       await vi.waitFor(() => expect(plays()).toHaveLength(2))
       await vi.waitFor(() => expect(result.current.pending).toBe(false))
     })
+  })
+})
+
+describe('useSpotifyPlayer — 반응 기록에 쓰는 시작·끝·위치 (Phase 38)', () => {
+  /** 곡이 재생되는 중의 상태 */
+  const playingState = (id: string, position: number, duration: number) => ({
+    paused: false,
+    position,
+    duration,
+    track_window: { current_track: { uri: uri(id) }, previous_tracks: [] },
+  })
+
+  it('재생 요청이 성공하면 시작을 알린다', async () => {
+    const { ready, handlers } = setup({ target: target() })
+    await ready()
+
+    await vi.waitFor(() => expect(handlers.onStarted).toHaveBeenCalledTimes(1))
+  })
+
+  it('재생 요청이 실패하면 시작을 알리지 않는다', async () => {
+    nextPlay(500)
+    const { ready, handlers } = setup({ target: target() })
+    await ready()
+
+    await vi.waitFor(() => expect(handlers.onUnavailable).toHaveBeenCalledTimes(1))
+    expect(handlers.onStarted).not.toHaveBeenCalled()
+  })
+
+  it('곡이 끝나면 마지막으로 받은 상태의 곡 길이를 끝의 위치로 준다', async () => {
+    const { ready, handlers, plays } = setup({ target: target() })
+    const p = await ready()
+    await vi.waitFor(() => expect(plays()).toHaveLength(1))
+
+    p.emit('player_state_changed', playingState(TRACK, 120000, 201000))
+    p.emit('player_state_changed', endedState(TRACK))
+
+    expect(handlers.onEnded).toHaveBeenCalledWith(201000)
+  })
+
+  it('곡 길이를 받은 적이 없으면 끝의 위치는 null이다', async () => {
+    const { ready, handlers, plays } = setup({ target: target() })
+    const p = await ready()
+    await vi.waitFor(() => expect(plays()).toHaveLength(1))
+
+    p.emit('player_state_changed', endedState(TRACK))
+
+    expect(handlers.onEnded).toHaveBeenCalledWith(null)
+  })
+
+  it('position은 SDK의 지금 재생 상태에서 위치(정수 ms)를 주고, 알 수 없으면 null이다', async () => {
+    const { ready, result } = setup({ target: target() })
+    const p = await ready()
+
+    p.getCurrentState.mockResolvedValueOnce(playingState(TRACK, 51000.4, 201000))
+    await expect(result.current.position()).resolves.toBe(51000)
+
+    p.getCurrentState.mockResolvedValueOnce(null)
+    await expect(result.current.position()).resolves.toBeNull()
+
+    p.getCurrentState.mockRejectedValueOnce(new Error('실패'))
+    await expect(result.current.position()).resolves.toBeNull()
+  })
+
+  it('재생기가 없으면 position은 null이다', async () => {
+    const { result } = setup({ enabled: false })
+
+    await expect(result.current.position()).resolves.toBeNull()
   })
 })

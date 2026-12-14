@@ -10,18 +10,24 @@ import type { useSpotifyPlayer } from '@/shared/lib/spotify'
 import { type SceneView, useSceneMusic } from './use-scene-music'
 
 // 오디오는 대역으로 두고, 훅이 넘긴 대상과 콜백을 잡는다.
-type AudioHandlers = { onEnded: () => void; onError: () => void; onBlocked: () => void }
+type AudioHandlers = {
+  onStarted: (positionMs: number) => void
+  onEnded: (positionMs?: number) => void
+  onError: () => void
+  onBlocked: () => void
+}
 const audio = vi.hoisted(() => ({
   target: null as SegmentTarget | null,
   handlers: null as AudioHandlers | null,
   play: vi.fn(),
   unlock: vi.fn(),
+  position: vi.fn<() => number | null>(() => null),
 }))
 vi.mock('@/shared/lib/audio', () => ({
   useSegmentAudio: (target: SegmentTarget | null, handlers: AudioHandlers) => {
     audio.target = target
     audio.handlers = handlers
-    return { play: audio.play, unlock: audio.unlock }
+    return { play: audio.play, unlock: audio.unlock, position: audio.position }
   },
 }))
 
@@ -30,11 +36,12 @@ type SpotifyOptions = Parameters<typeof useSpotifyPlayer>[0]
 const spotify = vi.hoisted(() => ({
   options: null as SpotifyOptions | null,
   activate: vi.fn(),
+  position: vi.fn<() => Promise<number | null>>(() => Promise.resolve(null)),
 }))
 vi.mock('@/shared/lib/spotify', () => ({
   useSpotifyPlayer: (options: SpotifyOptions) => {
     spotify.options = options
-    return { ready: true, activate: spotify.activate }
+    return { ready: true, activate: spotify.activate, position: spotify.position }
   },
 }))
 const player = () => {
@@ -60,6 +67,7 @@ function embedding(id: string, expiresAt = LATER): Candidate {
       license: 'CC-BY-4.0',
       attribution: `곡 ${id} by 아티스트, CC BY 4.0`,
       liked: false,
+      disliked: false,
     },
   }
 }
@@ -81,6 +89,7 @@ function designated(id: string, spotifyTrackId = `sp-${id}`): Candidate {
       license: null,
       attribution: null,
       liked: false,
+      disliked: false,
     },
   }
 }
@@ -97,9 +106,16 @@ let respond: (body: PositionRequest) => PositionResponse
 let hold = false
 let held: { body: PositionRequest; resolve: () => void }[] = []
 let calls: PositionRequest[] = []
+/** 반응 기록 요청 (BE API.md 4.8절): [선곡 ID, 종류, 위치] */
+let events: [string, string, number][] = []
+let eventStatus = 204
 
 beforeEach(() => {
   calls = []
+  events = []
+  eventStatus = 204
+  audio.position.mockReset().mockReturnValue(null)
+  spotify.position.mockReset().mockResolvedValue(null)
   held = []
   hold = false
   audio.target = null
@@ -127,6 +143,12 @@ beforeEach(() => {
                 { status: 404, headers: { 'Content-Type': 'application/json' } },
               ),
         )
+      }
+      const eventPath = /\/recommendations\/([^/]+)\/events$/.exec(String(url))
+      if (eventPath) {
+        const event = JSON.parse(String(init?.body)) as { type: string; position_ms: number }
+        events.push([decodeURIComponent(eventPath[1] ?? ''), event.type, event.position_ms])
+        return Promise.resolve(new Response(null, { status: eventStatus }))
       }
       const body = JSON.parse(String(init?.body)) as PositionRequest
       calls.push(body)
@@ -486,5 +508,227 @@ describe('useSceneMusic — Spotify 지정 곡 (Phase 34)', () => {
 
     expect(spotify.activate).toHaveBeenCalledTimes(1)
     expect(audio.unlock).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('useSceneMusic — 반응 기록 (Phase 38)', () => {
+  beforeEach(() => {
+    vi.spyOn(Math, 'random').mockReturnValue(0)
+  })
+
+  /** 곡이 없으면 우리 음원 두 개(a<첫 문장>, b<첫 문장>)를 play, 있으면 keep */
+  const twoSegments = (overrides: Partial<Candidate['track']> = {}) => {
+    respond = (body) =>
+      body.current_recommendation_id
+        ? { action: 'keep' }
+        : {
+            action: 'play',
+            candidates: [
+              {
+                ...embedding(`a${body.first_sentence_idx}`),
+                track: { ...embedding(`a${body.first_sentence_idx}`).track, ...overrides },
+              },
+              embedding(`b${body.first_sentence_idx}`),
+            ],
+          }
+  }
+
+  it('우리 음원이 처음 소리를 내면 started를 그 위치로 한 번 보낸다', async () => {
+    await opened()
+
+    act(() => audio.handlers?.onStarted(10000))
+    act(() => audio.handlers?.onStarted(10000))
+
+    await vi.waitFor(() => expect(events).toEqual([['e0', 'started', 10000]]))
+  })
+
+  it('구간 끝에 닿으면 completed를 그 위치로 보낸다', async () => {
+    await opened()
+
+    act(() => audio.handlers?.onEnded(40000))
+
+    await vi.waitFor(() => expect(events).toEqual([['e0', 'completed', 40000]]))
+  })
+
+  it('지정 곡의 재생이 시작되면 started(0)를, 끝나면 곡 길이로 completed를 보낸다', async () => {
+    spotifyConnected = true
+    respond = (body) =>
+      body.current_recommendation_id
+        ? { action: 'keep' }
+        : { action: 'play', candidates: [designated(`d${body.first_sentence_idx}`)] }
+    await opened()
+
+    act(() => player().onStarted?.())
+    act(() => player().onEnded(201000))
+
+    await vi.waitFor(() =>
+      expect(events).toEqual([
+        ['d0', 'started', 0],
+        ['d0', 'completed', 201000],
+      ]),
+    )
+  })
+
+  it('재생 중인 지정 곡을 새 후보로 이어 재생하면 새 후보의 started를 그때의 위치로 보낸다 (D-73)', async () => {
+    spotifyConnected = true
+    respond = (body) => ({
+      action: 'play',
+      candidates: [designated(`d${body.first_sentence_idx}`, 'sp-same')],
+    })
+    const { result, playingId } = await opened()
+    act(() => player().onStarted?.())
+    spotify.position.mockResolvedValue(73000)
+
+    act(() => result.current.arrive(V1))
+    await vi.waitFor(() => expect(playingId()).toBe('d5'))
+
+    await vi.waitFor(() =>
+      expect(events).toEqual([
+        ['d0', 'started', 0],
+        ['d5', 'started', 73000],
+      ]),
+    )
+  })
+
+  it('좋아요는 liked와 unliked를 번갈아 보내고, 지금 곡의 표시를 바꾼다', async () => {
+    const { result } = await opened()
+    audio.position.mockReturnValue(15000)
+    expect(result.current.liked).toBe(false)
+
+    act(() => result.current.like())
+    expect(result.current.liked).toBe(true)
+    act(() => result.current.like())
+    expect(result.current.liked).toBe(false)
+
+    await vi.waitFor(() =>
+      expect(events).toEqual([
+        ['e0', 'liked', 15000],
+        ['e0', 'unliked', 15000],
+      ]),
+    )
+  })
+
+  it('좋아요를 누르기 전에 미리 받은 응답의 같은 곡도 좋아요로 보인다 (재생 규칙 8번)', async () => {
+    respond = (body) => ({
+      action: 'play',
+      candidates: [embedding(`e${body.first_sentence_idx}`)].map((c) => ({
+        ...c,
+        track: { ...c.track, id: 'track-same' },
+      })),
+    })
+    const { result, playingId } = await opened()
+
+    act(() => result.current.like())
+    act(() => result.current.arrive(V1))
+    await vi.waitFor(() => expect(playingId()).toBe('e5'))
+
+    expect(result.current.liked).toBe(true)
+  })
+
+  it('싫어요는 disliked를 보내고 음악을 멈추지 않고 다음 후보로 넘어가며, 되돌릴 수 있게 남긴다', async () => {
+    twoSegments()
+    const { result, playingId } = await opened()
+    expect(playingId()).toBe('a0')
+    audio.position.mockReturnValue(21000)
+
+    act(() => result.current.dislike())
+
+    expect(playingId()).toBe('b0')
+    expect(result.current.music.status).toBe('playing')
+    expect(result.current.disliked).toBe(false)
+    expect(result.current.canUndoDislike).toBe(true)
+    await vi.waitFor(() => expect(events).toEqual([['a0', 'disliked', 21000]]))
+  })
+
+  it('되돌리기는 싫어요한 후보로 undisliked를 보내고, 지금 곡은 그대로 둔다', async () => {
+    twoSegments()
+    const { result, playingId } = await opened()
+    act(() => result.current.dislike())
+    audio.position.mockReturnValue(12000)
+
+    act(() => result.current.undoDislike())
+
+    expect(playingId()).toBe('b0')
+    expect(result.current.canUndoDislike).toBe(false)
+    await vi.waitFor(() =>
+      expect(events.map(([id, type]) => [id, type])).toEqual([
+        ['a0', 'disliked'],
+        ['a0', 'undisliked'],
+      ]),
+    )
+  })
+
+  it('다음 화면에 도착하면 되돌리기가 사라진다', async () => {
+    twoSegments()
+    const { result } = await opened()
+    act(() => result.current.dislike())
+
+    act(() => result.current.arrive(V1))
+
+    expect(result.current.canUndoDislike).toBe(false)
+  })
+
+  it('후보를 모두 싫어요로 넘기면 곡 없음이 된다 (재생 규칙 6번)', async () => {
+    twoSegments()
+    const { result, playingId } = await opened()
+
+    act(() => result.current.dislike())
+    act(() => result.current.dislike())
+
+    expect(playingId()).toBeNull()
+    await vi.waitFor(() =>
+      expect(events.map(([id, type]) => [id, type])).toEqual([
+        ['a0', 'disliked'],
+        ['b0', 'disliked'],
+      ]),
+    )
+  })
+
+  it('이미 싫어요한 후보(disliked: true)에서 누르면 undisliked만 보내고 곡은 그대로다', async () => {
+    twoSegments({ disliked: true })
+    const { result, playingId } = await opened()
+    expect(playingId()).toBe('a0')
+    expect(result.current.disliked).toBe(true)
+
+    act(() => result.current.dislike())
+
+    expect(playingId()).toBe('a0')
+    expect(result.current.disliked).toBe(false)
+    expect(result.current.canUndoDislike).toBe(false)
+    await vi.waitFor(() =>
+      expect(events.map(([id, type]) => [id, type])).toEqual([['a0', 'undisliked']]),
+    )
+  })
+
+  it('지정 곡에 싫어요를 누르면 Spotify의 위치로 보내고 다음 후보로 넘어간다', async () => {
+    spotifyConnected = true
+    respond = (body) =>
+      body.current_recommendation_id
+        ? { action: 'keep' }
+        : {
+            action: 'play',
+            candidates: [
+              designated(`d${body.first_sentence_idx}`),
+              embedding(`e${body.first_sentence_idx}`),
+            ],
+          }
+    const { result, playingId } = await opened()
+    spotify.position.mockResolvedValue(88000)
+
+    act(() => result.current.dislike())
+
+    expect(playingId()).toBe('e0')
+    await vi.waitFor(() => expect(events).toEqual([['d0', 'disliked', 88000]]))
+  })
+
+  it('반응 요청이 실패해도 표시와 재생은 그대로다', async () => {
+    eventStatus = 500
+    const { result, playingId } = await opened()
+
+    act(() => result.current.like())
+    await vi.waitFor(() => expect(events).toHaveLength(1))
+
+    expect(result.current.liked).toBe(true)
+    expect(playingId()).toBe('e0')
   })
 })
